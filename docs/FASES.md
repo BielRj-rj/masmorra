@@ -62,7 +62,14 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
   - [ ] Nomes sobrepostos quando jogador e NPC ficam lado a lado na cidade
   - [ ] Botões do diálogo de NPC são `div` (sem foco de teclado nem leitor de tela)
   - [ ] Prévia da criação de personagem passa 1/4 do tempo de costas
-- [ ] Extrair tabelas restantes (`story.ts`, `abilities.ts`, `enemies.ts`, `world-themes.ts`)
+- [x] Extrair tabelas restantes (onda 1, 2026-12-14): 76 declarações saíram do `runtime.ts` para módulos tipados sem `any` implícito:
+  - `src/client/data/`: `abilities.ts` (cartas, evoluções, orbitais, skills Q/E/R, subclasses), `enemies.ts`, `progression.ts` (talentos, baús, modos, missões diárias, preços), `heroes.ts`, `story.ts`, `npcs.ts`, `stat-modifiers.ts` (contrato `HeroCombatStats`/`StatModifier`)
+  - `src/client/world/`: `town-layout.ts` (coordenadas do Reino; substituído por LDtk/Tiled na Fase 3) e `open-world-layout.ts`
+  - `src/client/ui/dom.ts`: `getElement`, `setText`, `setHtml`, `setWidth`
+  - Exports renomeados para inglês descritivo via TypeScript Language Service (respeita escopo): `AB` → `ABILITY_CARDS`, `SKL` → `ACTIVE_SKILLS_BY_CLASS`, `ED` → `ENEMY_STATS`, `TAL` → `TALENT_TREES`, `TW`/`TH` → `TOWN_WIDTH`/`TOWN_HEIGHT`, `$` → `getElement` etc. Campos curtos dos objetos (`n`, `i`, `d`…) ficam por enquanto, documentados nas interfaces, porque o `runtime.ts` sem tipos ainda os lê
+  - Código morto removido: `need`, `TCOL`, `TALI` e imports sem uso
+  - Bug corrigido no caminho: o listener de `Enter`/`Espaço` da tela de título nunca era removido, então cada `Enter` ou `Espaço` dentro do jogo reabria o fluxo de login/criação de personagem
+- [ ] Renomear para inglês os exports dos módulos da Fase 1 (`classes.ts`, `items.ts`, `assets.ts`: `ATR`, `NAMES`, `LPCN`…)
 - [ ] Extrair `GameState` explícito (`src/client/game/state.ts`) removendo variáveis soltas de escopo global
 - [ ] Separar módulos restantes por domínio:
   - [ ] `src/client/render/` (sprites LPC, equipamentos na mão, FX, câmera, chunks)

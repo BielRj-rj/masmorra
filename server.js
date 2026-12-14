@@ -260,6 +260,7 @@ var import_node_http = __toESM(require("node:http"));
 var import_node_path4 = __toESM(require("node:path"));
 
 // src/server/rate-limit.ts
+var PRUNE_EVERY_N_CALLS = 256;
 var SlidingWindowRateLimiter = class {
   constructor(maxRequests = 20, windowMs = 6e4, now = () => Date.now()) {
     this.maxRequests = maxRequests;
@@ -267,13 +268,27 @@ var SlidingWindowRateLimiter = class {
     this.now = now;
   }
   buckets = /* @__PURE__ */ new Map();
+  callsSincePrune = 0;
   isLimited(key) {
     const current = this.now();
+    this.pruneIdleBucketsPeriodically(current);
     const existing = this.buckets.get(key) ?? [];
     const recent = existing.filter((ts) => current - ts < this.windowMs);
     recent.push(current);
     this.buckets.set(key, recent);
     return recent.length > this.maxRequests;
+  }
+  get trackedKeys() {
+    return this.buckets.size;
+  }
+  // Without pruning, every IP that ever hit the server would stay in memory forever.
+  pruneIdleBucketsPeriodically(current) {
+    if (++this.callsSincePrune < PRUNE_EVERY_N_CALLS) return;
+    this.callsSincePrune = 0;
+    for (const [key, timestamps] of this.buckets) {
+      const newest = timestamps[timestamps.length - 1] ?? 0;
+      if (current - newest >= this.windowMs) this.buckets.delete(key);
+    }
   }
 };
 
@@ -633,6 +648,17 @@ function startTunnelWatcher(config2) {
 var import_node_crypto3 = __toESM(require("node:crypto"));
 var WS_MAGIC_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 var MAX_FRAME_BYTES = 65536;
+var MAX_PARTY_SIZE = 4;
+var CHAT_BURST = 5;
+var CHAT_REFILL_MS = 2e3;
+var MAINTENANCE_INTERVAL_MS = 1e3;
+var EXPIRED_INVITE_MESSAGE = "Esse convite expirou.";
+var CHAT_FLOOD_MESSAGE = "Calma! Voc\xEA est\xE1 mandando mensagens r\xE1pido demais.";
+var UNSAFE_TEXT = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
+function cleanPlayerText(value, maxLength) {
+  return String(value ?? "").replace(UNSAFE_TEXT, "").replace(/\s+/g, " ").trim().slice(0, maxLength);
+}
+var inviteKey = (invitee, host) => `${invitee}\0${host}`;
 function encodeWsTextFrame(payload) {
   const data = Buffer.from(JSON.stringify(payload));
   let head;
@@ -652,24 +678,42 @@ function encodeWsTextFrame(payload) {
   return Buffer.concat([head, data]);
 }
 var RealtimeHub = class {
-  constructor(store2, wsTickets, broadcastIntervalMs = 166) {
+  constructor(store2, wsTickets, options = {}) {
     this.store = store2;
     this.wsTickets = wsTickets;
-    this.broadcastIntervalMs = broadcastIntervalMs;
+    this.broadcastIntervalMs = options.broadcastIntervalMs ?? 166;
+    this.now = options.now ?? Date.now;
+    this.partyGraceMs = options.partyGraceMs ?? 6e4;
+    this.inviteTtlMs = options.inviteTtlMs ?? 3e4;
   }
   clients = /* @__PURE__ */ new Set();
   parties = {};
+  /** inviteKey(invitee, host) -> expiry timestamp. */
+  pendingInvites = /* @__PURE__ */ new Map();
+  /** username -> timestamp when their party slot is released. */
+  pendingPartyLeaves = /* @__PURE__ */ new Map();
   partySeq = 0;
   broadcastTimer = null;
+  maintenanceTimer = null;
+  broadcastIntervalMs;
+  now;
+  partyGraceMs;
+  inviteTtlMs;
   start() {
     if (this.broadcastTimer) return;
     this.broadcastTimer = setInterval(() => this.broadcastPlayers(), this.broadcastIntervalMs);
     this.broadcastTimer.unref?.();
+    this.maintenanceTimer = setInterval(() => this.tick(), MAINTENANCE_INTERVAL_MS);
+    this.maintenanceTimer.unref?.();
   }
   stop() {
     if (this.broadcastTimer) {
       clearInterval(this.broadcastTimer);
       this.broadcastTimer = null;
+    }
+    if (this.maintenanceTimer) {
+      clearInterval(this.maintenanceTimer);
+      this.maintenanceTimer = null;
     }
     for (const client of [...this.clients]) {
       client.dead = true;
@@ -740,16 +784,21 @@ Sec-WebSocket-Accept: ${accept}\r
     if ("setNoDelay" in sock && typeof sock.setNoDelay === "function") {
       sock.setNoDelay(true);
     }
+    this.connect(username, sock);
+  }
+  /** Registers an authenticated socket. Public so tests can drive the hub without HTTP. */
+  connect(username, sock) {
     for (const other of [...this.clients]) {
       if (other.user === username) {
         other.dead = true;
+        this.clients.delete(other);
         try {
           other.sock.destroy();
         } catch {
         }
-        this.clients.delete(other);
       }
     }
+    const now = this.now();
     const client = {
       sock,
       user: username,
@@ -762,23 +811,63 @@ Sec-WebSocket-Accept: ${accept}\r
       where: "town",
       w: 1,
       fem: false,
-      last: Date.now(),
-      buf: Buffer.alloc(0)
+      last: now,
+      buf: Buffer.alloc(0),
+      chatAllowance: CHAT_BURST,
+      chatRefilledAt: now,
+      chatWarned: false
     };
     this.clients.add(client);
+    this.pendingPartyLeaves.delete(username);
     console.log("Entrou:", username, `(${this.clients.size} online)`);
     this.broadcastSystemMessage(`${username} entrou no jogo.`);
     const partyId = this.partyOf(username);
     if (partyId) this.pushPartyState(partyId);
     sock.on("data", (chunk) => this.onSocketData(client, chunk));
-    const onDisconnect = () => {
-      if (!this.clients.has(client)) return;
-      this.clients.delete(client);
-      client.dead = true;
-      console.log("Saiu:", username, `(${this.clients.size} online)`);
-    };
+    const onDisconnect = () => this.disconnect(client);
     sock.on("close", onDisconnect);
     sock.on("error", onDisconnect);
+    return client;
+  }
+  disconnect(client) {
+    if (!this.clients.has(client)) return;
+    this.clients.delete(client);
+    client.dead = true;
+    if (this.partyOf(client.user)) {
+      this.pendingPartyLeaves.set(client.user, this.now() + this.partyGraceMs);
+    }
+    console.log("Saiu:", client.user, `(${this.clients.size} online)`);
+  }
+  /** Housekeeping: drops expired invites and releases party slots of players who never came back. */
+  tick() {
+    const now = this.now();
+    for (const [key, expiresAt] of this.pendingInvites) {
+      if (expiresAt <= now) this.pendingInvites.delete(key);
+    }
+    for (const [username, releaseAt] of this.pendingPartyLeaves) {
+      if (releaseAt > now) continue;
+      this.pendingPartyLeaves.delete(username);
+      if (!this.findByUsername(username)) this.leaveParty(username);
+    }
+  }
+  /** Consumes one chat/invite token; refills over time so normal conversation never hits it. */
+  allowChatAction(client) {
+    const now = this.now();
+    const refill = Math.floor((now - client.chatRefilledAt) / CHAT_REFILL_MS);
+    if (refill > 0) {
+      client.chatAllowance = Math.min(CHAT_BURST, client.chatAllowance + refill);
+      client.chatRefilledAt += refill * CHAT_REFILL_MS;
+    }
+    if (client.chatAllowance > 0) {
+      client.chatAllowance--;
+      client.chatWarned = false;
+      return true;
+    }
+    if (!client.chatWarned) {
+      client.chatWarned = true;
+      this.send(client, { t: "chat", ch: "sys", msg: CHAT_FLOOD_MESSAGE });
+    }
+    return false;
   }
   findByUsername(username) {
     for (const c of this.clients) {
@@ -816,26 +905,27 @@ Sec-WebSocket-Accept: ${accept}\r
       this.pushPartyState(partyId);
     }
   }
-  onMessage(client, msg) {
+  receive(client, msg) {
     if (!msg || typeof msg !== "object") return;
     switch (msg.t) {
       case "pos": {
         if (typeof msg.x === "number" && Number.isFinite(msg.x)) client.x = msg.x;
         if (typeof msg.y === "number" && Number.isFinite(msg.y)) client.y = msg.y;
         if (typeof msg.dir === "number" && Number.isFinite(msg.dir)) client.dir = msg.dir | 0;
-        if (typeof msg.cls === "string") client.cls = msg.cls.slice(0, 24);
-        if (typeof msg.name === "string") client.name = msg.name.slice(0, 24);
+        if (typeof msg.cls === "string") client.cls = cleanPlayerText(msg.cls, 24);
+        if (typeof msg.name === "string") client.name = cleanPlayerText(msg.name, 24) || client.user;
         if (typeof msg.lv === "number" && Number.isFinite(msg.lv)) client.lv = msg.lv | 0;
         if (typeof msg.where === "string") client.where = msg.where.slice(0, 24);
         if (msg.mv !== void 0) client.mv = Boolean(msg.mv);
         if (typeof msg.w === "number" && Number.isFinite(msg.w)) client.w = msg.w | 0;
         if (msg.fem !== void 0) client.fem = Boolean(msg.fem);
-        client.last = Date.now();
+        client.last = this.now();
         return;
       }
       case "chat": {
-        const text = String(msg.msg ?? "").slice(0, 160).trim();
+        const text = cleanPlayerText(msg.msg, 160);
         if (!text) return;
+        if (!this.allowChatAction(client)) return;
         const out = {
           t: "chat",
           ch: msg.ch ?? "all",
@@ -870,23 +960,33 @@ Sec-WebSocket-Accept: ${accept}\r
         return;
       }
       case "pinv": {
+        if (typeof msg.to !== "string") return;
         const target = this.findByUsername(msg.to);
         if (!target || target === client) return;
+        if (!this.allowChatAction(client)) return;
+        this.pendingInvites.set(inviteKey(target.user, client.user), this.now() + this.inviteTtlMs);
         this.send(target, { t: "pinv", from: client.user, name: client.name || client.user });
         this.send(client, { t: "chat", ch: "sys", msg: `Convite enviado pra ${msg.to}.` });
         return;
       }
       case "pacc": {
+        if (typeof msg.from !== "string") return;
+        const key = inviteKey(client.user, msg.from);
+        const expiresAt = this.pendingInvites.get(key);
+        this.pendingInvites.delete(key);
         const host = this.findByUsername(msg.from);
-        if (!host) return;
+        if (expiresAt === void 0 || expiresAt <= this.now() || !host) {
+          this.send(client, { t: "chat", ch: "sys", msg: EXPIRED_INVITE_MESSAGE });
+          return;
+        }
         this.leaveParty(client.user);
         let partyId = this.partyOf(host.user);
         if (!partyId) {
           partyId = "p" + ++this.partySeq;
           this.parties[partyId] = [host.user];
         }
-        if (this.parties[partyId].length >= 4) {
-          this.send(client, { t: "chat", ch: "sys", msg: "Grupo cheio (4)." });
+        if (this.parties[partyId].length >= MAX_PARTY_SIZE) {
+          this.send(client, { t: "chat", ch: "sys", msg: `Grupo cheio (${MAX_PARTY_SIZE}).` });
           return;
         }
         this.parties[partyId].push(client.user);
@@ -945,7 +1045,7 @@ Sec-WebSocket-Accept: ${accept}\r
       }
       if (op === 1) {
         try {
-          this.onMessage(client, JSON.parse(payload.toString("utf8")));
+          this.receive(client, JSON.parse(payload.toString("utf8")));
         } catch {
         }
       }
@@ -995,7 +1095,7 @@ function createApp(config2, store2) {
   let version = calculateClientVersion(config2.gameDir);
   const rateLimiter = new SlidingWindowRateLimiter(20, 6e4);
   const wsTickets = new WsTicketStore(3e4);
-  const hub = new RealtimeHub(store2, wsTickets, config2.broadcastIntervalMs);
+  const hub = new RealtimeHub(store2, wsTickets, { broadcastIntervalMs: config2.broadcastIntervalMs });
   const server = import_node_http.default.createServer((req, res) => {
     const url = new URL(req.url || "/", "http://localhost");
     if (url.pathname.startsWith("/api/")) {

@@ -32,8 +32,11 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   `Dockerfile`), primeiros módulos estritos extraídos (`data/assets.ts`,
   `data/classes.ts`, `data/items.ts`, `render/glow.ts`, `game/loop.ts` com
   Fixed Timestep Accumulator 60Hz) e WebSocket do cliente atualizado para
-  `/api/ws-ticket`. Próximas ondas: extrair `render/`, `world/`, `combat/`,
-  `ai/` e `ui/` de `src/client/game/runtime.ts` até zerar `@ts-nocheck`.
+  `/api/ws-ticket`. Onda 1 de extração entregue: tabelas de dados, layout do
+  Reino/Mundo Aberto e helpers de DOM em módulos tipados com nomes em inglês
+  descritivo (`ABILITY_CARDS`, `ENEMY_STATS`, `TOWN_WIDTH`, `getElement`…).
+  Próximas ondas: extrair `render/`, `world/`, `combat/`, `ai/` e `ui/` de
+  `src/client/game/runtime.ts` até zerar `@ts-nocheck`.
   Primeira rodada do pente fino entregue (lobby em tela cheia, teclado com
   diagonais na cidade, `Esc`, nome obrigatório, HUD sem escrita redundante,
   convites/chat endurecidos no WebSocket). Pendências em
@@ -131,7 +134,10 @@ Workflows auxiliares de agentes (padrão GVI):
 ## Convenções
 
 - Código e comentários técnicos curtos em **inglês** (explicando o *porquê*, não
-  o *o quê*). Documentação humana, textos do jogo e fases em **português**.
+  o *o quê*). Nomes descritivos (Clean Code): `ENEMY_STATS`, não `ED`; renomear
+  símbolos com o TypeScript Language Service (respeita escopo), nunca com
+  busca-e-troca de texto. Documentação humana, textos do jogo e fases em
+  **português**.
 - Todo avanço de fase ou decisão arquitetural relevante exige atualização de
   [docs/FASES.md](docs/FASES.md) e, quando couber, um ADR em [docs/adr/](docs/adr/).
 - Antes de abrir PR ou dar push na `main`, validar:
