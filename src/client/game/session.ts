@@ -1,0 +1,22 @@
+import type { SaveData } from './legacy-types';
+
+/** What the player is doing right now, independent of any single run. */
+export interface SessionState {
+  save: SaveData;
+  /** Active screen: 'menu', 'play', 'levelup', 'clear', 'dead'... */
+  screen: string;
+  /** Class of the selected hero (e.g. 'mago', 'guerreiro'). */
+  heroClass: string;
+  /** World (1-10) chosen for the next or current run. */
+  world: number;
+  /** Run mode: story ('hist'), 'boss', 'gold' or infinite ('inf'). */
+  mode: string;
+}
+
+export const session: SessionState = {
+  save: { coins: 0, up: { vida: 0, dano: 0, vel: 0, ima: 0 }, mundo: 1 },
+  screen: 'menu',
+  heroClass: 'mago',
+  world: 1,
+  mode: 'hist',
+};

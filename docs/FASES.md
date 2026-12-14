@@ -62,6 +62,8 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
   - [ ] Nomes sobrepostos quando jogador e NPC ficam lado a lado na cidade
   - [ ] Botões do diálogo de NPC são `div` (sem foco de teclado nem leitor de tela)
   - [ ] Prévia da criação de personagem passa 1/4 do tempo de costas
+  - [ ] Herói fica preso: na fileira de árvores da borda sul do Mundo Aberto e no pilar do arco da Praça dos Portais (bug antigo; a colisão com *corner sliding* da Fase 3 resolve)
+  - [ ] Diálogo de NPC não avança com `Enter`/`Espaço` (só com clique)
 - [x] Extrair tabelas restantes (onda 1, 2026-12-14): 76 declarações saíram do `runtime.ts` para módulos tipados sem `any` implícito:
   - `src/client/data/`: `abilities.ts` (cartas, evoluções, orbitais, skills Q/E/R, subclasses), `enemies.ts`, `progression.ts` (talentos, baús, modos, missões diárias, preços), `heroes.ts`, `story.ts`, `npcs.ts`, `stat-modifiers.ts` (contrato `HeroCombatStats`/`StatModifier`)
   - `src/client/world/`: `town-layout.ts` (coordenadas do Reino; substituído por LDtk/Tiled na Fase 3) e `open-world-layout.ts`
@@ -70,7 +72,16 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
   - Código morto removido: `need`, `TCOL`, `TALI` e imports sem uso
   - Bug corrigido no caminho: o listener de `Enter`/`Espaço` da tela de título nunca era removido, então cada `Enter` ou `Espaço` dentro do jogo reabria o fluxo de login/criação de personagem
 - [ ] Renomear para inglês os exports dos módulos da Fase 1 (`classes.ts`, `items.ts`, `assets.ts`: `ATR`, `NAMES`, `LPCN`…)
-- [ ] Extrair `GameState` explícito (`src/client/game/state.ts`) removendo variáveis soltas de escopo global
+- [x] Estado compartilhado explícito (onda 2, 2026-12-14): 55 variáveis soltas do `runtime.ts` viraram objetos tipados, um por responsabilidade (em vez de um único `GameState` "faz-tudo"):
+  - `render/view.ts` → `view` (contexto de desenho, tamanho, zoom, câmera, tremor de tela)
+  - `game/clock.ts` → `clock.time` (relógio das animações)
+  - `game/session.ts` → `session` (save, tela atual, classe, mundo, modo)
+  - `game/current-run.ts` → `currentRun` (herói, inimigos, projéteis, efeitos, fase, chefe, recompensas, sub-área)
+  - `world/hub-location.ts` → `hubLocation` (zona do Mundo Aberto ou interior visitado)
+  - Formas ainda não modeladas ficam como aliases em `game/legacy-types.ts` (`RunHero`, `Enemy`, `LevelMap`…), a dívida de tipagem num lugar só
+  - Feito por script com o *checker* do TypeScript (respeita escopo) e verificado: desfazendo a troca, o arquivo volta idêntico ao original, fora declarações e imports
+  - Resultado: código extraível do `runtime.ts` subiu de 91 para 309 blocos (23 KB → ~206 KB)
+- [ ] Onda 3: mover funções para `render/`, `combat/`, `ai/`, `ui/` e `world/`. Estado privado de UI (`tab`, `dlgId`, `selNode`, `ccSel`…) e da cidade (`tPend`, `tNear`, `TP`) vai junto com o módulo dono
 - [ ] Separar módulos restantes por domínio:
   - [ ] `src/client/render/` (sprites LPC, equipamentos na mão, FX, câmera, chunks)
   - [ ] `src/client/world/` (Reino, Zona Aberta, Masmorra/Exploração, Interiores)

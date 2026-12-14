@@ -35,6 +35,8 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   `/api/ws-ticket`. Onda 1 de extração entregue: tabelas de dados, layout do
   Reino/Mundo Aberto e helpers de DOM em módulos tipados com nomes em inglês
   descritivo (`ABILITY_CARDS`, `ENEMY_STATS`, `TOWN_WIDTH`, `getElement`…).
+  Onda 2 entregue: estado compartilhado em objetos tipados por responsabilidade
+  (`view`, `clock`, `session`, `currentRun`, `hubLocation`).
   Próximas ondas: extrair `render/`, `world/`, `combat/`, `ai/` e `ui/` de
   `src/client/game/runtime.ts` até zerar `@ts-nocheck`.
   Primeira rodada do pente fino entregue (lobby em tela cheia, teclado com
