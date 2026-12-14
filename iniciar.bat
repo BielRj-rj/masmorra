@@ -37,29 +37,28 @@ if exist dados\tunel.log del dados\tunel.log
 set NGD=%NGD:https://=%
 set NGD=%NGD:http://=%
 set NGD=%NGD:/=%
-if not exist ngrok.exe (
-  echo  Baixando o ngrok ^(so na primeira vez^)...
-  curl -L -o dados\ngrok.zip https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-windows-amd64.zip
-  tar -xf dados\ngrok.zip
-  if exist dados\ngrok.zip del dados\ngrok.zip
-)
-if not exist ngrok.exe (
-  echo.
-  echo  ATENCAO: o ngrok.exe sumiu ^(o antivirus do Windows costuma apagar ele^).
-  echo  Para ter o link fixo de volta: Seguranca do Windows ^> Protecao contra virus ^> Historico de protecao ^> Permitir o ngrok.
-  echo  Por enquanto vou usar um link temporario do Cloudflare.
-  echo.
-  goto cloudflare
-)
-ngrok.exe config add-authtoken %NGT% >nul
+set NGX=
+if exist ngrok.exe set NGX=ngrok.exe
+if not defined NGX for /f "delims=" %%i in ('where ngrok 2^>nul') do if not defined NGX set NGX=%%i
+if not defined NGX goto semngrok
+"%NGX%" config add-authtoken %NGT% >nul
 > LINK-DO-JOGO.txt echo https://%NGD%
-start "Link publico ngrok (nao feche)" /min ngrok.exe http --url=%NGD% 8080
+start "Link publico ngrok (nao feche)" /min "%NGX%" http --url=%NGD% 8080
 echo.
 echo  #############################################
 echo    LINK FIXO PRA MANDAR PRA QUEM VAI JOGAR:
 echo    https://%NGD%
 echo  #############################################
 echo.
+
+goto servidor
+
+:semngrok
+echo.
+echo  O ngrok nao esta instalado neste PC, entao vou usar um link temporario do Cloudflare.
+echo  Para ter o link fixo: abra o Prompt de Comando e rode:  winget install ngrok.ngrok
+echo.
+goto cloudflare
 
 :servidor
 echo  Para desligar, feche esta janela.
