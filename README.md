@@ -65,7 +65,7 @@ masmorra/
 │   ├── SEGURANCA.md      # Modelo de ameaças e invariantes (baseadas no gvi_auth)
 │   ├── adr/              # Architecture Decision Records
 │   └── agents/           # Convenções de tracker, triagem e domain docs
-├── .agents/skills/       # 30 skills canônicas (Game Dev ARPG + Web Dev + Engenharia)
+├── .agents/skills/       # 68 skills canônicas (ARPG Web + Matt Pocock + Emil Kowalski + Web/Eng)
 ├── .claude/skills/       # Espelho automático para Claude Code / Windows
 ├── CLAUDE.md             # Guia vivo de estado e regras para agentes/sócios
 ├── AGENTS.md             # Ponto de entrada para Antigravity / Codex / Cursor

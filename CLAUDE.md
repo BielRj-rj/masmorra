@@ -88,26 +88,36 @@ npm run sync:skills    # espelha .agents/skills -> .claude/skills (Windows/Linux
 npm start              # roda node server.js (modo produção/local)
 ```
 
-## Skills do Projeto (Compartilhadas com Todo o Time)
+## Skills do Projeto (Compartilhadas com Todo o Time — 68 skills)
 
 Todas as skills vivem canonicamente em `.agents/skills/` e são espelhadas em
 `.claude/skills/` via `npm run sync:skills` (arquivos reais, sem symlinks, para
 funcionar igualmente no Windows e no Linux).
 
-- **Game Dev ARPG Web (9 skills sob medida):**
+- **Game Dev ARPG Web (9 skills proprietárias):**
   `arpg-pixel-rendering`, `arpg-physics-movement`, `arpg-combat-game-feel`,
   `arpg-enemy-ai-encounters`, `arpg-multiplayer-netcode`,
   `arpg-js-architecture-perf`, `arpg-asset-level-pipeline`,
   `arpg-web-hud-controls`, `arpg-repo-docs-testing`.
-- **Engenharia, Arquitetura & Docs:**
+- **Matt Pocock (`mattpocock/skills` — 27 skills atualizadas):**
+  `ask-matt`, `code-review`, `codebase-design`, `diagnosing-bugs`,
+  `domain-modeling`, `grill-me`, `grill-with-docs`, `grilling`, `handoff`,
+  `implement`, `implement-spec`, `improve-codebase-architecture`, `pr`,
+  `prototype`, `research`, `retro`, `setup-matt-pocock-skills`, `tdd`, `teach`,
+  `to-questionnaire`, `to-spec`, `to-tickets`, `triage`, `wait-what`,
+  `wayfinder`, `wizard`, `writing-for-agents`.
+- **Emil Kowalski (`emilkowalski/skills` — 19 skills web/UI/motion atualizadas):**
+  `animate`, `animation-performance`, `animation-vocabulary`, `apple-design`,
+  `ask-emil`, `break-ui`, `choreograph`, `emil-design-eng`, `emil-prototype`,
+  `find-animation-opportunities`, `fix-layout-shift`, `gestures`,
+  `improve-animations`, `interrupt-ui`, `learn-taste`, `mobile-native`,
+  `pick-ui-library`, `remove-animations`, `review-animations`.
+- **Engenharia, Arquitetura & Web Dev (13 skills curadas):**
   `architecture-patterns`, `brainstorming`, `writing-plans`, `executing-plans`,
   `subagent-driven-development`, `documentation-and-adrs`,
-  `documentation-writer`, `grill-with-docs`, `performance-tuning`,
-  `security-review`.
-- **Web Dev, UI, Motion & Mobile:**
-  `frontend-design`, `interface-design`, `emil-design-eng`, `animate`,
-  `animation-performance`, `choreograph`, `gestures`, `mobile-native`,
-  `break-ui`, `web-design-guidelines`, `vercel-react-best-practices`.
+  `documentation-writer`, `performance-tuning`, `security-review`,
+  `frontend-design`, `interface-design`, `web-design-guidelines`,
+  `vercel-react-best-practices`.
 
 Workflows auxiliares de agentes (padrão GVI):
 - [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md)

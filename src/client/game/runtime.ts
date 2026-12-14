@@ -19,6 +19,7 @@ import {
   itxt,
   ITYPE,
   ival,
+  pixelate,
   PRIM,
   RNAME,
   SETN,
