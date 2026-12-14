@@ -62,6 +62,26 @@ export function wireCombatInput(): void {
     press('tabback');
   });
 
+  // Prevent Space/Enter from re-clicking a previously mouse-clicked button during combat
+  const blurActiveButtonOnPlayKey = (e: KeyboardEvent) => {
+    if (session.screen !== 'play') return;
+    const active = document.activeElement as HTMLElement | null;
+    if ((e.key === ' ' || e.key === 'Enter') && active && active.tagName === 'BUTTON') {
+      e.preventDefault();
+      active.blur();
+    }
+  };
+  addEventListener('keydown', blurActiveButtonOnPlayKey, true);
+  addEventListener('keyup', blurActiveButtonOnPlayKey, true);
+  document.addEventListener(
+    'click',
+    (e) => {
+      const b = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('button');
+      if (b && e.detail > 0) setTimeout(() => b.blur(), 0);
+    },
+    true,
+  );
+
   // Dash
   addEventListener('keydown', (e) => {
     if (e.key === ' ' || e.key === 'Shift') {
@@ -129,7 +149,9 @@ export function wireCombatInput(): void {
     if (k === 'r' && session.screen === 'play') castActiveSkill(2);
   });
 
-  // Canvas virtual joystick + minimap toggle
+  // Canvas mouse attack (left) / dash (right), touch virtual joystick & minimap toggle
+  const MOUSE_ATTACK_ID = -1;
+  gameCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
   gameCanvas.addEventListener('pointerdown', (e) => {
     if (session.screen === 'map') {
       session.screen = 'play';
@@ -151,6 +173,18 @@ export function wireCombatInput(): void {
         return;
       }
     }
+    if (e.pointerType === 'mouse') {
+      e.preventDefault();
+      if (e.button === 2) {
+        startHeroDash();
+        return;
+      }
+      if (e.button === 0) {
+        attackInput.ids.add(MOUSE_ATTACK_ID);
+        syncAttackButton();
+      }
+      return;
+    }
     virtualJoystick.on = true;
     virtualJoystick.id = e.pointerId;
     virtualJoystick.ox = virtualJoystick.x = e.clientX;
@@ -167,11 +201,18 @@ export function wireCombatInput(): void {
       virtualJoystick.y = e.clientY;
     }
   });
-  gameCanvas.addEventListener('pointerup', releaseJoystick);
-  gameCanvas.addEventListener('pointercancel', releaseJoystick);
-  gameCanvas.addEventListener('lostpointercapture', releaseJoystick);
-  addEventListener('pointerup', releaseJoystick);
-  addEventListener('pointercancel', releaseJoystick);
+  const onPointerRelease = (e: PointerEvent) => {
+    if (e.pointerType === 'mouse' && attackInput.ids.has(MOUSE_ATTACK_ID) && (e.type !== 'pointerup' || e.button === 0 || e.buttons === 0)) {
+      attackInput.ids.delete(MOUSE_ATTACK_ID);
+      syncAttackButton();
+    }
+    releaseJoystick(e);
+  };
+  gameCanvas.addEventListener('pointerup', onPointerRelease);
+  gameCanvas.addEventListener('pointercancel', onPointerRelease);
+  gameCanvas.addEventListener('lostpointercapture', onPointerRelease);
+  addEventListener('pointerup', onPointerRelease);
+  addEventListener('pointercancel', onPointerRelease);
   addEventListener('blur', resetInput);
 
   // Pause overlay & run flow buttons

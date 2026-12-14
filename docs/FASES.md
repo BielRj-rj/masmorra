@@ -163,6 +163,9 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
   - [x] `src/client/ai/` (estados de monstros, telegrafia de golpe, cerco, chefes)
   - [x] `src/client/ui/` (HUD, menus, inventário, diálogos, criação de personagem, chat/online)
 - [x] Remover `src/client/game/runtime.ts` legado e garantir `tsc --noEmit` estrito em 100% do cliente
+- [x] Sincronização com `origin/main` (`dce6121..261d9bc`, 2026-12-14):
+  - Arte Tiny Tileset (`jogo/lpc/` + `ferramentas-arte/`), bestiário de 80 inimigos (`WORLD_ENEMY_ROSTERS`, `WORLD_BOSSES`, `FLYING_ENEMY_TYPES` em `data/enemies.ts`) com mini-chefe e chefe próprios por mundo e carregamento sob demanda (`ensureSpriteLoaded` / `preloadWorldSprites`).
+  - Iluminação crepuscular com postes no Mundo Aberto + névoa suave viva (`world/open-world-lighting.ts`), jogadores online visíveis dentro das runs (`currentOnlineRunLocation`), ataque no botão esquerdo e dash no botão direito do mouse, card clicável de recompensa sem piscar (`ui/town-hud.ts`) e movimento em blocos de 32px (`world/grid-movement.ts`).
 
 ---
 

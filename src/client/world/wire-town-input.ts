@@ -1,6 +1,5 @@
 /** Wires town/hub input: pointer & touch joystick movement, NPC/portal/door clicks, keyboard steering and hub buttons. */
 
-import { pressedKeys } from '../game/input-state';
 import { continueRun, startRun } from '../game/run-flow';
 import { loadSavedRun } from '../game/save-storage';
 import { session } from '../game/session';
@@ -13,14 +12,14 @@ import { setTab } from '../ui/menu';
 import { menuState } from '../ui/menu-state';
 import { showTownToast } from '../ui/notifications';
 import { renderMountButton } from '../ui/npc-services';
-import { renderTownHud } from '../ui/town-hud';
+import { renderTownHud, walkToNpc } from '../ui/town-hud';
 import { hubLocation } from './hub-location';
 import { handleRoomPointerDown, handleZonePointerDown } from './hub-pointer';
 import { runRoomAction } from './room-scene';
 import { TOWN_DOORS, TOWN_QUICK_TRAVEL_SPOT, WORLD_PORTALS } from './town-layout';
 import { isTownBlocked, TOWN_NPCS } from './town-npcs';
 import { runTownAction } from './town-scene';
-import { townHero, townInput, townWalkers, type TownPendingAction } from './town-state';
+import { townHero, townInput, townTouchJoystick, townWalkers, type TownPendingAction } from './town-state';
 import { runZoneAction } from './zone-scene';
 
 export function wireTownInput(): void {
@@ -34,6 +33,12 @@ export function wireTownInput(): void {
       // ignore transient HUD state
     }
   }, 700);
+
+  // Clickable reward notification banner walks the hero straight to the NPC
+  requireElement('tquest').addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-go-npc]');
+    if (btn?.dataset.goNpc) walkToNpc(btn.dataset.goNpc);
+  });
 
   // Hub toolbar & sheet buttons
   requireElement('tmount').onclick = () => {
@@ -102,17 +107,7 @@ export function wireTownInput(): void {
     };
   };
 
-  const TJ: { on: boolean; id: number | null; ox: number; oy: number; x: number; y: number; t: number; mv: boolean; p2: { x: number; y: number } | null } = {
-    on: false,
-    id: null,
-    ox: 0,
-    oy: 0,
-    x: 0,
-    y: 0,
-    t: 0,
-    mv: false,
-    p2: null,
-  };
+  const TJ = townTouchJoystick;
   const jb = requireElement('tjoy');
   const jk = requireElement('tjoyk');
   const tjShow = (v: boolean) => {
@@ -121,6 +116,7 @@ export function wireTownInput(): void {
 
   function tapAt(e: PointerEvent, p2: { x: number; y: number } | null, ground: boolean): void {
     if (!p2) return;
+    townHero.gm = false;
     townInput.isPointerHeld = Boolean(ground);
     if (ground) {
       try {
@@ -247,23 +243,11 @@ export function wireTownInput(): void {
   c.addEventListener('pointerup', tjEnd);
   c.addEventListener('pointercancel', tjEnd);
 
-  (function tjTick() {
-    if (TJ.on && TJ.mv) {
-      const dx = TJ.x - TJ.ox;
-      const dy = TJ.y - TJ.oy;
-      const d = Math.hypot(dx, dy);
-      if (d > 10) {
-        townHero.tx = townHero.x + (dx / d) * 40;
-        townHero.ty = townHero.y + (dy / d) * 40;
-      }
-    }
-    requestAnimationFrame(tjTick);
-  })();
-
   c.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch' || !townInput.isPointerHeld || townInput.pendingAction) return;
     const p2 = w2(e);
     if (p2) {
+      townHero.gm = false;
       townHero.tx = p2.x;
       townHero.ty = p2.y;
     }
@@ -274,7 +258,7 @@ export function wireTownInput(): void {
   c.addEventListener('pointerup', onMouseUp);
   c.addEventListener('pointercancel', onMouseUp);
 
-  // Keyboard steering + interact in town
+  // Keyboard steering + interact in town (grid stepping itself runs inside drawTown/drawRoom/drawZone)
   const moveKeys: Record<string, [number, number]> = {
     w: [0, -1],
     arrowup: [0, -1],
@@ -290,6 +274,8 @@ export function wireTownInput(): void {
     const k = e.key.toLowerCase();
     if (moveKeys[k]) {
       townInput.pendingAction = null;
+      townHero.tx = townHero.x;
+      townHero.ty = townHero.y;
       e.preventDefault();
     }
     if (k === 'e' || k === ' ' || k === 'enter') {
@@ -297,26 +283,4 @@ export function wireTownInput(): void {
       if (!b.hidden) b.click();
     }
   });
-
-  // Held keys steer every frame (diagonals included) instead of nudging the target once per OS key-repeat.
-  (function townKeyTick() {
-    const free =
-      session.screen === 'menu' &&
-      menuState.tab === 'mapa' &&
-      !requireElement('tdlg').classList.contains('on') &&
-      !requireElement('psheet').classList.contains('on');
-    const vx = free ? (pressedKeys.d || pressedKeys.arrowright ? 1 : 0) - (pressedKeys.a || pressedKeys.arrowleft ? 1 : 0) : 0;
-    const vy = free ? (pressedKeys.s || pressedKeys.arrowdown ? 1 : 0) - (pressedKeys.w || pressedKeys.arrowup ? 1 : 0) : 0;
-    if (vx || vy) {
-      const l = Math.hypot(vx, vy);
-      townHero.tx = townHero.x + (vx / l) * 40;
-      townHero.ty = townHero.y + (vy / l) * 40;
-      townInput.isKeyboardWalking = true;
-    } else if (townInput.isKeyboardWalking) {
-      townInput.isKeyboardWalking = false;
-      townHero.tx = townHero.x;
-      townHero.ty = townHero.y;
-    }
-    requestAnimationFrame(townKeyTick);
-  })();
 }

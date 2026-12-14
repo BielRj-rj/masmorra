@@ -1,8 +1,10 @@
 /** Combat run lifecycle: starting runs, resuming saved runs, advancing and clearing phases. */
 
 
+import { WORLD_BOSSES, WORLD_ENEMY_ROSTERS } from '../data/enemies';
 import { EQUIP_SLOTS } from '../data/items';
 import { STORY_CHAPTERS, WORLD_THEMES } from '../data/story';
+import { ensureSpriteLoaded } from '../render/lpc-sprites';
 import { getElement, requireElement } from '../ui/dom';
 import { openLevelUpChoice } from '../ui/level-up';
 import { menuState } from '../ui/menu-state';
@@ -26,7 +28,9 @@ import { bestPhaseReached, phasesInWorld } from './world-progress';
 
 export function continueRun(){const r=loadSavedRun();if(!r)return;currentRun.player=r.p;currentRun.player.hurt=0;currentRun.player.spin=0;currentRun.player.t=currentRun.player.t||{};currentRun.player.evo=currentRun.player.evo||{};currentRun.player.dashCd=0;currentRun.player.dashT=0;currentRun.player.critMul=currentRun.player.critMul||2;currentRun.player.dashMul=currentRun.player.dashMul||1;currentRun.player.shield=currentRun.player.shield||0;session.heroClass=r.cls;session.world=r.world;currentRun.phase=r.ph;session.mode=r.mode||'hist';currentRun.awaitingIntro=false;currentRun.kills=r.kills||0;currentRun.coins=r.runCoins||0;currentRun.pendingLevelUps=0;clock.time=0;startPhase();showOverlay(null);requireElement('hud').style.display='block';session.screen='play';if(currentRun.pendingLevelUps>0)openLevelUpChoice()}
 
-export function startRun(m?: RunMode, b?: number){m=m||'hist';session.mode=m;if(m!=='hist')session.world=m==='inf'?1:session.world;clearSavedRun();currentRun.player=createRunHero(session.heroClass);currentRun.phase=m==='boss'?(b||5):m==='gold'?3:1;currentRun.kills=0;currentRun.coins=0;clock.time=0;currentRun.pendingLevelUps=0;currentRun.awaitingIntro=true;session.screen='clear';currentRun.damageBySource={};currentRun.damageLogSeconds=0;
+export function preloadWorldSprites(w: number): void{try{for(const k of WORLD_ENEMY_ROSTERS[w]||[])ensureSpriteLoaded(k);const b=WORLD_BOSSES[w];if(b){ensureSpriteLoaded(b.mini);ensureSpriteLoaded(b.fin)}}catch(e){}}
+
+export function startRun(m?: RunMode, b?: number){preloadWorldSprites(session.world);m=m||'hist';session.mode=m;if(m!=='hist')session.world=m==='inf'?1:session.world;clearSavedRun();currentRun.player=createRunHero(session.heroClass);currentRun.phase=m==='boss'?(b||5):m==='gold'?3:1;currentRun.kills=0;currentRun.coins=0;clock.time=0;currentRun.pendingLevelUps=0;currentRun.awaitingIntro=true;session.screen='clear';currentRun.damageBySource={};currentRun.damageLogSeconds=0;
  if(m==='hist'){const ub=Math.min(bestPhaseReached(session.world)+1,phasesInWorld()),sp=Math.min(menuState.selectedNode||ub,ub);currentRun.phase=sp;}
  
  const ti={open:`Mundo ${session.world} · ${WORLD_THEMES[session.world][0]}`,hist:STORY_CHAPTERS[session.world].t,boss:'Desafio do chefe',gold:'Masmorra do ouro',inf:'Modo infinito'}[m],tx={open:(session.world>1?'Os monstros daqui são muito mais fortes que os do mundo anterior. ':'')+'O mundo todo é aberto. Ande pra onde quiser: bandos de monstros rondam por aí, acampamentos guardam baús, totens de osso e um caçador perdido esperam por você. Cuidado com a Gangue dos Ogros (☠ no mapa): é forte demais no começo. O covil do chefe fica no norte.<br><br><small>Pra voltar ao acampamento, fique no círculo azul de SAÍDA.</small>',hist:`${currentRun.phase===1?STORY_CHAPTERS[session.world].i+'<br><br>':''}<b>Fase ${currentRun.phase}: ${STORY_CHAPTERS[session.world].n[currentRun.phase-1]}</b><br><i>${STORY_CHAPTERS[session.world].l[currentRun.phase-1]}</i>`,boss:`Você entra direto na sala do ${b===5?'Golem de pedra':'Rei Lich'}, reforçado. Escolha suas 8 cartas e acabe com ele.`,gold:'O cofre do castelo está cheio de guardas. Cada um que cai derruba muito mais moedas.',inf:'Os andares não acabam. A cada 5 andares vem um chefe. Vá o mais longe que conseguir.'}[m];

@@ -26,6 +26,7 @@ import { requireElement } from '../ui/dom';
 import { refreshMainMenu } from '../ui/menu';
 import { showTownToast } from '../ui/notifications';
 import { renderTownHud } from '../ui/town-hud';
+import { stepTownHeroGrid } from './grid-movement';
 import { hubLocation } from './hub-location';
 import { drawBed, drawRoomFloorAndWalls, drawTavernTable } from './room-render';
 import { buildInteriorRoom, getResidentQuestState, hasResidentQuestReady, isRoomBlocked } from './rooms';
@@ -39,7 +40,7 @@ export function enterRoom(k: string){hubLocation.room=buildInteriorRoom(k);townH
 export function exitRoom(){const d=TOWN_DOORS[hubLocation.room!.k];hubLocation.room=null;townHero.x=townHero.tx=d.x;townHero.y=townHero.ty=d.y+30;townCamera.x=townHero.x;townCamera.y=townHero.y;townInput.promptKey=null;townInput.pendingAction=null;renderTownHud()}
 
 export function drawRoom(_t: number, c: ViewportCanvas, dt: number){const R=hubLocation.room!,dpr=Math.min(2,devicePixelRatio||1),cw=c.width,ch=c.height;
- if(!requireElement('tdlg').classList.contains('on')){const dx=townHero.tx-townHero.x,dy=townHero.ty-townHero.y,d=Math.hypot(dx,dy);if(d>3){const sp=Math.min(d,140*dt),nx=townHero.x+dx/d*sp,ny=townHero.y+dy/d*sp;let mv=false;if(!isRoomBlocked(nx,ny)){townHero.x=nx;townHero.y=ny;mv=true}else if(!isRoomBlocked(nx,townHero.y)){townHero.x=nx;mv=true}else if(!isRoomBlocked(townHero.x,ny)){townHero.y=ny;mv=true}if(!mv){townHero.tx=townHero.x;townHero.ty=townHero.y}townHero.dir=dirOfA(Math.atan2(dy,dx));townHero.wt+=dt;townHero.mv=mv}else townHero.mv=false}else townHero.mv=false;
+ if(stepTownHeroGrid(dt,isRoomBlocked)){}else if(!requireElement('tdlg').classList.contains('on')){const dx=townHero.tx-townHero.x,dy=townHero.ty-townHero.y,d=Math.hypot(dx,dy);if(d>3){const sp=Math.min(d,140*dt),nx=townHero.x+dx/d*sp,ny=townHero.y+dy/d*sp;let mv=false;if(!isRoomBlocked(nx,ny)){townHero.x=nx;townHero.y=ny;mv=true}else if(!isRoomBlocked(nx,townHero.y)){townHero.x=nx;mv=true}else if(!isRoomBlocked(townHero.x,ny)){townHero.y=ny;mv=true}if(!mv){townHero.tx=townHero.x;townHero.ty=townHero.y}townHero.dir=dirOfA(Math.atan2(dy,dx));townHero.wt+=dt;townHero.mv=mv}else townHero.mv=false}else townHero.mv=false;
  let near: TownPendingAction | null=null,bd=1e9;for(const n of R.npc){const d=Math.hypot(townHero.x-n.x,townHero.y-n.y);if(d<70&&d<bd){bd=d;near={k:'rn',id:n.id}}}if(Math.hypot(townHero.x-R.door.x,townHero.y-R.door.y)<50)near={k:'out'};if(R.k==='casa'){if(Math.hypot(townHero.x-90,townHero.y-230)<70)near={k:'bed'};if(townHero.y<200&&townHero.x>150&&townHero.x<300)near={k:'tro'}}
  const key=near?near.k+(near.id||''):'';if(key!==townInput.promptKey){townInput.promptKey=key;const b=requireElement('tprompt');if(!near)b.hidden=true;else{b.hidden=false;b.textContent=near.k==='rn'?`💬 Falar com ${INTERIOR_RESIDENTS[near.id!].n}`:near.k==='out'?'🚪 Sair':near.k==='bed'?(nightDarkness()>.2?'🛏 Dormir até de manhã':'🛏 Cochilar até a noite'):'🏆 Ver troféus';b.dataset.k=JSON.stringify(near)}}
  if(townInput.pendingAction&&!townHero.mv&&near&&JSON.stringify(near)===JSON.stringify(townInput.pendingAction)){const q=townInput.pendingAction;townInput.pendingAction=null;runRoomAction(q)}else if(townInput.pendingAction&&!townHero.mv&&Math.hypot(townHero.x-townHero.tx,townHero.y-townHero.ty)<4)townInput.pendingAction=null;

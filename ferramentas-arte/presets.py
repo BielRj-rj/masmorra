@@ -1,0 +1,33 @@
+HER={
+ 'guerreiro':{'top':'#2f5fa8','trim':'#f2d060','hair':'#b85a24','hairs':'spiky','armor':'#aab6c8','cape':'#c0392f','eyes':'#2a5aa8','pants':'#3a3048','boots':'#5a3a22','sleeve':'#2f5fa8'},
+ 'mago':{'top':'#6a3aa8','trim':'#f2d060','hair':'#6a4428','hairs':'short','robe':True,'hat':'wizard','hatc':'#2a5a9a','star':True,'eyes':'#7a3ab8'},
+ 'arqueiro':{'top':'#3f7a34','trim':'#c8a060','hair':'#e8a43a','hairs':'pony','hat':'cap','hatc':'#2f6a2a','feather':'#e04a3a','cape':'#6a4a2a','eyes':'#3a8a3a','pants':'#5a4430'},
+ 'assassino':{'top':'#34303e','trim':'#8a3ab8','hair':'#20202a','hairs':'short','hat':'hood','hatc':'#24222e','scarf':'#7a2ab0','eyes':'#c83a4a','pants':'#2a2632','boots':'#1e1a24','sleeve':'#2a2632'},
+ 'necromante':{'top':'#2a3a2c','trim':'#7ad07a','hair':'#d8e0d0','hairs':'none','robe':True,'hat':'hood','hatc':'#1e2a20','skin':'#c8d0c0','glow':'#7aff8a','pants':'#1e2a20'},
+ 'curandeiro':{'top':'#f2ecd8','trim':'#e8b83a','hair':'#f0c860','hairs':'long','robe':True,'halo':True,'eyes':'#3a8ac8','sleeve':'#e8dcc0'},
+}
+TIERS=[None,'#8a8a96','#4a9a4a','#3a7ad8','#9a4ad8','#e8a020']   # cinza, verde, azul, roxo, dourado (a0=sem)
+ENE={
+ 'esq':{'top':'#e8e2cc','skin':'osso','skel':True,'pants':'#e8e2cc','boots':'#cfc8b0','glow':'#ff5a40','belt_on':False,'hairs':'none','sleeve':'#e8e2cc'},
+ 'arq':{'top':'#e8e2cc','skin':'osso','skel':True,'pants':'#e8e2cc','boots':'#7a5a3a','glow':'#ffb040','belt_on':True,'belt':'#6a4426','hairs':'none','hat':'bandana','hatc':'#7a3020','sleeve':'#e8e2cc'},
+ 'garq':{'top':'#6a4a2a','skin':'verde','ears':'point','hairs':'spiky','hair':'#2a2a20','pants':'#4a3a2a','eyes':'#e8c020','trim':'#a88050','S':0.9,'brow':True,'nose':True,'armor':'#7a5a3a','sleeve':'#5a8a40'},
+ 'skmago':{'top':'#5a2a7a','skin':'osso','skel':True,'robe':True,'hat':'wizard','hatc':'#9a1a2a','glow':'#c060ff','hairs':'none','sleeve':'#5a2a7a','trim':'#e8c060'},
+ 'ogro':{'top':'#7fae52','skin':'verde','hairs':'none','tusks':True,'pants':'#6a4a2a','belt':'#4a3020','eyes':'#e83a2a','bw':9,'hr':10,'sleeve':'#7fae52','boots':'#4a3020','brow':True,'armor':'#6a5040','ears':'point'},
+ 'golem':{'top':'#8d8a85','skin':'pedra','skel':False,'hairs':'none','glow':'#60e0ff','pants':'#7a7672','boots':'#6a6662','belt_on':False,'bw':9,'mouth':False,'sleeve':'#8d8a85'},
+ 'lich':{'top':'#3a2050','skin':'osso','skel':True,'robe':True,'hat':'crown','glow':'#b060ff','hairs':'none','cape':'#20122e','sleeve':'#3a2050','trim':'#c8a0ff'},
+ 'minion':{'top':'#bfe0b0','skin':'#bfe0b0','skel':True,'pants':'#bfe0b0','boots':'#a0c890','glow':'#60ff80','belt_on':False,'hairs':'none','sleeve':'#bfe0b0','S':0.85},
+}
+NPC={
+ 'bardo':{'top':'#e8c83a','trim':'#c83a3a','hair':'#5a3a24','hairs':'long','hat':'bandana','hatc':'#5a3aa8','pants':'#c84a3a','eyes':'#3a5a8a'},
+ 'brok':{'top':'#d9a272','skin':'medio','hair':'#e8c060','hairs':'short','beard':'#e8c060','pants':'#4a3a2a','belt':'#3a2a1a','sleeve':'#d9a272'},
+ 'ferreiro':{'top':'#6a4426','skin':'medio','hair':'#b8402a','hairs':'short','beard':'#b8402a','pants':'#3a3040','sleeve':'#d9a272','vneck':True},
+ 'guarda':{'top':'#a8323a','armor':'#aab6c8','hat':'helmet','hatc':'#aab6c8','plume':'#c83a3a','hairs':'none','pants':'#3a3048','sleeve':'#8a8a9a'},
+ 'kiro':{'top':'#3a6a34','hat':'hood','hatc':'#2f5a2a','hairs':'short','hair':'#5a3a20','pants':'#5a4430','eyes':'#3a7a3a','cape':'#2f5a2a'},
+ 'marceneiro':{'top':'#4a6a34','skin':'medio','hat':'cap','hatc':'#2a5aa8','hair':'#2a5aa8','hairs':'short','beard':'#6a4428','pants':'#5a4430'},
+ 'mercador':{'top':'#4a9a4a','trim':'#e8c060','hair':'#e8c060','hairs':'short','pants':'#8a2a6a','eyes':'#3a6a3a','vneck':True},
+ 'orc':{'top':'#5a5a4a','skin':'verde','hat':'helmet','hatc':'#4a4a50','tusks':True,'hairs':'none','armor':'#6a6a70','pants':'#4a3a2a','eyes':'#e8c020'},
+ 'rei':{'top':'#c8a020','trim':'#c83a3a','hat':'crown','hair':'#d8d8e0','hairs':'short','beard':'#d8d8e0','robe':True,'cape':'#a8202a','pants':'#8a2a2a'},
+ 'rosa':{'top':'#f0e8d8','trim':'#c84a5a','hair':'#8a3a24','hairs':'long','robe':True,'robe_w':2,'eyes':'#6a3a2a'},
+ 'sabio':{'top':'#2a4a9a','trim':'#e8d060','hat':'wizard','hatc':'#2a3a8a','star':True,'hair':'#e0e0e8','hairs':'long','beard':'#e8e8f0','robe':True},
+ 'tonho':{'top':'#d8b888','skin':'medio','hair':'#8a8a8a','hairs':'short','pants':'#3a5a8a','eyes':'#4a3a2a'},
+}

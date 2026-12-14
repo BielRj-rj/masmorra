@@ -4,6 +4,7 @@ import type { SaveData } from '../game/legacy-types';
 import { CLASS_NAMES } from '../data/classes';
 import { getCharacterLevel } from '../game/character-save';
 import { currentCharacter } from '../game/characters';
+import { currentRun } from '../game/current-run';
 import { onSavePersisted } from '../game/save-storage';
 import { session } from '../game/session';
 import { renderChatFeed, renderChatLog, sendChatInput } from '../ui/chat';
@@ -17,6 +18,21 @@ import { completeLogin, submitLoginForm } from './auth-flow';
 import { netSession } from './net-session';
 import { callServerApi, pingServer, pushSaveToServer } from './server-api';
 import { sendSocketMessage } from './socket';
+
+/** Stable presence key for online players sharing the same world/run instance. */
+export function currentOnlineRunLocation(): string {
+  try {
+    return (
+      'run:' +
+      session.mode +
+      ':' +
+      session.world +
+      (session.mode === 'open' ? '' : ':' + currentRun.phase + ':' + ((currentRun.levelMap && currentRun.levelMap.seed) || 0))
+    );
+  } catch (_) {
+    return 'run';
+  }
+}
 
 export function wireOnlineEvents(): void {
   setInterval(() => {
@@ -75,7 +91,7 @@ export function wireOnlineEvents(): void {
     if (ok) document.body.classList.add('online');
   });
 
-  // Realtime town presence broadcast
+  // Realtime town & world run presence broadcast
   setInterval(() => {
     if (!netSession.ws || netSession.ws.readyState !== 1 || !session.heroClass || !session.save.chars || !session.save.chars.length) return;
     const town =
@@ -85,18 +101,35 @@ export function wireOnlineEvents(): void {
       !hubLocation.zone &&
       !requireElement('cc').classList.contains('on');
     const h = currentCharacter();
-    sendSocketMessage({
-      t: 'pos',
-      x: Math.round(townHero.x),
-      y: Math.round(townHero.y),
-      dir: townHero.dir | 0,
-      mv: Boolean(town && townHero.mv),
-      cls: session.heroClass,
-      name: h ? h.name : CLASS_NAMES[session.heroClass],
-      lv: getCharacterLevel(session.heroClass),
-      where: session.screen === 'play' ? 'run' : town ? 'town' : 'menu',
-      w: session.world,
-    });
+    const p = currentRun.player;
+    const inRun = Boolean(p && (session.screen === 'play' || session.screen === 'clear' || session.screen === 'levelup'));
+    sendSocketMessage(
+      inRun
+        ? {
+            t: 'pos',
+            x: Math.round(p.x),
+            y: Math.round(p.y),
+            dir: p.ldir != null ? p.ldir : 2,
+            mv: Boolean(p.moving),
+            cls: session.heroClass,
+            name: h ? h.name : CLASS_NAMES[session.heroClass],
+            lv: getCharacterLevel(session.heroClass),
+            where: currentOnlineRunLocation(),
+            w: session.world,
+          }
+        : {
+            t: 'pos',
+            x: Math.round(townHero.x),
+            y: Math.round(townHero.y),
+            dir: townHero.dir | 0,
+            mv: Boolean(town && townHero.mv),
+            cls: session.heroClass,
+            name: h ? h.name : CLASS_NAMES[session.heroClass],
+            lv: getCharacterLevel(session.heroClass),
+            where: town ? 'town' : 'menu',
+            w: session.world,
+          },
+    );
   }, 200);
 
   // Chat

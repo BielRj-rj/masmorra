@@ -62,14 +62,14 @@ function preloadLpcSprites(): void {
       if (retries < 4) {
         retries++;
         setTimeout(() => {
-          im.src = 'lpc/' + k + '.png?r=' + retries;
+          im.src = 'lpc/' + k + '.png?v=3&r=' + retries;
         }, 400 * retries);
         return;
       }
       console.error('lpc ' + k);
       finishIfAll();
     };
-    im.src = 'lpc/' + k + '.png';
+    im.src = 'lpc/' + k + '.png?v=3';
   }
 }
 

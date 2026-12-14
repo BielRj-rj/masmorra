@@ -1,8 +1,11 @@
 /** Painted backgrounds for the world map and cached boss portraits. */
 
 
+import { WORLD_BOSSES } from '../data/enemies';
 import { WORLD_THEMES } from '../data/story';
 import { mulberry32 } from '../game/random';
+import { session } from '../game/session';
+import { ensureSpriteLoaded } from './lpc-sprites';
 import { loadedImages } from './sprites';
 
 export const worldMapBackgrounds: Record<string, string> = {};
@@ -29,4 +32,4 @@ export function renderWorldMapBackground(w: number, VH: number, P: [number, numb
 
 export const bossPortraits: Record<string, string> = {};
 
-export function bossPortrait(k: string): string | null {if(bossPortraits[k])return bossPortraits[k];const im=loadedImages[k+'_walk'];if(!im)return null;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d')!;g.imageSmoothingEnabled=false;g.drawImage(im,0,128,64,64,0,0,64,64);return bossPortraits[k]=c.toDataURL()}
+export function bossPortrait(k: string): string | null {const b=WORLD_BOSSES[session.world];if(b)k=k==='lich'?b.fin:b.mini;if(bossPortraits[k])return bossPortraits[k];const im=loadedImages[k+'_walk'];if(!im){ensureSpriteLoaded(k);return null}const F=im.height/4,c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d')!;g.imageSmoothingEnabled=false;g.drawImage(im,0,F*2,F,F,0,0,64,64);return bossPortraits[k]=c.toDataURL()}

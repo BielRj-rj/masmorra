@@ -62,9 +62,11 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   e módulos `wire-*`; **`src/client/game/runtime.ts` removido** e **zero
   `@ts-nocheck`** em todo `src/` (100% TypeScript estrito). Exports legados da
   Fase 1 (`classes.ts`, `items.ts`, `assets.ts`) renomeados para inglês
-  descritivo e segunda rodada do pente fino concluída (balanceamento da Fase 1,
-  desempate de rótulos na cidade, diálogo acessível com `Enter`/`Espaço` e
-  prévia de criação sem virar de costas). Pronto para iniciar a **Fase 3**.
+  descritivo, segunda rodada do pente fino concluída e novidades da
+  `origin/main` (pack Tiny Tileset, 80 inimigos + chefes por mundo, iluminação
+  e névoa suave, jogadores online nos mundos, ataque/dash no mouse, movimento
+  em blocos de 32px e card de recompensa) integradas nos módulos TypeScript.
+  Pronto para iniciar a **Fase 3**.
 - **Fase 3 (Sistema de Mapas estilo Drakantos + Movimento Livre 360°) — planejada:**
   migrar mapas hardcoded para formato editável (LDtk/Tiled compilado em chunks),
   colisores geométricos precisos com *corner sliding*, Y-sorting limpo e

@@ -27,7 +27,7 @@ export function scatterOpenWorldDecor(r: () => number, far: IsClearOfFeatures, r
  for(let i=0;i<22;i++){const x=120+r()*(MW-240),y=120+r()*(MH-240);if(!far(x,y,60))continue;currentRun.levelMap.logs.push({x,y,f:r()<.5});currentRun.levelMap.obs.push({x,y:y-4,r:16})}
  for(let i=0;i<30;i++){const x=120+r()*(MW-240),y=120+r()*(MH-240);if(!far(x,y,30))continue;currentRun.levelMap.mush.push({x,y,c:r()<.5?'#e5484d':'#b07cff'})}}
 
-export function buildOpenWorld(){const r=mulberry32(9001+(Date.now()&4095)),rooms: LevelRoom[]=[],OV=90;
+export function buildOpenWorld(){const r=mulberry32(9001+session.world*7919),rooms: LevelRoom[]=[],OV=90;
  for(let gy=0;gy<OPEN_WORLD_ROWS;gy++)for(let gx=0;gx<OPEN_WORLD_COLUMNS;gx++)rooms.push({x:gx*OPEN_ZONE_WIDTH-OV/2,y:gy*OPEN_ZONE_HEIGHT-OV/2,w:OPEN_ZONE_WIDTH+OV,h:OPEN_ZONE_HEIGHT+OV,q:0,k:0,gx,gy,id:rooms.length,nb:[]});
  rooms.forEach((m: LevelRoom)=>m.dep=Math.abs(m.gx-2)+(OPEN_WORLD_ROWS-1-m.gy));
  const start=rooms[(OPEN_WORLD_ROWS-1)*OPEN_WORLD_COLUMNS+2],top=rooms.filter((m: LevelRoom)=>m.gy===0),bossR=top[r()*top.length|0];
@@ -55,7 +55,8 @@ export function populateOpenWorld(){currentRun.levelMap.lairs=[];currentRun.leve
  currentRun.levelMap.seed=(r()*1e9)|0;currentRun.levelMap.paths=[];currentRun.levelMap.pathPts=[];currentRun.levelMap.lairs=currentRun.levelMap.lairs||[];currentRun.levelMap.marks=[];
  {const tg=[...currentRun.levelMap.totems,currentRun.levelMap.hunter,...currentRun.levelMap.camps,...currentRun.levelMap.gangPk,{x:BC.x,y:BC.y+120}].filter(Boolean);const mk=(a: Vec2,b: Vec2)=>{const L=[],mx=(a.x+b.x)/2+(r()-.5)*260,my=(a.y+b.y)/2+(r()-.5)*200;for(let i=0;i<=24;i++){const t=i/24,x=(1-t)*(1-t)*a.x+2*(1-t)*t*mx+t*t*b.x,y=(1-t)*(1-t)*a.y+2*(1-t)*t*my+t*t*b.y;L.push([x,y]);currentRun.levelMap.pathPts.push([x,y])}currentRun.levelMap.paths.push(L)};
   const order=tg.slice().sort((a,b)=>Math.hypot(a.x-H0.x,a.y-H0.y)-Math.hypot(b.x-H0.x,b.y-H0.y));let prev={x:H0.x,y:H0.y-60};const used=[];for(const t of order){let best=prev,bd=Math.hypot(t.x-prev.x,t.y-prev.y);for(const u of used){const d=Math.hypot(t.x-u.x,t.y-u.y);if(d<bd){bd=d;best=u}}mk(best,{x:t.x,y:t.y+40});used.push(t);prev=t}
-  for(const p of currentRun.levelMap.pathPts)reserved.push([p[0],p[1],46])}
+  for(const p of currentRun.levelMap.pathPts)reserved.push([p[0],p[1],46]);
+  currentRun.levelMap.lamps=[];for(const L of currentRun.levelMap.paths)for(let i=3;i<L.length-2;i+=7){const a=L[i],b=L[i+1],dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1,sd=(i/7|0)%2?1:-1;currentRun.levelMap.lamps.push({x:a[0]-dy/d*34*sd,y:a[1]+dx/d*34*sd})}}
  for(const L of currentRun.levelMap.lairs)reserved.push([L.x,L.y,90]);
  // marcos do mapa: cemitério, círculo de pedras, carroça, estátua, poço
  {const K=['tombs','stones','wagon','statue','tombs','well','statue','stones'];for(let i=0;i<K.length;i++){for(let t=0;t<25;t++){const x=250+r()*(MW-500),y=250+r()*(MH-500);if(!far(x,y,120))continue;currentRun.levelMap.marks.push({k:K[i],x,y,s:r()*1000|0});reserved.push([x,y,170]);currentRun.levelMap.obs.push({x,y:y-6,r:K[i]==='tombs'||K[i]==='stones'?10:26});break}}}

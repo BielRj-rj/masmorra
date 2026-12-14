@@ -1,0 +1,10 @@
+{"1":{"m":["skeleton","zombie","bat","ghost","cultist","flame_skull","black_knight","reaper"],"mini":"golem","boss":"lich"},
+"2":{"m":["spider","giant_spider","cave_bat","gel_cube","warlock","skeleton_minion","mimic","spiderling"],"mini":"undine","boss":"spider_queen"},
+"3":{"m":["slime","sporeling","snapjaw","lizardman","frog","crocodile","snake","living_stump"],"mini":"dryad","boss":"king_slime"},
+"4":{"m":["giant_scorpion","giant_beetle","lizard","goblin","powder_keg","rockling","giant_rat","crow"],"mini":"gnome","boss":"minotaur"},
+"5":{"m":["lava_slime","hellbat","flaming_skull","salamander","imp","hell_grunt","hellhound","blood_fiend"],"mini":"efreet","boss":"dragon"},
+"6":{"m":["goblin_stabber","goblin_bomber","goblin_shaman","orc_brute","orc_archer","orc_shield_bearer","wolf_rider","dire_wolf"],"mini":"orc_war_drummer","boss":"orc_chieftain"},
+"7":{"m":["floating_eye","ghost","sylph","kitsune","owl","eagle","boar","stag"],"mini":"fallen_angel","boss":"demon"},
+"8":{"m":["wolf","sabertooth","bear","orc","giant_spider","turtle","deer","goat"],"mini":"gargoyle","boss":"pit_behemoth"},
+"9":{"m":["crab","slime_minion","lizard_lancer","frog_monk","undine","crocodile","snake","gel_cube"],"mini":"succubus","boss":"archfiend"},
+"10":{"m":["imp","hell_grunt","hell_knight","hellhound","succubus","tormentor","gargoyle","reaper"],"mini":"hell_knight","boss":"demon_lord"}}

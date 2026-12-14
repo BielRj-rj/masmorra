@@ -10,7 +10,7 @@ import { baseEnemyLevel, pickEnemyType, spawnEnemy } from '../combat/enemy-spawn
 import { launchEnemyProjectile } from '../combat/projectiles';
 import { findNearestEnemy, isEnemyVisible } from '../combat/targeting';
 import { ORBITING_ABILITIES } from '../data/abilities';
-import { RANGED_ENEMY_ATTACKS } from '../data/enemies';
+import { bossDisplayName, RANGED_ENEMY_ATTACKS } from '../data/enemies';
 import { RARITY_TIERS, CLASS_SLOT_NAMES, EQUIP_SLOTS } from '../data/items';
 import { CLASS_BASE_STATS } from '../data/progression';
 import { updateImpactEffects } from '../render/impact-effects';
@@ -19,6 +19,7 @@ import { openLevelUpChoice } from '../ui/level-up';
 import { showBanner } from '../ui/run-hud';
 import { pickSpawnPosition, startRoomWave } from '../world/dungeon-generation';
 import { openExitPortal } from '../world/exit-portal';
+import { stepRunHeroGrid } from '../world/grid-movement';
 import { isWalkable, movePlayer } from '../world/level-collision';
 import { tickExploration } from '../world/open-world-tick';
 import { addToInventory, getClassSave, getCraftingMaterials } from './character-save';
@@ -40,8 +41,7 @@ export function stepCombatSimulation(dt: number){clock.time+=dt;
  let mx=(pressedKeys.d||pressedKeys.arrowright?1:0)-(pressedKeys.a||pressedKeys.arrowleft?1:0),my=(pressedKeys.s||pressedKeys.arrowdown?1:0)-(pressedKeys.w||pressedKeys.arrowup?1:0);
  if(virtualJoystick.on){const dx=virtualJoystick.x-virtualJoystick.ox,dy=virtualJoystick.y-virtualJoystick.oy,d=Math.hypot(dx,dy);if(d>6){const k=Math.min(1,d/50);mx=dx/d*k;my=dy/d*k}}
  const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}
- currentRun.player.moving=ml>.05;if(currentRun.player.moving){currentRun.player.fa=Math.atan2(my,mx);if(Math.abs(mx)>.1)currentRun.player.face=mx<0?-1:1}
- movePlayer(mx*currentRun.player.spd*dt,my*currentRun.player.spd*dt);
+ stepRunHeroGrid(currentRun.player,mx,my,ml,dt);
  currentRun.player.dashCd-=dt;updateActiveSkillEffects(dt);if(currentRun.player.dashT>0){currentRun.player.dashT-=dt;if(currentRun.dashGhosts.length<12)currentRun.dashGhosts.push({x:currentRun.player.x,y:currentRun.player.y,t:.3,d:currentRun.player.ldir!=null?currentRun.player.ldir:2});movePlayer(Math.cos(currentRun.player.dashA)*currentRun.player.spd*3.4*dt,Math.sin(currentRun.player.dashA)*currentRun.player.spd*3.4*dt);if(currentRun.particles.length<450)currentRun.particles.push({x:currentRun.player.x,y:currentRun.player.y,vx:0,vy:0,t:.25,m:.25,c:'#f5b83d',s:5})}
  currentRun.player.hp=Math.min(currentRun.player.maxHp,currentRun.player.hp+currentRun.player.regen*dt);currentRun.player.hurt-=dt;
  currentRun.player.atkT=(currentRun.player.atkT||0)-dt;const BK=getSubclassAbility(currentRun.player.cls)||CLASS_BASE_STATS[currentRun.player.cls][4];for(const k in currentRun.player.ab){if(!AUTO_ABILITY_CASTERS[k]||!currentRun.player.ab[k])continue;currentRun.player.t[k]-=dt;if(k===BK&&!attackInput.on){if(currentRun.player.t[k]<0)currentRun.player.t[k]=0;continue}if(currentRun.player.t[k]<=0){currentRun.damageSource=k;const n0=currentRun.projectiles.length,z0=currentRun.hazardZones.length,m0=currentRun.delayedStrikes.length,mi0=currentRun.minions.length;currentRun.player.t[k]=AUTO_ABILITY_CASTERS[k](currentRun.player.ab[k]);if(currentRun.player.echo&&randomUnit()<.08*currentRun.player.echo)currentRun.player.t[k]*=.15;for(let i=n0;i<currentRun.projectiles.length;i++)currentRun.projectiles[i].src=k;for(let i=z0;i<currentRun.hazardZones.length;i++)currentRun.hazardZones[i].src=k;for(let i=m0;i<currentRun.delayedStrikes.length;i++)currentRun.delayedStrikes[i].src=k;for(let i=mi0;i<currentRun.minions.length;i++)currentRun.minions[i].src=k;currentRun.damageSource='';if(k===(getSubclassAbility(currentRun.player.cls)||CLASS_BASE_STATS[currentRun.player.cls][4])&&currentRun.player.t[k]>.25){const tg=findNearestEnemy(currentRun.player.x,currentRun.player.y,600);if(tg){currentRun.player.lookA=Math.atan2(tg.y-currentRun.player.y,tg.x-currentRun.player.x);currentRun.player.atkT=.45}}}}
@@ -54,7 +54,7 @@ export function stepCombatSimulation(dt: number){clock.time+=dt;
  currentRun.hazardZones=currentRun.hazardZones.filter(z=>z.t>0);
  // spawning
  if(currentRun.clearTimer<=0){currentRun.spawnTimer-=dt;if(currentRun.spawnTimer<=0){currentRun.spawnTimer=Math.max(.3,.95-.05*currentRun.phase)*(session.world===2?.8:1)*(currentRun.isBossPhase?2.2:1);const b=1+Math.floor(currentRun.phase/3);const rm=currentRun.levelMap.rooms[currentRun.levelMap.cur];if(!currentRun.isExploration||rm.arenaOn)for(let i=0;i<b&&currentRun.enemies.filter(e=>!e.idle).length<Math.min(160,(currentRun.isBossPhase?8:10)+currentRun.phase*3)&&(currentRun.isBossPhase||rm.k<rm.q);i++){const[x,y]=pickSpawnPosition();spawnEnemy(pickEnemyType(),x,y,randomUnit()<.04+currentRun.phase*.006,currentRun.isExploration&&rm.arenaOn?Math.max(baseEnemyLevel()+(rm.dep||0)+1,currentRun.player.lvl-2):0);rm.k++}}}
- if(currentRun.isBossPhase&&!currentRun.bossSpawned){currentRun.bossTimer-=dt;if(currentRun.bossTimer<=0){currentRun.bossSpawned=true;const a=randomUnit()*TAU;const bm=currentRun.levelMap.rooms[0];currentRun.boss=spawnEnemy((session.mode==='boss'?currentRun.phase===5:currentRun.phase!==phasesInWorld())?'golem':'lich',bm.x+bm.w/2,bm.y+bm.h*.3);spawnSpriteEffect('circle',currentRun.boss.x,currentRun.boss.y,7,.9);spawnSpriteEffect('aura',currentRun.boss.x,currentRun.boss.y-30,5,.9);if(session.mode==='boss'){currentRun.boss.hp*=1.5;currentRun.boss.maxHp=currentRun.boss.hp}showBanner(currentRun.boss.type==='golem'?'Golem de pedra':'Rei Lich',currentRun.boss.type==='golem'?'Mini chefe':'Chefão');view.shake=10}}
+ if(currentRun.isBossPhase&&!currentRun.bossSpawned){currentRun.bossTimer-=dt;if(currentRun.bossTimer<=0){currentRun.bossSpawned=true;const a=randomUnit()*TAU;const bm=currentRun.levelMap.rooms[0];currentRun.boss=spawnEnemy((session.mode==='boss'?currentRun.phase===5:currentRun.phase!==phasesInWorld())?'golem':'lich',bm.x+bm.w/2,bm.y+bm.h*.3);spawnSpriteEffect('circle',currentRun.boss.x,currentRun.boss.y,7,.9);spawnSpriteEffect('aura',currentRun.boss.x,currentRun.boss.y-30,5,.9);if(session.mode==='boss'){currentRun.boss.hp*=1.5;currentRun.boss.maxHp=currentRun.boss.hp}showBanner(bossDisplayName(currentRun.boss),currentRun.boss.type==='golem'?'Mini chefe':'Chefão');view.shake=10}}
  if(currentRun.isExploration&&currentRun.clearTimer<=0)tickExploration(dt);
  if(!currentRun.isExploration&&!currentRun.isBossPhase&&currentRun.clearTimer<=0){const m=currentRun.levelMap.rooms[currentRun.levelMap.cur];if(m.started&&!m.done&&m.k>=m.q&&!currentRun.enemies.some(e=>!e.dead)){m.done=true;for(const g of currentRun.pickups)g.pull=1;if(currentRun.levelMap.cur<currentRun.levelMap.rooms.length-1){currentRun.levelMap.cors[currentRun.levelMap.cur].open=true;showBanner('Sala limpa!','O portão abriu')}else openExitPortal()}
   const nx=currentRun.levelMap.rooms[currentRun.levelMap.cur+1];if(nx&&m.done&&currentRun.player.y<nx.y+nx.h-30)startRoomWave(currentRun.levelMap.cur+1);

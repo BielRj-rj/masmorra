@@ -2,8 +2,35 @@
 
 import { TOWN_HEIGHT, TOWN_WIDTH } from './town-layout';
 
-export const townHero = { x: 480, y: 830, tx: 480, ty: 830, dir: 2, wt: 0, mv: false },
+export interface TownHeroState {
+  x: number;
+  y: number;
+  tx: number;
+  ty: number;
+  dir: number;
+  wt: number;
+  mv: boolean;
+  /** Whether grid-aligned keyboard/joystick stepping is active. */
+  gm?: boolean;
+  gtx?: number;
+  gty?: number;
+}
+
+export const townHero: TownHeroState = { x: 480, y: 830, tx: 480, ty: 830, dir: 2, wt: 0, mv: false },
   townCamera = { x: 480, y: 830 };
+
+/** Shared touch joystick state used by town, interior rooms and zones. */
+export const townTouchJoystick: {
+  on: boolean;
+  id: number | null;
+  ox: number;
+  oy: number;
+  x: number;
+  y: number;
+  t: number;
+  mv: boolean;
+  p2: { x: number; y: number } | null;
+} = { on: false, id: null, ox: 0, oy: 0, x: 0, y: 0, t: 0, mv: false, p2: null };
 
 /** Pre-rendered 512px town background chunks, keyed "cx,cy" (LRU, max 36). */
 export const townChunkCache = new Map<string, HTMLCanvasElement>();
