@@ -564,6 +564,7 @@ body{font-family:'Nunito',system-ui,sans-serif}
 .tn2:disabled .tico img{filter:grayscale(1) brightness(.5)}.tn2 .tico em{position:absolute;right:-4px;bottom:-4px;font-style:normal;font-size:16px}
 .tn2 .pips u{width:9px!important;height:9px!important;border-radius:2px!important;transform:rotate(45deg);background:#0c0a2e!important;border:1.5px solid #6a5a3a!important}.tn2 .pips u.f{background:#ffd76b!important;border-color:#fff6b0!important;box-shadow:0 0 6px #ffd76b}
 .tlink{width:6px!important;background:repeating-linear-gradient(#6a5a3a 0 4px,#3a2a1a 4px 7px)!important;border-radius:3px}.tlink.on{background:repeating-linear-gradient(#ffd76b 0 4px,#c08a2a 4px 7px)!important;box-shadow:0 0 6px #ffd76b88}
+#tjoy{position:fixed;z-index:30;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,#ffffff22,#ffffff10 60%,#0003);border:3px solid #ffffff55;display:none;pointer-events:none}#tjoyk{position:absolute;left:30px;top:30px;width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#cfc8ff 60%,#7d6ff0);box-shadow:0 3px 8px #0008}
 </style>
 </head>
 <body>
@@ -589,7 +590,7 @@ body{font-family:'Nunito',system-ui,sans-serif}
 <div id="chatp" class="npan"><div class="nph"><b>💬 Chat</b><div class="chtabs"><button data-ch="all">Geral</button><button data-ch="clan">Clã</button><button data-ch="party">Grupo</button></div><button class="npx" id="chx">✕</button></div><div id="chlog"></div><div class="chin"><input id="chin" maxlength="160" placeholder="Escreva uma mensagem"><button id="chsend">Enviar</button></div></div>
 <div id="socp" class="npan"><div class="nph"><b>👥 Jogadores</b><button class="npx" id="socx">✕</button></div><div id="socbody"></div></div>
 <div id="pinv" hidden><span id="pinvtxt"></span><button id="pinvy">Aceitar</button><button id="pinvn" class="alt">Recusar</button></div>
-<div class="atov" id="atov"><div class="atwin"><div class="athead"><b>⭐ Pontos de atributo</b><button id="atx" aria-label="Fechar">✕</button></div><p>Cada nível dá 2 pontos. Toque no + pra colocar onde quiser. Vale pra sempre no personagem.</p><div id="atbody"></div><button class="big" id="atok">Pronto</button></div></div><button id="atHud" class="atbtn" hidden>⭐ <em>0</em> pontos</button>
+<div id="tjoy"><div id="tjoyk"></div></div><div class="atov" id="atov"><div class="atwin"><div class="athead"><b>⭐ Pontos de atributo</b><button id="atx" aria-label="Fechar">✕</button></div><p>Cada nível dá 2 pontos. Toque no + pra colocar onde quiser. Vale pra sempre no personagem.</p><div id="atbody"></div><button class="big" id="atok">Pronto</button></div></div><button id="atHud" class="atbtn" hidden>⭐ <em>0</em> pontos</button>
 <div class="ccov" id="cc">
  <div class="ccbg"></div>
  <div class="ccpane cc-create">
@@ -2720,15 +2721,22 @@ $('qplay').onclick=()=>{const r=loadRun();if(r&&r.cls===cls){continueRun();retur
 function qplayLbl(){const r=loadRun(),b=$('qplay');if(r&&r.cls===cls){b.innerHTML=`▶ Continuar<small>Mundo ${r.world} · fase ${r.ph}</small>`;return}if(ZONE){b.textContent=ZONE.gate?'EXPLORAR':`JOGAR · Fase ${Math.min(bestAll(ZONE.w)+1,ZONE.n)}`;return}b.textContent='JOGAR';}
 $('tprompt').onclick=()=>{try{const q=JSON.parse($('tprompt').dataset.k);ROOM?roomAct(q):ZONE?zoneAct(q):townAct(q)}catch(e){console.error(e)}};
 {const c=$('town');const w2=e=>{const r=c.getBoundingClientRect(),v=c._v;if(!v)return null;return{x:(e.clientX-r.left)*v.dpr/v.Z+v.camX-v.vw/2,y:(e.clientY-r.top)*v.dpr/v.Z+v.camY-v.vh/2}};
- c.addEventListener('pointerdown',e=>{const p2=w2(e);if(!p2)return;tDown=true;try{c.setPointerCapture(e.pointerId)}catch(_){}tPend=null;if(ROOM){roomDown(p2);return}if(ZONE){zoneDown(p2);return}
+ const TJ={on:false,id:null,ox:0,oy:0,x:0,y:0,t:0,mv:false,p2:null},jb=$('tjoy'),jk=$('tjoyk');
+ const tjShow=v=>{jb.style.display=v?'block':'none'};
+ c.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){const p2=w2(e);TJ.on=true;TJ.id=e.pointerId;TJ.ox=TJ.x=e.clientX;TJ.oy=TJ.y=e.clientY;TJ.t=performance.now();TJ.mv=false;TJ.p2=p2;tPend=null;try{c.setPointerCapture(e.pointerId)}catch(_){}jb.style.left=(e.clientX-55)+'px';jb.style.top=(e.clientY-55)+'px';jk.style.transform='translate(0px,0px)';return}tapAt(e,w2(e),true)});
+ c.addEventListener('pointermove',e=>{if(!TJ.on||e.pointerId!==TJ.id)return;TJ.x=e.clientX;TJ.y=e.clientY;const dx=TJ.x-TJ.ox,dy=TJ.y-TJ.oy,d=Math.hypot(dx,dy);if(d>10&&!TJ.mv){TJ.mv=true;tjShow(true)}const m=Math.min(d,45),a=Math.atan2(dy,dx);jk.style.transform=`translate(${Math.cos(a)*m}px,${Math.sin(a)*m}px)`});
+ const tjEnd=e=>{if(!TJ.on||e.pointerId!==TJ.id)return;TJ.on=false;tjShow(false);if(!TJ.mv&&performance.now()-TJ.t<350&&TJ.p2){tapAt(e,TJ.p2,false)}else{TP.tx=TP.x;TP.ty=TP.y}};
+ c.addEventListener('pointerup',tjEnd);c.addEventListener('pointercancel',tjEnd);
+ (function tjTick(){if(TJ.on&&TJ.mv){const dx=TJ.x-TJ.ox,dy=TJ.y-TJ.oy,d=Math.hypot(dx,dy);if(d>10){TP.tx=TP.x+dx/d*40;TP.ty=TP.y+dy/d*40}}requestAnimationFrame(tjTick)})();
+ function tapAt(e,p2,ground){if(!p2)return;tDown=!!ground;if(ground)try{c.setPointerCapture(e.pointerId)}catch(_){}tPend=null;if(ROOM){roomDown(p2);return}if(ZONE){zoneDown(p2);return}
   for(const id in TN){const N=TN[id];if(Math.abs(p2.x-N.x)<26&&p2.y<N.y+30&&p2.y>N.y-62){let tx=N.x,ty=N.y+46;if(townCollide(tx,ty)){const a=Math.atan2(TP.y-N.y,TP.x-N.x);tx=N.x+Math.cos(a)*44;ty=N.y+Math.max(12,Math.sin(a)*44)}TP.tx=tx;TP.ty=ty;tPend={k:'npc',id};return}}
   for(const P of TPOR){if(Math.abs(p2.x-P.x)<50&&p2.y<P.y+40&&p2.y>P.y-140){TP.tx=P.x;TP.ty=P.y+34;tPend={k:'por',w:P.w};return}}
   for(const w of TWALK){if(Math.abs(p2.x-w.x)<18&&p2.y<w.y+6&&p2.y>w.y-56){if(w.SAY){w.say=['E aí!','Bora jogar junto?','Boa sorte lá fora!','Vi o Golem ali no Mundo 1...'][Math.random()*4|0];w.sayT=3}else{w.say='Circulando!';w.sayT=2}return}}
   for(const k in TDOOR){const D=TDOOR[k];if(Math.abs(p2.x-D.x)<30&&p2.y<D.y+6&&p2.y>D.y-60){TP.tx=D.x;TP.ty=D.y+16;tPend={k:'door',d:k};return}}
   if(Math.hypot(p2.x-TQP.x,p2.y-TQP.y+20)<40){TP.tx=TQP.x;TP.ty=TQP.y+20;tPend={k:'quick'};return}
-  TP.tx=p2.x;TP.ty=p2.y});
- c.addEventListener('pointermove',e=>{if(!tDown||tPend)return;const p2=w2(e);if(p2){TP.tx=p2.x;TP.ty=p2.y}});
- const up=()=>{tDown=false};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up)}
+  if(ground){TP.tx=p2.x;TP.ty=p2.y}}
+ c.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!tDown||tPend)return;const p2=w2(e);if(p2){TP.tx=p2.x;TP.ty=p2.y}});
+ const up=e=>{if(e.pointerType!=='touch')tDown=false};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up)}
 addEventListener('keydown',e=>{if(st!=='menu'||tab!=='mapa'||$('tdlg').classList.contains('on'))return;const k=e.key.toLowerCase(),M={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]}[k];if(M){TP.tx=TP.x+M[0]*60;TP.ty=TP.y+M[1]*60;tPend=null}if(k==='e'||k===' '||k==='enter'){const b=$('tprompt');if(!b.hidden)b.click()}});
 
 /* ===================== PERSONAGENS ===================== */
