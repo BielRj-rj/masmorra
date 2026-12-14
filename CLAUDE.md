@@ -71,8 +71,8 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   a **Fase 3**.
 - **Fase 3 (Estilo Drakantos: Movimento 360°, Mapas LDtk & Combate Tátil) — em andamento:**
   spec pai no GitHub [#1](https://github.com/BielRj-rj/masmorra/issues/1) ([docs/fases/fase-3/spec.md](docs/fases/fase-3/spec.md)) e 9 sub-issues (`#2`–`#10`).
-  Entregues: [#2](https://github.com/BielRj-rj/masmorra/issues/2) (movimento livre 360° + `SpatialHashGrid` zero-allocation + overlay `F3`) e [#8](https://github.com/BielRj-rj/masmorra/issues/8) (engine Web Audio procedural + controles na pausa).
-  Próxima *frontier* desbloqueada: [#3](https://github.com/BielRj-rj/masmorra/issues/3) (combate 360° + mira dual) e [#4](https://github.com/BielRj-rj/masmorra/issues/4) (pipeline LDtk + interiores).
+  Entregues: [#2](https://github.com/BielRj-rj/masmorra/issues/2) (movimento livre 360° + `SpatialHashGrid` zero-allocation + overlay `F3`), [#8](https://github.com/BielRj-rj/masmorra/issues/8) (engine Web Audio procedural + controles na pausa) e [#3](https://github.com/BielRj-rj/masmorra/issues/3) (movimento 360° nas masmorras e no Mundo Aberto, mira no cursor no desktop / auto-mira no touch, dash direcional; grade de 32px removida).
+  Próxima *frontier* desbloqueada: [#4](https://github.com/BielRj-rj/masmorra/issues/4) (pipeline LDtk + interiores) e [#7](https://github.com/BielRj-rj/masmorra/issues/7) (combate tátil: input buffer, dodge-cancel, hitstop).
 - **Fase 4 (Multiplayer Autoritativo + Combate Sincronizado) — planejada:**
   evoluir o WebSocket para simulação compartilhada (`src/shared/`), predição no
   cliente, reconciliação no servidor, interpolação de entidades remotas e AoI.

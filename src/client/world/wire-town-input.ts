@@ -118,7 +118,6 @@ export function wireTownInput(): void {
 
   function tapAt(e: PointerEvent, p2: { x: number; y: number } | null, ground: boolean): void {
     if (!p2) return;
-    townHero.gm = false;
     townInput.isPointerHeld = Boolean(ground);
     if (ground) {
       try {
@@ -264,7 +263,6 @@ export function wireTownInput(): void {
     if (e.pointerType === 'touch' || !townInput.isPointerHeld || townInput.pendingAction) return;
     const p2 = w2(e);
     if (p2) {
-      townHero.gm = false;
       townHero.tx = p2.x;
       townHero.ty = p2.y;
     }

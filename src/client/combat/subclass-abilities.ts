@@ -9,7 +9,8 @@ import { randomUnit } from '../game/random';
 import { AUTO_ABILITY_CASTERS } from './auto-abilities';
 import { damageEnemy, explodeAt } from './damage';
 import { launchHeroProjectile } from './projectiles';
-import { findNearestEnemies, findNearestEnemy } from './targeting';
+import { aimedAngle, aimedEnemies, aimedEnemy, aimedTarget, aimedTargets } from './hero-aim';
+import { findNearestEnemy } from './targeting';
 
 let registered = false;
 
@@ -41,7 +42,7 @@ export function registerSubclassAbilities(): void {
 
   const subclassCasters: Record<string, (L: number) => number> = {
     arcolongo(L) {
-      const ts = findNearestEnemies(1 + currentRun.player.proj, 720);
+      const ts = aimedTargets(1 + currentRun.player.proj, 720);
       if (!ts.length) return 0.2;
       ts.forEach((t) => {
         const a = Math.atan2(t.y - currentRun.player.y, t.x - currentRun.player.x);
@@ -51,7 +52,7 @@ export function registerSubclassAbilities(): void {
     },
     pistola(L) {
       const n = 1 + Number(L >= 3) + Number(L >= 5) + currentRun.player.proj;
-      const ts = findNearestEnemies(n, 560);
+      const ts = aimedTargets(n, 560);
       if (!ts.length) return 0.2;
       ts.forEach((t) => {
         const a = Math.atan2(t.y - currentRun.player.y, t.x - currentRun.player.x);
@@ -62,7 +63,7 @@ export function registerSubclassAbilities(): void {
     },
     bestas(L) {
       const n = 2 + Number(L >= 3) + Number(L >= 5) + currentRun.player.proj;
-      const ts = findNearestEnemies(n, 620);
+      const ts = aimedTargets(n, 620);
       if (!ts.length) return 0.2;
       for (let i = 0; i < n; i++) {
         const t = ts[i % ts.length];
@@ -73,7 +74,7 @@ export function registerSubclassAbilities(): void {
       return 0.6 * currentRun.player.cd;
     },
     chama(L) {
-      const t = findNearestEnemy(currentRun.player.x, currentRun.player.y, 560);
+      const t = aimedTarget(560);
       if (!t) return 0.2;
       for (let i = 0; i < 1 + currentRun.player.proj; i++) {
         const a = Math.atan2(t.y - currentRun.player.y, t.x - currentRun.player.x) + (i ? (randomUnit() - 0.5) * 0.4 : 0);
@@ -82,7 +83,7 @@ export function registerSubclassAbilities(): void {
       return 0.95 * currentRun.player.cd;
     },
     cristal(L) {
-      const t = findNearestEnemy(currentRun.player.x, currentRun.player.y, 560);
+      const t = aimedTarget(560);
       if (!t) return 0.2;
       const a0 = Math.atan2(t.y - currentRun.player.y, t.x - currentRun.player.x);
       const n = 3 + currentRun.player.proj;
@@ -93,7 +94,7 @@ export function registerSubclassAbilities(): void {
       return 0.7 * currentRun.player.cd;
     },
     faisca(L) {
-      let cur = findNearestEnemy(currentRun.player.x, currentRun.player.y, 360);
+      let cur = aimedEnemy(360);
       if (!cur) return 0.2;
       const hs = new Set<unknown>();
       const pts: [number, number][] = [[currentRun.player.x, currentRun.player.y - 12]];
@@ -119,8 +120,7 @@ export function registerSubclassAbilities(): void {
       return 1.05 * currentRun.player.cd;
     },
     lanca(L) {
-      const t = findNearestEnemy(currentRun.player.x, currentRun.player.y, 260);
-      const a = t ? Math.atan2(t.y - currentRun.player.y, t.x - currentRun.player.x) : currentRun.player.fa;
+      const a = aimedAngle(260) ?? currentRun.player.fa;
       const len = (200 + 15 * L) * currentRun.player.area;
       const dx = Math.cos(a);
       const dy = Math.sin(a);
@@ -135,7 +135,7 @@ export function registerSubclassAbilities(): void {
       return 0.85 * currentRun.player.cd;
     },
     shuriken(L) {
-      const t = findNearestEnemy(currentRun.player.x, currentRun.player.y, 560);
+      const t = aimedTarget(560);
       if (!t) return 0.2;
       const a0 = Math.atan2(t.y - currentRun.player.y, t.x - currentRun.player.x);
       const n = 3 + Math.floor(L / 2) + currentRun.player.proj;
@@ -146,7 +146,7 @@ export function registerSubclassAbilities(): void {
       return 0.6 * currentRun.player.cd;
     },
     garras(L) {
-      const ts = findNearestEnemies(2, 150);
+      const ts = aimedEnemies(2, 150);
       if (!ts.length) return 0.15;
       ts.forEach((t) => {
         damageEnemy(t, (13 + 4 * L) * (randomUnit() < 0.35 ? 1.8 : 1), 3);
@@ -156,7 +156,7 @@ export function registerSubclassAbilities(): void {
       return 0.38 * currentRun.player.cd;
     },
     dardo(L) {
-      const ts = findNearestEnemies(2 + currentRun.player.proj, 560);
+      const ts = aimedTargets(2 + currentRun.player.proj, 560);
       if (!ts.length) return 0.2;
       ts.forEach((t) => {
         const a = Math.atan2(t.y - currentRun.player.y, t.x - currentRun.player.x);
@@ -170,8 +170,7 @@ export function registerSubclassAbilities(): void {
       return AUTO_ABILITY_CASTERS.invocar(L);
     },
     foice(L) {
-      const t = findNearestEnemy(currentRun.player.x, currentRun.player.y, 220);
-      const a = t ? Math.atan2(t.y - currentRun.player.y, t.x - currentRun.player.x) : currentRun.player.fa;
+      const a = aimedAngle(220) ?? currentRun.player.fa;
       const Rr = (105 + 6 * L) * currentRun.player.area;
       let n = 0;
       for (const e of currentRun.enemies) {
@@ -191,7 +190,7 @@ export function registerSubclassAbilities(): void {
     },
     almas(L) {
       const n = 2 + Math.floor(L / 2) + currentRun.player.proj;
-      const ts = findNearestEnemies(n, 600);
+      const ts = aimedTargets(n, 600);
       if (!ts.length) return 0.2;
       for (let i = 0; i < n; i++) {
         const t = ts[i % ts.length];
@@ -206,13 +205,13 @@ export function registerSubclassAbilities(): void {
       return r;
     },
     martelo(L) {
-      const t = findNearestEnemy(currentRun.player.x, currentRun.player.y, 480);
+      const t = aimedTarget(480);
       if (!t) return 0.2;
       explodeAt(t.x, t.y, (60 + 6 * L) * currentRun.player.area, 20 + 6 * L, '#fff3a0');
       return 1.1 * currentRun.player.cd;
     },
     raizes(L) {
-      const ts = findNearestEnemies(3 + Math.floor(L / 2) + currentRun.player.proj, 420);
+      const ts = aimedEnemies(3 + Math.floor(L / 2) + currentRun.player.proj, 420);
       if (!ts.length) return 0.2;
       ts.forEach((t) => {
         damageEnemy(t, 9 + 3 * L, 0);

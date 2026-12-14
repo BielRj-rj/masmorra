@@ -35,7 +35,6 @@ export function walkToNpc(id: string, tab?: string): void {
     tx = N.x + Math.cos(a) * 44;
     ty = N.y + Math.max(12, Math.sin(a) * 44);
   }
-  townHero.gm = false;
   townHero.tx = tx;
   townHero.ty = ty;
   townInput.pendingAction = tab ? { k: 'npc', id, tab } : { k: 'npc', id };

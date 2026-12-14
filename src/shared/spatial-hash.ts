@@ -136,6 +136,10 @@ export interface FreeMovementResult {
 }
 
 const RECOVERY_ANGLES = [0.5, -0.5, 1.0, -1.0, 1.4, -1.4] as const;
+/** Bisection passes used to walk the body up to an irregular blocker before trying to slide around it. */
+const APPROACH_BISECTIONS = 5;
+/** Below this share of the step the body is considered in contact, so sliding takes over. */
+const MIN_APPROACH_FRACTION = 0.25;
 const DEFAULT_EMPTY_OPTIONS: FreeMovementOptions = {};
 const SHARED_RESULT_SCRATCH: FreeMovementResult = { moved: false, dx: 0, dy: 0 };
 
@@ -172,6 +176,28 @@ function tryExtraBlockedCandidate(
   body.y = cy;
   resolveCandidatePasses(body, candidates, 2, bounds);
   return !extraBlocked(body.x, body.y);
+}
+
+/** Moves the body as far along the blocked step as it can go; false when it is already in contact. */
+function tryApproachAlongStep(
+  body: CircleBody,
+  startX: number,
+  startY: number,
+  stepX: number,
+  stepY: number,
+  candidates: readonly MapCollider[],
+  bounds: RectCollider | undefined,
+  extraBlocked: (x: number, y: number) => boolean,
+): boolean {
+  let free = 0;
+  let blocked = 1;
+  for (let i = 0; i < APPROACH_BISECTIONS; i++) {
+    const mid = (free + blocked) / 2;
+    if (tryExtraBlockedCandidate(body, startX + stepX * mid, startY + stepY * mid, candidates, bounds, extraBlocked)) free = mid;
+    else blocked = mid;
+  }
+  if (free < MIN_APPROACH_FRACTION) return false;
+  return tryExtraBlockedCandidate(body, startX + stepX * free, startY + stepY * free, candidates, bounds, extraBlocked);
 }
 
 /**
@@ -218,9 +244,11 @@ export function stepFreeMovement(
   if (extraBlocked && extraBlocked(body.x, body.y)) {
     const stepLen = Math.hypot(stepX, stepY);
     const baseAngle = Math.atan2(stepY, stepX);
+    // An axis with no input would "recover" by standing still, so only real axis moves count
     let recovered =
-      tryExtraBlockedCandidate(body, startX + stepX, startY, candidates, bounds, extraBlocked) ||
-      tryExtraBlockedCandidate(body, startX, startY + stepY, candidates, bounds, extraBlocked);
+      (stepX !== 0 && tryExtraBlockedCandidate(body, startX + stepX, startY, candidates, bounds, extraBlocked)) ||
+      (stepY !== 0 && tryExtraBlockedCandidate(body, startX, startY + stepY, candidates, bounds, extraBlocked)) ||
+      tryApproachAlongStep(body, startX, startY, stepX, stepY, candidates, bounds, extraBlocked);
 
     if (!recovered) {
       for (let i = 0; i < RECOVERY_ANGLES.length; i++) {

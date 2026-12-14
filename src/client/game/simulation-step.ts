@@ -9,6 +9,7 @@ import { AUTO_ABILITY_CASTERS, orbitingProjectileCount, orbitingProjectilePositi
 import { damageEnemy, damageHero, explodeAt, killEnemy } from '../combat/damage';
 import { baseEnemyLevel, pickEnemyType, spawnEnemy } from '../combat/enemy-spawning';
 import { launchEnemyProjectile } from '../combat/projectiles';
+import { castWithSignatureAim, signatureLookAngle } from '../combat/hero-aim';
 import { findNearestEnemy, isEnemyVisible } from '../combat/targeting';
 import { ORBITING_ABILITIES } from '../data/abilities';
 import { bossDisplayName, RANGED_ENEMY_ATTACKS } from '../data/enemies';
@@ -20,8 +21,8 @@ import { openLevelUpChoice } from '../ui/level-up';
 import { showBanner } from '../ui/run-hud';
 import { pickSpawnPosition, startRoomWave } from '../world/dungeon-generation';
 import { openExitPortal } from '../world/exit-portal';
-import { stepRunHeroGrid } from '../world/grid-movement';
 import { isWalkable, movePlayer } from '../world/level-collision';
+import { stepRunHeroMovement } from '../world/run-hero-movement';
 import { tickExploration } from '../world/open-world-tick';
 import { addToInventory, getClassSave, getCraftingMaterials } from './character-save';
 import { clock } from './clock';
@@ -38,14 +39,16 @@ import { getSubclassAbility } from './subclasses';
 import { phasesInWorld } from './world-progress';
 import { clamp, distanceBetween, TAU } from '@shared/math';
 
+/** Whether the run hero's centre cannot stand at (x, y); hoisted so the 60 Hz step allocates nothing. */
+const isRunHeroBlocked = (x: number, y: number): boolean => !isWalkable(x, y, currentRun.player.r);
+
 export function stepCombatSimulation(dt: number){clock.time+=dt;
  let mx=(pressedKeys.d||pressedKeys.arrowright?1:0)-(pressedKeys.a||pressedKeys.arrowleft?1:0),my=(pressedKeys.s||pressedKeys.arrowdown?1:0)-(pressedKeys.w||pressedKeys.arrowup?1:0);
  if(virtualJoystick.on){const dx=virtualJoystick.x-virtualJoystick.ox,dy=virtualJoystick.y-virtualJoystick.oy,d=Math.hypot(dx,dy);if(d>6){const k=Math.min(1,d/50);mx=dx/d*k;my=dy/d*k}}
- const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}
- stepRunHeroGrid(currentRun.player,mx,my,ml,dt);
+ stepRunHeroMovement(currentRun.player,mx,my,dt,isRunHeroBlocked);
  currentRun.player.dashCd-=dt;updateActiveSkillEffects(dt);if(currentRun.player.dashT>0){currentRun.player.dashT-=dt;if(currentRun.dashGhosts.length<12)currentRun.dashGhosts.push({x:currentRun.player.x,y:currentRun.player.y,t:.3,d:currentRun.player.ldir!=null?currentRun.player.ldir:2});movePlayer(Math.cos(currentRun.player.dashA)*currentRun.player.spd*3.4*dt,Math.sin(currentRun.player.dashA)*currentRun.player.spd*3.4*dt);if(currentRun.particles.length<450)currentRun.particles.push({x:currentRun.player.x,y:currentRun.player.y,vx:0,vy:0,t:.25,m:.25,c:'#f5b83d',s:5})}
  currentRun.player.hp=Math.min(currentRun.player.maxHp,currentRun.player.hp+currentRun.player.regen*dt);currentRun.player.hurt-=dt;
- currentRun.player.atkT=(currentRun.player.atkT||0)-dt;const BK=getSubclassAbility(currentRun.player.cls)||CLASS_BASE_STATS[currentRun.player.cls][4];for(const k in currentRun.player.ab){if(!AUTO_ABILITY_CASTERS[k]||!currentRun.player.ab[k])continue;currentRun.player.t[k]-=dt;if(k===BK&&!attackInput.on){if(currentRun.player.t[k]<0)currentRun.player.t[k]=0;continue}if(currentRun.player.t[k]<=0){currentRun.damageSource=k;const n0=currentRun.projectiles.length,z0=currentRun.hazardZones.length,m0=currentRun.delayedStrikes.length,mi0=currentRun.minions.length;currentRun.player.t[k]=AUTO_ABILITY_CASTERS[k](currentRun.player.ab[k]);if(currentRun.player.echo&&randomUnit()<.08*currentRun.player.echo)currentRun.player.t[k]*=.15;for(let i=n0;i<currentRun.projectiles.length;i++)currentRun.projectiles[i].src=k;for(let i=z0;i<currentRun.hazardZones.length;i++)currentRun.hazardZones[i].src=k;for(let i=m0;i<currentRun.delayedStrikes.length;i++)currentRun.delayedStrikes[i].src=k;for(let i=mi0;i<currentRun.minions.length;i++)currentRun.minions[i].src=k;currentRun.damageSource='';if(k===(getSubclassAbility(currentRun.player.cls)||CLASS_BASE_STATS[currentRun.player.cls][4])&&currentRun.player.t[k]>.25){const tg=findNearestEnemy(currentRun.player.x,currentRun.player.y,600);if(tg){currentRun.player.lookA=Math.atan2(tg.y-currentRun.player.y,tg.x-currentRun.player.x);currentRun.player.atkT=.45}}}}
+ currentRun.player.atkT=(currentRun.player.atkT||0)-dt;const BK=getSubclassAbility(currentRun.player.cls)||CLASS_BASE_STATS[currentRun.player.cls][4];for(const k in currentRun.player.ab){if(!AUTO_ABILITY_CASTERS[k]||!currentRun.player.ab[k])continue;currentRun.player.t[k]-=dt;if(k===BK&&!attackInput.on){if(currentRun.player.t[k]<0)currentRun.player.t[k]=0;continue}if(currentRun.player.t[k]<=0){currentRun.damageSource=k;const n0=currentRun.projectiles.length,z0=currentRun.hazardZones.length,m0=currentRun.delayedStrikes.length,mi0=currentRun.minions.length;const level=currentRun.player.ab[k];currentRun.player.t[k]=k===BK?castWithSignatureAim(()=>AUTO_ABILITY_CASTERS[k](level)):AUTO_ABILITY_CASTERS[k](level);if(currentRun.player.echo&&randomUnit()<.08*currentRun.player.echo)currentRun.player.t[k]*=.15;for(let i=n0;i<currentRun.projectiles.length;i++)currentRun.projectiles[i].src=k;for(let i=z0;i<currentRun.hazardZones.length;i++)currentRun.hazardZones[i].src=k;for(let i=m0;i<currentRun.delayedStrikes.length;i++)currentRun.delayedStrikes[i].src=k;for(let i=mi0;i<currentRun.minions.length;i++)currentRun.minions[i].src=k;currentRun.damageSource='';if(k===BK&&currentRun.player.t[k]>.25){const look=signatureLookAngle(600);if(look!=null){currentRun.player.lookA=look;currentRun.player.atkT=.45}}}}
  if(currentRun.player.spin>0){currentRun.player.spin-=dt;currentRun.player.spinTick-=dt;if(currentRun.player.spinTick<=0){currentRun.player.spinTick=.2;const L=currentRun.player.ab.redemoinho,Rr=(85+8*L)*currentRun.player.area;for(const e of currentRun.enemies)if(!e.dead&&distanceBetween(e,currentRun.player)<Rr+e.r)damageEnemy(e,8+4*L,3)}}
  for(const k in ORBITING_ABILITIES){if(!currentRun.player.ab[k])continue;currentRun.damageSource=k;const o=ORBITING_ABILITIES[k],L=currentRun.player.ab[k],n=orbitingProjectileCount(k);for(let i=0;i<n;i++){const[ox,oy]=orbitingProjectilePosition(k,i,n);for(const e of currentRun.enemies)if(!e.dead&&e.orbCd<=0&&Math.hypot(e.x-ox,e.y-oy)<e.r+10){damageEnemy(e,o.d(L)*(currentRun.player.evo[k]?o.ed:1),3);e.orbCd=.35}}}
  if(currentRun.player.ab.aura){currentRun.damageSource='aura';currentRun.player.auraT=(currentRun.player.auraT||0)-dt;if(currentRun.player.auraT<=0){currentRun.player.auraT=.5;const L=currentRun.player.ab.aura,ev=currentRun.player.evo.aura,Rr=(90+10*L)*currentRun.player.area*(ev?1.5:1);for(const e of currentRun.enemies)if(!e.dead&&distanceBetween(e,currentRun.player)<Rr+e.r)damageEnemy(e,(5+3*L)*(ev?2:1))}}

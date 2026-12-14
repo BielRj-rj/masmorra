@@ -2,6 +2,7 @@
 
 import { castActiveSkill } from '../combat/active-skills';
 import { startHeroDash } from '../combat/hero-dash';
+import { trackAimPointer } from '../combat/hero-aim';
 import { gameCanvas } from '../render/game-canvas';
 import { toggleDebugOverlay } from '../render/debug-overlay';
 import { view } from '../render/view';
@@ -159,6 +160,10 @@ export function wireCombatInput(): void {
     if (k === 'e' && session.screen === 'play') castActiveSkill(1);
     if (k === 'r' && session.screen === 'play') castActiveSkill(2);
   });
+
+  // Dual aim: a moving mouse aims at the cursor, a touch switches back to auto-aim (capture sees HUD buttons too)
+  addEventListener('pointermove', trackAimPointer, true);
+  addEventListener('pointerdown', trackAimPointer, true);
 
   // Canvas mouse attack (left) / dash (right), touch virtual joystick & minimap toggle
   const MOUSE_ATTACK_ID = -1;

@@ -114,3 +114,16 @@ describe('SpatialHashGrid & stepFreeMovement (Seam 1)', () => {
     expect(grid.queryCircle(60, 60, 25)).toEqual([fresh]);
   });
 });
+
+describe('stepFreeMovement irregular blockers (extraBlocked)', () => {
+  it('walks around a blocked region when the input is purely vertical instead of stalling', () => {
+    const grid = new SpatialHashGrid<MapCollider>(128);
+    const blob = (x: number, y: number): boolean => Math.hypot(x - 300, y - 300) < 30;
+    const hero: CircleBody = { x: 306, y: 250, r: 12 };
+
+    for (let tick = 0; tick < 90; tick++) stepFreeMovement(hero, 0, 1, 180, 1 / 60, grid, { extraBlocked: blob });
+
+    expect(hero.y).toBeGreaterThan(330);
+    expect(blob(hero.x, hero.y)).toBe(false);
+  });
+});

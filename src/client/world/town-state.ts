@@ -10,10 +10,6 @@ export interface TownHeroState {
   dir: number;
   wt: number;
   mv: boolean;
-  /** Whether grid-aligned keyboard/joystick stepping is active. */
-  gm?: boolean;
-  gtx?: number;
-  gty?: number;
 }
 
 export const townHero: TownHeroState = { x: 480, y: 830, tx: 480, ty: 830, dir: 2, wt: 0, mv: false },

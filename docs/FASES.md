@@ -179,14 +179,23 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
 **Objetivo:** Consolidar a identidade de ARPG de ação estilo *Drakantos* — movimento livre 360° com *corner sliding*, mapas editáveis no **LDtk** (usando *Tiny Tileset*), renderização em 6 camadas com lightmap 2D, combate tátil (mira dual desktop/mobile, input buffer, hitstop seletivo, Trauma² shake, Web Audio), IA com Combat Director + telegraphs de AoE e paridade mobile/tablet.
 
 - [x] [#2](https://github.com/BielRj-rj/masmorra/issues/2) — [01: Movimento Livre 360° com Corner Sliding no Reino, Interiores e Zonas](fases/fase-3/issues/01-movimento-360-reino-e-spatial-hash.md) *(entregue 2026-12-14: `src/shared/spatial-hash.ts` zero-allocation, `town-colliders.ts`, `free-movement.ts`, overlay de debug `F3` e 7 testes headless)*
-- [ ] [#3](https://github.com/BielRj-rj/masmorra/issues/3) — [02: Movimento 360° em Combate + Mira Dual + Dash Direcional](fases/fase-3/issues/02-combate-360-mira-dual-e-dash.md) *(frontier — desbloqueado)*
+- [x] [#3](https://github.com/BielRj-rj/masmorra/issues/3) — [02: Movimento 360° em Combate + Mira Dual + Dash Direcional](fases/fase-3/issues/02-combate-360-mira-dual-e-dash.md) *(entregue 2026-12-14: `world/run-hero-movement.ts` (360° com deslize nas masmorras e no Mundo Aberto), `combat/hero-aim.ts` + `combat/aim-math.ts` (mira no cursor no desktop, auto-mira no touch, cartas passivas sempre automáticas), dash direcional, `stepFreeMovement` agora encosta no obstáculo antes de deslizar e não trava com entrada num eixo só, grade de 32px removida, mira com trava no monstro sob o cursor (clicar no corpo acerta, não só no pé) e 20 testes headless novos)*
 - [ ] [#4](https://github.com/BielRj-rj/masmorra/issues/4) — [03: Tracer Bullet LDtk — Compilador + Interiores Editáveis (Taverna e Casa)](fases/fase-3/issues/03-pipeline-ldtk-e-interiores.md) *(frontier — desbloqueado)*
 - [ ] [#5](https://github.com/BielRj-rj/masmorra/issues/5) — [04: Reino de Valdoria Editável no LDtk (Tiles + Entidades Animadas)](fases/fase-3/issues/04-reino-valdoria-ldtk.md) *(blocked by `#4`)*
 - [ ] [#6](https://github.com/BielRj-rj/masmorra/issues/6) — [05: Renderização em 6 Camadas, Câmera Sem Pixel Swimming & Lightmap 2D](fases/fase-3/issues/05-render-6-camadas-e-lightmap.md) *(blocked by `#4`)*
-- [ ] [#7](https://github.com/BielRj-rj/masmorra/issues/7) — [06: Combate Tátil — Input Buffer (120 ms), Dodge-Cancel, Hitstop Seletivo, Trauma² Shake & Pools Zero-GC](fases/fase-3/issues/06-combate-tatil-buffer-hitstop-pools.md) *(blocked by `#3`)*
+- [ ] [#7](https://github.com/BielRj-rj/masmorra/issues/7) — [06: Combate Tátil — Input Buffer (120 ms), Dodge-Cancel, Hitstop Seletivo, Trauma² Shake & Pools Zero-GC](fases/fase-3/issues/06-combate-tatil-buffer-hitstop-pools.md) *(frontier — desbloqueado)*
 - [x] [#8](https://github.com/BielRj-rj/masmorra/issues/8) — [07: Engine de Áudio Web Audio (SFX Procedurais + Controles no Menu de Pausa)](fases/fase-3/issues/07-engine-web-audio-sfx.md) *(entregue 2026-12-14: `audio/sound-engine.ts` com 16 vozes, cooldown 40 ms, pitch variation, fallback `.ogg`/`.mp3`, pause/resume em `visibilitychange`, controles no menu de pausa e 6 testes headless)*
 - [ ] [#9](https://github.com/BielRj-rj/masmorra/issues/9) — [08: IA Tática — Combat Director (Tokens), Separação via Spatial Hash, Leashing & Telegraphs de Chefes](fases/fase-3/issues/08-ia-tatica-combat-director-e-telegraphs.md) *(blocked by `#6`)*
 - [ ] [#10](https://github.com/BielRj-rj/masmorra/issues/10) — [09: Paridade Mobile/Tablet, Benchmark (200 Mobs) & ADR Canvas 2D vs PixiJS v8](fases/fase-3/issues/09-paridade-mobile-benchmark-e-adr-render.md) *(blocked by `#5`, `#6`, `#7`, `#9`)*
+
+### Mecânicas de ARPG inspiradas em Path of Exile e Diablo
+
+Pesquisa em [pesquisa/mecanicas-poe-diablo.md](pesquisa/mecanicas-poe-diablo.md). Issue-mãe [#15](https://github.com/BielRj-rj/masmorra/issues/15), que também guarda a lista das ideias para analisar depois.
+
+- [ ] [#16](https://github.com/BielRj-rj/masmorra/issues/16) — Mira por cursor: destaque do alvo, magnetismo, mira antecipada e atacar parado *(blocked by `#3`)*
+- [ ] [#17](https://github.com/BielRj-rj/masmorra/issues/17) — Monstros mágicos, raros e únicos com modificadores *(desbloqueado)*
+- [ ] [#18](https://github.com/BielRj-rj/masmorra/issues/18) — Loot enxuto e legível: brilho e som por raridade + filtro simples *(desbloqueado)*
+- [ ] [#19](https://github.com/BielRj-rj/masmorra/issues/19) — Dash vira esquiva: cargas, invulnerabilidade seletiva e cancelamento *(blocked by `#7`)*
 
 ---
 

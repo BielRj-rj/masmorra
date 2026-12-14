@@ -59,7 +59,6 @@ export function stepHubHeroMovement(dt: number, space: ColliderSpace, speed: num
 
   const manualMag = Math.hypot(mx, my);
   if (manualMag > 0.05) {
-    townHero.gm = false;
     townInput.pendingAction = null;
     const res = stepFreeMovement(heroBody, mx, my, speed, dt, space.grid, space, moveScratch);
     townHero.x = heroBody.x;

@@ -1,4 +1,4 @@
-/** Active skills on the hotbar: loadout, casting and their lingering effects. */
+/** Active skills on the hotbar (Q/E/R): loadout, casting (aimed at the cursor on desktop) and lingering effects. */
 
 import type { Enemy } from '../game/legacy-types';
 
@@ -13,6 +13,7 @@ import { view } from '../render/view';
 import { showBanner } from '../ui/run-hud';
 import { explodeAt, damageEnemy } from './damage';
 import { currentEpisode } from './enemy-spawning';
+import { cursorAim, cursorAimAngle, cursorPointWithinReach } from './hero-aim';
 import { TAU } from '@shared/math';
 
 /** Skills the class owns and the three hotbar slots. */
@@ -26,11 +27,12 @@ export function getSkillLoadout(c?: string): SkillLoadout{const o=getClassSave(c
 export const skillPowerMultiplier=(): number=>(1+(currentRun.player.lvl-1)*.12)*(1+(currentEpisode()-1)*.25);
 
 export function castActiveSkill(i: number){if(session.screen!=='play'||!currentRun.player)return;const so=getSkillLoadout(),id=so.eq[i];if(!id)return;currentRun.player.skc=currentRun.player.skc||[0,0,0];if(currentRun.player.skc.length<3)currentRun.player.skc.push(0,0);if(currentRun.player.skc[i]>0)return;const d=findActiveSkill(id);if(!d)return;currentRun.player.skc=currentRun.player.skc.length<3?[...currentRun.player.skc,0,0,0].slice(0,3):currentRun.player.skc;
- const k=skillPowerMultiplier(),near=(n: number,r: number): Enemy[]=>currentRun.enemies.filter(e=>!e.dead&&Math.hypot(e.x-currentRun.player.x,e.y-currentRun.player.y)<r).sort((a,b)=>Math.hypot(a.x-currentRun.player.x,a.y-currentRun.player.y)-Math.hypot(b.x-currentRun.player.x,b.y-currentRun.player.y)).slice(0,n);
+ // On desktop targeted skills pick the enemies closest to the cursor; on touch, the ones closest to the hero
+ const k=skillPowerMultiplier(),near=(n: number,r: number): Enemy[]=>{const focus=cursorPointWithinReach(r)??currentRun.player;return currentRun.enemies.filter(e=>!e.dead&&Math.hypot(e.x-currentRun.player.x,e.y-currentRun.player.y)<r).sort((a,b)=>Math.hypot(a.x-focus.x,a.y-focus.y)-Math.hypot(b.x-focus.x,b.y-focus.y)).slice(0,n)};
  const ring=(R: number,dm: number,col: string,f?: (e: Enemy) => void)=>{for(const e of currentRun.enemies)if(!e.dead&&Math.hypot(e.x-currentRun.player.x,e.y-currentRun.player.y)<R+e.r){damageEnemy(e,dm,8);f&&f(e)}currentRun.effects.push({k:'ring',x:currentRun.player.x,y:currentRun.player.y,R,t:.45,m:.45,c:col,fill:true});view.shake=Math.max(view.shake,6)};
  currentRun.damageSource='Habilidade: '+d[1];
  switch(id){
-  case'meteoro':{const t=near(6,330);if(!t.length){for(let j=0;j<4;j++){const a=randomUnit()*TAU;t.push({x:currentRun.player.x+Math.cos(a)*150,y:currentRun.player.y+Math.sin(a)*150})}}t.forEach((e,j)=>setTimeout(()=>{if(!currentRun.player)return;explodeAt(e.x,e.y,70,40*k,'#ff9a3c');spawnSpriteEffect('fire',e.x,e.y-20,2.4,.5)},j*120));break}
+  case'meteoro':{const t=near(6,330);if(!t.length){const cursor=cursorPointWithinReach(330);for(let j=0;j<4;j++){const a=randomUnit()*TAU;t.push(cursor?{x:cursor.x+Math.cos(a)*60,y:cursor.y+Math.sin(a)*60}:{x:currentRun.player.x+Math.cos(a)*150,y:currentRun.player.y+Math.sin(a)*150})}}t.forEach((e,j)=>setTimeout(()=>{if(!currentRun.player)return;explodeAt(e.x,e.y,70,40*k,'#ff9a3c');spawnSpriteEffect('fire',e.x,e.y-20,2.4,.5)},j*120));break}
   case'nova':ring(190,22*k,'#9be7ff',e=>{e.slow=3;e.stun=1.6});break;
   case'escudoa':case'pele':case'santuario':currentRun.player.shield=(currentRun.player.shield||0)+currentRun.player.maxHp*(id==='escudoa'?.4:.5);spawnParticleBurst(currentRun.player.x,currentRun.player.y,'#9ad5ff',24);break;
   case'tempest':{const t=near(12,320);t.forEach((e,j)=>setTimeout(()=>{if(!currentRun.player||e.dead)return;damageEnemy(e,30*k,4);spawnSpriteEffect('spark',e.x,e.y-20,2.2,.35);currentRun.effects.push({k:'ring',x:e.x,y:e.y,R:30,t:.25,m:.25,c:'#fff3a0',fill:true})},j*70));break}
@@ -39,10 +41,10 @@ export function castActiveSkill(i: number){if(session.screen!=='play'||!currentR
   case'redemo':currentRun.player.spinSk=3;break;
   case'sombras':currentRun.player.skInv=2.5;currentRun.player.amb=1;spawnParticleBurst(currentRun.player.x,currentRun.player.y,'#3a2a5a',30);currentRun.effects.push({k:'ring',x:currentRun.player.x,y:currentRun.player.y,R:70,t:.5,m:.5,c:'#6a5aa0',fill:true});showBanner('Nas sombras!','Próximo golpe: dano triplo');break;
   case'laminas':near(6,300).forEach((e,j)=>setTimeout(()=>{if(!currentRun.player||e.dead)return;damageEnemy(e,34*k,6);spawnSpriteEffect('slashc',e.x,e.y-10,1.8,.3,randomUnit()*TAU)},j*60));break;
-  case'marca':{const t=currentRun.enemies.filter(e=>!e.dead&&Math.hypot(e.x-currentRun.player.x,e.y-currentRun.player.y)<320).sort((a,b)=>b.hp-a.hp)[0];if(t){t.mark=6;spawnParticleBurst(t.x,t.y,'#ff4a3a',20);showBanner('Marcado!','O alvo leva 3x dano')}break}
+  case'marca':{const t=cursorAim.active?near(1,320)[0]:currentRun.enemies.filter(e=>!e.dead&&Math.hypot(e.x-currentRun.player.x,e.y-currentRun.player.y)<320).sort((a,b)=>b.hp-a.hp)[0];if(t){t.mark=6;spawnParticleBurst(t.x,t.y,'#ff4a3a',20);showBanner('Marcado!','O alvo leva 3x dano')}break}
   case'veneno':currentRun.player.cloud={x:currentRun.player.x,y:currentRun.player.y,t:5,tk:0};break;
-  case'chuvaf':{const t=near(1,330)[0]||{x:currentRun.player.x+currentRun.player.face*120,y:currentRun.player.y};for(let j=0;j<10;j++)setTimeout(()=>{if(!currentRun.player)return;const a=randomUnit()*TAU,r2=randomUnit()*80;explodeAt(t.x+Math.cos(a)*r2,t.y+Math.sin(a)*r2,40,14*k,'#e8d8a0')},j*60);break}
-  case'perfura':{const a=currentRun.player.moving?currentRun.player.fa:(currentRun.player.face<0?Math.PI:0),dx=Math.cos(a),dy=Math.sin(a);for(const e of currentRun.enemies){if(e.dead)continue;const rx=e.x-currentRun.player.x,ry=e.y-currentRun.player.y,t=rx*dx+ry*dy;if(t>0&&t<520&&Math.abs(rx*dy-ry*dx)<30+e.r)damageEnemy(e,45*k,10)}for(let j=1;j<10;j++)currentRun.effects.push({k:'ring',x:currentRun.player.x+dx*j*52,y:currentRun.player.y+dy*j*52,R:20,t:.3,m:.3,c:'#fff3a0',fill:true});break}
+  case'chuvaf':{const t=cursorPointWithinReach(330)||near(1,330)[0]||{x:currentRun.player.x+currentRun.player.face*120,y:currentRun.player.y};for(let j=0;j<10;j++)setTimeout(()=>{if(!currentRun.player)return;const a=randomUnit()*TAU,r2=randomUnit()*80;explodeAt(t.x+Math.cos(a)*r2,t.y+Math.sin(a)*r2,40,14*k,'#e8d8a0')},j*60);break}
+  case'perfura':{const a=cursorAimAngle()??currentRun.player.fa,dx=Math.cos(a),dy=Math.sin(a);for(const e of currentRun.enemies){if(e.dead)continue;const rx=e.x-currentRun.player.x,ry=e.y-currentRun.player.y,t=rx*dx+ry*dy;if(t>0&&t<520&&Math.abs(rx*dy-ry*dx)<30+e.r)damageEnemy(e,45*k,10)}for(let j=1;j<10;j++)currentRun.effects.push({k:'ring',x:currentRun.player.x+dx*j*52,y:currentRun.player.y+dy*j*52,R:20,t:.3,m:.3,c:'#fff3a0',fill:true});break}
   case'armgelo':ring(170,12*k,'#9be7ff',e=>{e.stun=2.2;e.slow=3});break;
   case'falcao':currentRun.player.bCrit=6;spawnParticleBurst(currentRun.player.x,currentRun.player.y,'#ffd76b',18);break;
   case'exercito':for(let j=0;j<4;j++){const a=j/4*TAU;currentRun.minions.push({x:currentRun.player.x+Math.cos(a)*40,y:currentRun.player.y+Math.sin(a)*40,t:14,dmg:(10+4*currentRun.player.lvl)*k*.3,cd:0,id:currentRun.nextEnemyId++,r:11,mn:1});spawnParticleBurst(currentRun.player.x+Math.cos(a)*40,currentRun.player.y+Math.sin(a)*40,'#9be07a',8)}break;

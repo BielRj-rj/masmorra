@@ -46,7 +46,6 @@ const TAB_ICONS: Record<string, string> = {
 };
 
 function walkToPoint(x: number, y: number): void {
-  townHero.gm = false;
   townInput.pendingAction = null;
   townHero.tx = x;
   townHero.ty = y;
@@ -169,7 +168,6 @@ function buildNpcMenu(id: string): { header: ContextMenuHeader; items: ContextMe
   const interact = (tab?: string) => {
     const dist = Math.hypot(townHero.x - N.x, townHero.y - N.y);
     if (dist < 78) {
-      townHero.gm = false;
       townInput.pendingAction = null;
       runTownAction(tab ? { k: 'npc', id, tab } : { k: 'npc', id });
     } else {
@@ -227,7 +225,6 @@ function buildRoomContextMenu(p2: Vec2): { header: ContextMenuHeader; items: Con
                 runRoomAction({ k: 'rn', id: n.id });
               } else {
                 const a = Math.atan2(townHero.y - n.y, townHero.x - n.x);
-                townHero.gm = false;
                 townHero.tx = n.x + Math.cos(a) * 40;
                 townHero.ty = n.y + Math.max(14, Math.sin(a) * 40);
                 townInput.pendingAction = { k: 'rn', id: n.id };
@@ -250,7 +247,6 @@ function buildRoomContextMenu(p2: Vec2): { header: ContextMenuHeader; items: Con
             if (Math.hypot(townHero.x - R.door.x, townHero.y - R.door.y) < 50) {
               runRoomAction({ k: 'out' });
             } else {
-              townHero.gm = false;
               townHero.tx = R.door.x;
               townHero.ty = R.door.y - 6;
               townInput.pendingAction = { k: 'out' };
@@ -273,7 +269,6 @@ function buildRoomContextMenu(p2: Vec2): { header: ContextMenuHeader; items: Con
             if (Math.hypot(townHero.x - 90, townHero.y - 230) < 70) {
               runRoomAction({ k: 'bed' });
             } else {
-              townHero.gm = false;
               townHero.tx = 90;
               townHero.ty = 230;
               townInput.pendingAction = { k: 'bed' };
@@ -329,7 +324,6 @@ function buildZoneContextMenu(p2: Vec2): { header: ContextMenuHeader; items: Con
             if (Math.hypot(townHero.x - Z.sc.x, townHero.y - Z.sc.y) < 70) {
               runZoneAction({ k: 'sc' });
             } else {
-              townHero.gm = false;
               townHero.tx = Z.sc.x;
               townHero.ty = Z.sc.y + 36;
               townInput.pendingAction = { k: 'sc' };
@@ -351,7 +345,6 @@ function buildZoneContextMenu(p2: Vec2): { header: ContextMenuHeader; items: Con
             if (Math.hypot(townHero.x - Z.gate!.x, townHero.y - Z.gate!.y - 40) < 90) {
               runZoneAction({ k: 'gate' });
             } else {
-              townHero.gm = false;
               townHero.tx = Z.gate!.x;
               townHero.ty = Z.gate!.y + 40;
               townInput.pendingAction = { k: 'gate' };
@@ -383,7 +376,6 @@ function buildZoneContextMenu(p2: Vec2): { header: ContextMenuHeader; items: Con
               if (Math.hypot(townHero.x - q.x, townHero.y - (q.y + 40)) < 70) {
                 runZoneAction({ k: 'cave', n: q.n });
               } else {
-                townHero.gm = false;
                 townHero.tx = q.x;
                 townHero.ty = q.y + 40;
                 townInput.pendingAction = { k: 'cave', n: q.n };
@@ -406,7 +398,6 @@ function buildZoneContextMenu(p2: Vec2): { header: ContextMenuHeader; items: Con
             if (Math.hypot(townHero.x - Z.back.x, townHero.y - Z.back.y) < 55) {
               runZoneAction({ k: 'back' });
             } else {
-              townHero.gm = false;
               townHero.tx = Z.back.x;
               townHero.ty = Z.back.y + 16;
               townInput.pendingAction = { k: 'back' };
@@ -477,7 +468,6 @@ function buildMainTownContextMenu(p2: Vec2): { header: ContextMenuHeader; items:
               if (Math.hypot(townHero.x - P.x, townHero.y - (P.y + 30)) < 75) {
                 runTownAction({ k: 'por', w: P.w });
               } else {
-                townHero.gm = false;
                 townHero.tx = P.x;
                 townHero.ty = P.y + 34;
                 townInput.pendingAction = { k: 'por', w: P.w };
@@ -507,7 +497,6 @@ function buildMainTownContextMenu(p2: Vec2): { header: ContextMenuHeader; items:
             if (Math.hypot(townHero.x - TOWN_QUICK_TRAVEL_SPOT.x, townHero.y - TOWN_QUICK_TRAVEL_SPOT.y) < 60) {
               runTownAction({ k: 'quick' });
             } else {
-              townHero.gm = false;
               townHero.tx = TOWN_QUICK_TRAVEL_SPOT.x;
               townHero.ty = TOWN_QUICK_TRAVEL_SPOT.y + 20;
               townInput.pendingAction = { k: 'quick' };
@@ -537,7 +526,6 @@ function buildMainTownContextMenu(p2: Vec2): { header: ContextMenuHeader; items:
               if (Math.hypot(townHero.x - D.x, townHero.y - D.y - 14) < 44) {
                 runTownAction({ k: 'door', d: k });
               } else {
-                townHero.gm = false;
                 townHero.tx = D.x;
                 townHero.ty = D.y + 16;
                 townInput.pendingAction = { k: 'door', d: k };
