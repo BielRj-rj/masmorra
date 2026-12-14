@@ -174,19 +174,19 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
 ---
 
 ## Fase 3 — Estilo Drakantos: Movimento 360°, Mapas LDtk & Combate Tátil
-**Status:** 📋 Planejada — spec formal em [docs/fases/fase-3/spec.md](fases/fase-3/spec.md) · tickets *tracer-bullet* em [docs/fases/fase-3/issues/](fases/fase-3/issues/)
+**Status:** 📋 Planejada — Spec pai: [#1](https://github.com/BielRj-rj/masmorra/issues/1) ([docs/fases/fase-3/spec.md](fases/fase-3/spec.md)) · Sub-issues no GitHub (`#2`–`#10`)
 
 **Objetivo:** Consolidar a identidade de ARPG de ação estilo *Drakantos* — movimento livre 360° com *corner sliding*, mapas editáveis no **LDtk** (usando *Tiny Tileset*), renderização em 6 camadas com lightmap 2D, combate tátil (mira dual desktop/mobile, input buffer, hitstop seletivo, Trauma² shake, Web Audio), IA com Combat Director + telegraphs de AoE e paridade mobile/tablet.
 
-- [ ] [01 — Movimento Livre 360° com Corner Sliding no Reino, Interiores e Zonas](fases/fase-3/issues/01-movimento-360-reino-e-spatial-hash.md) *(frontier — sem bloqueadores)*
-- [ ] [02 — Movimento 360° em Combate + Mira Dual + Dash Direcional](fases/fase-3/issues/02-combate-360-mira-dual-e-dash.md) *(blocked by 01)*
-- [ ] [03 — Tracer Bullet LDtk: Compilador + Interiores Editáveis (Taverna e Casa)](fases/fase-3/issues/03-pipeline-ldtk-e-interiores.md) *(blocked by 01)*
-- [ ] [04 — Reino de Valdoria Editável no LDtk (Tiles + Entidades Animadas)](fases/fase-3/issues/04-reino-valdoria-ldtk.md) *(blocked by 03)*
-- [ ] [05 — Renderização em 6 Camadas, Câmera Sem Pixel Swimming & Lightmap 2D](fases/fase-3/issues/05-render-6-camadas-e-lightmap.md) *(blocked by 03)*
-- [ ] [06 — Combate Tátil: Input Buffer (120 ms), Dodge-Cancel, Hitstop Seletivo, Trauma² Shake & Pools Zero-GC](fases/fase-3/issues/06-combate-tatil-buffer-hitstop-pools.md) *(blocked by 02)*
-- [ ] [07 — Engine de Áudio Web Audio (SFX Procedurais + Controles no Menu de Pausa)](fases/fase-3/issues/07-engine-web-audio-sfx.md) *(frontier — sem bloqueadores)*
-- [ ] [08 — IA Tática: Combat Director (Tokens), Separação via Spatial Hash, Leashing & Telegraphs de Chefes](fases/fase-3/issues/08-ia-tatica-combat-director-e-telegraphs.md) *(blocked by 01, 05)*
-- [ ] [09 — Paridade Mobile/Tablet, Benchmark (200 Mobs) & ADR Canvas 2D vs PixiJS v8](fases/fase-3/issues/09-paridade-mobile-benchmark-e-adr-render.md) *(blocked by 04, 05, 06, 07, 08)*
+- [ ] [#2](https://github.com/BielRj-rj/masmorra/issues/2) — [01: Movimento Livre 360° com Corner Sliding no Reino, Interiores e Zonas](fases/fase-3/issues/01-movimento-360-reino-e-spatial-hash.md) *(frontier — sem bloqueadores)*
+- [ ] [#3](https://github.com/BielRj-rj/masmorra/issues/3) — [02: Movimento 360° em Combate + Mira Dual + Dash Direcional](fases/fase-3/issues/02-combate-360-mira-dual-e-dash.md) *(blocked by `#2`)*
+- [ ] [#4](https://github.com/BielRj-rj/masmorra/issues/4) — [03: Tracer Bullet LDtk — Compilador + Interiores Editáveis (Taverna e Casa)](fases/fase-3/issues/03-pipeline-ldtk-e-interiores.md) *(blocked by `#2`)*
+- [ ] [#5](https://github.com/BielRj-rj/masmorra/issues/5) — [04: Reino de Valdoria Editável no LDtk (Tiles + Entidades Animadas)](fases/fase-3/issues/04-reino-valdoria-ldtk.md) *(blocked by `#4`)*
+- [ ] [#6](https://github.com/BielRj-rj/masmorra/issues/6) — [05: Renderização em 6 Camadas, Câmera Sem Pixel Swimming & Lightmap 2D](fases/fase-3/issues/05-render-6-camadas-e-lightmap.md) *(blocked by `#4`)*
+- [ ] [#7](https://github.com/BielRj-rj/masmorra/issues/7) — [06: Combate Tátil — Input Buffer (120 ms), Dodge-Cancel, Hitstop Seletivo, Trauma² Shake & Pools Zero-GC](fases/fase-3/issues/06-combate-tatil-buffer-hitstop-pools.md) *(blocked by `#3`)*
+- [ ] [#8](https://github.com/BielRj-rj/masmorra/issues/8) — [07: Engine de Áudio Web Audio (SFX Procedurais + Controles no Menu de Pausa)](fases/fase-3/issues/07-engine-web-audio-sfx.md) *(frontier — sem bloqueadores)*
+- [ ] [#9](https://github.com/BielRj-rj/masmorra/issues/9) — [08: IA Tática — Combat Director (Tokens), Separação via Spatial Hash, Leashing & Telegraphs de Chefes](fases/fase-3/issues/08-ia-tatica-combat-director-e-telegraphs.md) *(blocked by `#2`, `#6`)*
+- [ ] [#10](https://github.com/BielRj-rj/masmorra/issues/10) — [09: Paridade Mobile/Tablet, Benchmark (200 Mobs) & ADR Canvas 2D vs PixiJS v8](fases/fase-3/issues/09-paridade-mobile-benchmark-e-adr-render.md) *(blocked by `#5`, `#6`, `#7`, `#8`, `#9`)*
 
 ---
 

@@ -70,7 +70,7 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   sussurro privado (`/w`) no servidor e cliente (`111fae7`). Pronto para iniciar
   a **Fase 3**.
 - **Fase 3 (Estilo Drakantos: Movimento 360°, Mapas LDtk & Combate Tátil) — planejada:**
-  spec formal em [docs/fases/fase-3/spec.md](docs/fases/fase-3/spec.md) (gerada via `grilling` → `codebase-design` → `to-spec`; tickets *tracer-bullet* verticais em `docs/fases/fase-3/issues/`):
+  spec pai no GitHub [#1](https://github.com/BielRj-rj/masmorra/issues/1) ([docs/fases/fase-3/spec.md](docs/fases/fase-3/spec.md)) e 9 sub-issues (`#2`–`#10`, *frontier* em `#2` e `#8`, com dependências nativas `Blocked by`):
   movimento livre 360° com *corner sliding* + `SpatialHashGrid` zero-allocation,
   pipeline **LDtk** (Interiores + Reino de Valdoria com prédios animados como entidades),
   renderização Canvas 2D em 6 camadas + lightmap 2D sem *pixel swimming*,
