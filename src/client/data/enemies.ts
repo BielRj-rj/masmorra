@@ -42,7 +42,8 @@ export const RANGED_ENEMY_ATTACKS = {
   flor: { cd: 3, k: 'seed', sp: 150, n: 5, turret: 1, far: 330 },
 };
 
-export const PHASE_SPAWN_TABLES = {
+/** Weighted enemy picks per difficulty tier (1-10): [enemy type, weight]. */
+export const PHASE_SPAWN_TABLES: Record<number, readonly (readonly [type: string, weight: number])[]> = {
   1: [
     ['esq', 5],
     ['slime', 4],

@@ -38,6 +38,9 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   Onda 2 entregue: estado compartilhado em objetos tipados por responsabilidade
   (`view`, `clock`, `session`, `currentRun`, `hubLocation`). Onda 3a entregue:
   desenho, estado e colisão da cidade em `world/town-*.ts` e `render/*`.
+  Onda 3b entregue: Mundo Aberto, masmorras, mapas de zona e interiores em
+  `world/*`, mais `combat/enemy-spawning.ts` e helpers de save, itens e missões
+  em `game/*`.
   Próximas ondas: extrair `render/`, `world/`, `combat/`, `ai/` e `ui/` de
   `src/client/game/runtime.ts` até zerar `@ts-nocheck`.
   Primeira rodada do pente fino entregue (lobby em tela cheia, teclado com

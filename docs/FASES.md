@@ -83,7 +83,15 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
   - Resultado: código extraível do `runtime.ts` subiu de 91 para 309 blocos (23 KB → ~206 KB)
 - [ ] Onda 3: mover funções para módulos de domínio, já tipadas e com nomes descritivos, um domínio por vez:
   - [x] 3a — Cidade (2026-12-14): 70 blocos saíram do `runtime.ts` para `world/town-render.ts` (prédios, lago, portais, luzes, vida ambiente), `world/town-state.ts` (`townHero`, `townCamera`, `townWalkers`…), `world/town-collision.ts` (`isDecorationBlocked`, `isOnPavement`, `isInSea`), `render/sprites.ts`, `render/canvas-shapes.ts`, `render/lighting.ts` e `game/world-progress.ts`. Sem `any` implícito; tipos novos `TownWalker` (moradores × patrulhas), `TownHouse`, `WorldPortal`, `LightSource`. 6 funções mortas apagadas (`*_old`, `drawPortal0`). Comparado lado a lado com a versão anterior (dia, noite forçada, praça, centro): idêntico
-  - [ ] 3b — Mundo Aberto e masmorras (`buildOpen`, `populate`, `drawLair`, `zoneBuild`…)
+  - [x] 3b — Mundo Aberto e masmorras (2026-12-14): 91 blocos saíram do `runtime.ts` para 22 módulos:
+    - Mundo Aberto: `world/open-world.ts` (`buildOpenWorld`, `populateOpenWorld`), `world/open-world-render.ts` e `world/sub-areas.ts` (`enterSubArea`/`exitSubArea`, minas e masmorras laterais).
+    - Masmorras: `world/dungeon-generation.ts` (`buildExplorationLevel`, `buildCorridorLevel`, `spawnEnemyPack`), `world/dungeon-floors.ts` e `world/level-collision.ts` (`isWalkable`, `movePlayer`).
+    - Mapas de zona e interiores: `world/zone-map.ts`, `world/zone-render.ts`, `game/zone-quests.ts`, `world/rooms.ts` e `world/room-render.ts`.
+    - Dependências que vieram junto: `combat/enemy-spawning.ts`, `game/{random,run-effects,save-storage,character-save,item-factory,quest-counters}.ts`, `render/{game-canvas,world-shapes,top-layer}.ts` e `ui/run-hud.ts`.
+    - Tipos reais: `ZoneMap`/`ZoneMob`/`ZoneNode`, `InteriorRoom`, `PackMember`/`PackOptions`, `ZoneQuest`, `CraftingMaterials`, `ReservedArea`; `PHASE_SPAWN_TABLES` tipado. Formas ainda soltas viraram aliases em `legacy-types.ts` (`LevelRoom`, `MapFeature`, `Item`…).
+    - O runtime reatribuía `save` para sincronizar com o servidor. Agora `persistSave` expõe `onSavePersisted(listener)`, porque um import não pode ser reatribuído.
+    - `distanceBetween` foi para `@shared/math`.
+    - Comparado lado a lado com a 3a (taverna, mapas de zona 1 e 3, modo infinito, Mundo Aberto, mina, masmorra lateral e volta): equivalente, sem erros.
   - [ ] 3c — Combate e IA (`hit`, `kill`, `FIRE`, `skCast`, `idleAI`, `spawnEnemy`…)
   - [ ] 3d — Itens, missões e progressão (`mkItem`, `QDEF`, `giveRw`, `newPlayer`, `CLS`…)
   - [ ] 3e — UI e rede (`buildHero`, `buildShop`, `socRender`, `netApi`, `chatRender`…). Estado privado de UI (`tab`, `dlgId`, `selNode`, `ccSel`…) vai junto com o módulo dono
