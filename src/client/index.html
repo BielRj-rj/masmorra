@@ -67,9 +67,9 @@
     <div id="mapwrap"><svg id="map" viewBox="0 0 360 650" preserveAspectRatio="xMidYMid slice"></svg></div><div id="nodeinfo" hidden></div>
     <div class="hstage"><b id="hsname"></b></div>
     <div class="playbar"><button class="big" id="cont" style="display:none"></button><button class="big" id="play">Jogar</button></div></div>
-    <div class="tdlg" id="tdlg"><canvas id="tdstage"></canvas><div class="tdbox"><canvas id="tdbig" width="240" height="320"></canvas>
-     <div class="tdhead"><div class="tdpf"><canvas id="tdpor" width="128" height="128"></canvas></div><div class="tdnm"><b id="tdname"></b><small id="tdrole"></small></div><button class="psx" id="tdclose" aria-label="Fechar">✕</button></div>
-     <div class="tdsay" id="tdsay"><p id="tdtext"></p><i class="tdmore" id="tdmore">▼</i></div>
+    <div class="tdlg" id="tdlg" role="dialog" aria-modal="true" aria-labelledby="tdname"><canvas id="tdstage"></canvas><div class="tdbox"><canvas id="tdbig" width="240" height="320"></canvas>
+     <div class="tdhead"><div class="tdpf"><canvas id="tdpor" width="128" height="128"></canvas></div><div class="tdnm"><b id="tdname"></b><small id="tdrole"></small></div><button type="button" class="psx" id="tdclose" aria-label="Fechar">✕</button></div>
+     <button type="button" class="tdsay" id="tdsay" aria-label="Avançar diálogo"><span id="tdtext"></span><i class="tdmore" id="tdmore" aria-hidden="true">▼</i></button>
      <div class="tdtabs" id="tdtabs"></div><div id="tdq"></div><div class="tdact" id="tdact"></div></div></div>
    </section>
    <section id="t-heroi" class="tab">

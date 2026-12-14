@@ -4,7 +4,7 @@
 
 export type PropRect = readonly [sx: number, sy: number, sw: number, sh: number];
 
-export const PRD: Record<string, PropRect> = {
+export const PROP_SPRITE_RECTS: Record<string, PropRect> = {
   barrels: [0, 0, 80, 63],
   barrel: [82, 0, 30, 40],
   bucket: [114, 0, 23, 26],
@@ -26,7 +26,7 @@ export const PRD: Record<string, PropRect> = {
   chesto: [815, 0, 32, 32],
 };
 
-export const FXN: Record<string, number> = {
+export const EFFECT_FRAME_COUNTS: Record<string, number> = {
   kunai: 1,
   bigshuri: 2,
   shurm: 2,
@@ -56,7 +56,7 @@ export const FXN: Record<string, number> = {
   fire: 4,
 };
 
-export const LPCN = [
+export const LPC_CHARACTER_KEYS = [
   'guerreiro',
   'mago',
   'arqueiro',
@@ -74,7 +74,7 @@ export const LPCN = [
 ] as const;
 
 export const LPC_MANIFEST: readonly string[] = [
-  ...LPCN.flatMap((k) => [`${k}_walk`, `${k}_atk`]),
+  ...LPC_CHARACTER_KEYS.flatMap((k) => [`${k}_walk`, `${k}_atk`]),
   'bat',
   'floor',
   'walls',
@@ -112,5 +112,5 @@ export const LPC_MANIFEST: readonly string[] = [
   'npc_rosa_walk',
   'npc_tonho_walk',
   'npc_bardo_walk',
-  ...Object.keys(FXN).map((k) => `fx_${k}`),
+  ...Object.keys(EFFECT_FRAME_COUNTS).map((k) => `fx_${k}`),
 ];

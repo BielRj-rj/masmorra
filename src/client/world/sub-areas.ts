@@ -4,7 +4,7 @@ import type { MapFeature } from '../game/legacy-types';
 import type { CraftingMaterials } from '../game/character-save';
 
 import { baseEnemyLevel, pickEnemyTypeForTier, createEnemy } from '../combat/enemy-spawning';
-import { SLOTS } from '../data/items';
+import { EQUIP_SLOTS } from '../data/items';
 import { addChestKeys, addToInventory, getClassSave, getCraftingMaterials } from '../game/character-save';
 import { currentRun } from '../game/current-run';
 import { createItem, rollItemRarity } from '../game/item-factory';
@@ -26,5 +26,5 @@ export function enterSubArea(en: MapFeature){currentRun.subArea={en,stash:{LV:cu
 
 export function exitSubArea(won: boolean){const en=currentRun.subArea.en,st0=currentRun.subArea.stash;for(const g of currentRun.pickups){if(g.k==='item'){addToInventory(g.it);continue}if(g.k==='coin'){const v=Math.floor(g.v*(currentRun.player.coinMul||1)+randomUnit());currentRun.coins+=v;getClassSave().coins+=v}if(g.k==='ore'||g.k==='gem'){getCraftingMaterials()[g.k as keyof CraftingMaterials]++}}
  currentRun.levelMap=st0.LV;currentRun.enemies=st0.E;currentRun.pickups=st0.G;currentRun.minions=st0.MIN;currentRun.phase=st0.phase;currentRun.player.x=st0.x;currentRun.player.y=st0.y;view.camera.x=currentRun.player.x;view.camera.y=currentRun.player.y;currentRun.projectiles=[];currentRun.enemyProjectiles=[];currentRun.delayedStrikes=[];currentRun.exitPortal=null;currentRun.clearTimer=0;currentRun.subArea=null;en.done=true;
- if(won&&en.k==='dg'){currentRun.pickups.push({x:currentRun.player.x+30,y:currentRun.player.y,v:1,k:'chest'},{x:currentRun.player.x-30,y:currentRun.player.y,k:'item',it:createItem(SLOTS[randomUnit()*3|0],Math.max(2,rollItemRarity(2)))});for(let i=0;i<25;i++)currentRun.pickups.push({x:currentRun.player.x+(randomUnit()-.5)*120,y:currentRun.player.y+(randomUnit()-.5)*80,v:1,k:'coin'});addChestKeys(1,1);incrementQuestCounter('dungeon');showBanner('Masmorra vencida!','Baú, item épico+ e chave rara')}else showBanner(en.k==='mine'?'Saiu da mina':'Saiu da masmorra',en.k==='mine'?`Minério: ${getCraftingMaterials().ore} · Cristais: ${getCraftingMaterials().gem}`:'')
+ if(won&&en.k==='dg'){currentRun.pickups.push({x:currentRun.player.x+30,y:currentRun.player.y,v:1,k:'chest'},{x:currentRun.player.x-30,y:currentRun.player.y,k:'item',it:createItem(EQUIP_SLOTS[randomUnit()*3|0],Math.max(2,rollItemRarity(2)))});for(let i=0;i<25;i++)currentRun.pickups.push({x:currentRun.player.x+(randomUnit()-.5)*120,y:currentRun.player.y+(randomUnit()-.5)*80,v:1,k:'coin'});addChestKeys(1,1);incrementQuestCounter('dungeon');showBanner('Masmorra vencida!','Baú, item épico+ e chave rara')}else showBanner(en.k==='mine'?'Saiu da mina':'Saiu da masmorra',en.k==='mine'?`Minério: ${getCraftingMaterials().ore} · Cristais: ${getCraftingMaterials().gem}`:'')
  renderPhaseDots()}

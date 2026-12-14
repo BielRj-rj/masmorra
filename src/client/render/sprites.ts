@@ -1,11 +1,11 @@
 /** Sprite-sheet drawing: the loaded image cache, prop sprites and animated effect frames. */
 
-import { FXN, PRD } from '../data/assets';
+import { EFFECT_FRAME_COUNTS, PROP_SPRITE_RECTS } from '../data/assets';
 import { view } from './view';
 
 export function drawPropSprite(n: string, x: number, y: number, s: number) {
   const im = loadedImages.props,
-    d = PRD[n];
+    d = PROP_SPRITE_RECTS[n];
   if (!im || !d) return;
   view.ctx.imageSmoothingEnabled = false;
   view.ctx.drawImage(im, d[0], d[1], d[2], d[3], x - (d[2] * s) / 2, y - d[3] * s, d[2] * s, d[3] * s);
@@ -22,7 +22,7 @@ export function drawEffectFrame(
 ): boolean {
   const im = loadedImages['fx_' + n];
   if (!im) return false;
-  const N = FXN[n],
+  const N = EFFECT_FRAME_COUNTS[n],
     w = im.width / N,
     h = im.height;
   fr = Math.max(0, Math.min(N - 1, fr | 0));
@@ -47,7 +47,7 @@ export const spriteSheetState = {
 };
 
 export function drawPropSpriteOn(g: CanvasRenderingContext2D, k: string, x: number, y: number, s?: number) {
-  const q = PRD[k];
+  const q = PROP_SPRITE_RECTS[k];
   if (!q || !loadedImages.props) return;
   s = s || 1;
   g.drawImage(

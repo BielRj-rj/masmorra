@@ -3,8 +3,8 @@
 import type { Enemy, LevelCorridor, LevelRoom, MapFeature } from '../game/legacy-types';
 
 import { baseEnemyLevel, currentEpisode, pickEnemyType, spawnEnemy } from '../combat/enemy-spawning';
-import { PRD } from '../data/assets';
-import { SLOTS } from '../data/items';
+import { PROP_SPRITE_RECTS } from '../data/assets';
+import { EQUIP_SLOTS } from '../data/items';
 import { addChestKeys } from '../game/character-save';
 import { currentRun } from '../game/current-run';
 import { createItem, rollItemRarity } from '../game/item-factory';
@@ -64,19 +64,20 @@ export function populateExplorationLevel(){currentRun.levelMap.pk=0;currentRun.l
  // camps
  const campRooms=rs.filter((m: LevelRoom)=>m.id!==currentRun.levelMap.exit).sort(()=>randomUnit()-.5).slice(0,Math.min(4,1+Math.floor(currentRun.levelMap.rooms.length/4)));
  for(const m of campRooms){const cs=[[0,0],[1,0],[0,1],[1,1]].filter(([a,b])=>!currentRun.levelMap.cors.some((c: LevelCorridor)=>(c.a===m.id||c.b===m.id)&&Math.hypot(c.x+c.w/2-(a?m.x+m.w:m.x),c.y+c.h/2-(b?m.y+m.h:m.y))<260));const [a,b]=cs.length?cs[randomUnit()*cs.length|0]:[1,0];
-  const cx=a?m.x+m.w-75:m.x+75,cy=b?m.y+m.h-55:m.y+95,lv=bl+5+(randomUnit()*2|0),L: PackMember[]=[],tcx=m.x+m.w/2,tcy=m.y+m.h/2,ang=Math.atan2(tcy-cy,tcx-cx),main=pickEnemyType();
+  const cx=a?m.x+m.w-75:m.x+75,cy=b?m.y+m.h-55:m.y+95,campBonus=(session.world===1&&currentRun.phase===1)?2:5,lv=bl+campBonus+(randomUnit()*2|0),L: PackMember[]=[],tcx=m.x+m.w/2,tcy=m.y+m.h/2,ang=Math.atan2(tcy-cy,tcx-cx),main=pickEnemyType();
   for(let i=0;i<5;i++){const an=ang+(i-2)*.42;L.push({type:i===2?main:pickEnemyType(),x:cx+Math.cos(an)*95,y:cy+Math.sin(an)*85,el:i===2,lv})}
   const pk=spawnEnemyPack(m,L,{wr:18,ag:190});currentRun.levelMap.camps.push({x:cx,y:cy,pk,open:false,room:m.id});m.camp=[cx,cy]}
  for(const m of rs){const ex=m.id===currentRun.levelMap.exit,lv=bl+Math.min(4,m.dep);let left=Math.round(per*(ex?1.4:1));
   if(ex){spawnEnemyPack(m,planEnemyPack(m,left,lv+2,m.x+m.w/2,m.y+m.h*.45,110,1+(currentRun.phase>>2)),{guard:true});continue}
   const np=Math.max(2,Math.min(4,Math.round(left/4)));
   for(let k=0;k<np;k++){const n=Math.ceil(left/(np-k));left-=n;let cx,cy,t=0;do{cx=m.x+110+randomUnit()*(m.w-220);cy=m.y+120+randomUnit()*(m.h-200);t++}while(t<20&&m.camp&&Math.hypot(cx-m.camp[0],cy-m.camp[1])<230);
-   spawnEnemyPack(m,planEnemyPack(m,n,lv,cx,cy,70,randomUnit()<.2+currentRun.phase*.02?1:0),{rsp:1})}}
+   const packElites=(session.world===1&&currentRun.phase===1)?0:(randomUnit()<.2+currentRun.phase*.02?1:0);
+   spawnEnemyPack(m,planEnemyPack(m,n,lv,cx,cy,70,packElites),{rsp:1})}}
  // wanderers in corridors-adjacent spots of start room? none. Props:
  for(const m of currentRun.levelMap.rooms)decorateRoom(m)}
 
 export function decorateRoom(m: LevelRoom){const P2=currentRun.levelMap.props,blocked=(x: number,y: number,rad: number)=>currentRun.levelMap.cors.some((c: LevelCorridor)=>x>c.x-rad&&x<c.x+c.w+rad&&y>c.y-rad&&y<c.y+c.h+rad)||(m.arena&&Math.hypot(x-m.x-m.w/2,y-m.y-m.h/2)<190+rad)||(m.camp&&Math.hypot(x-m.camp[0],y-m.camp[1])<140+rad)||(m.id===currentRun.levelMap.start&&Math.hypot(x-m.x-m.w/2,y-m.y-m.h/2)<120)||P2.some((o: MapFeature)=>Math.hypot(o.x-x,o.y-y)<o.rr+rad);
- const add=(n: string,x: number,y: number,s: number,solid: boolean)=>{const d=PRD[n],w=d[2]*s;if(blocked(x,y,w/2+10))return false;P2.push({n,x,y,s,rr:w/2});if(solid)currentRun.levelMap.obs.push({x,y:y-6,r:Math.max(12,w*.42)});return true};
+ const add=(n: string,x: number,y: number,s: number,solid: boolean)=>{const d=PROP_SPRITE_RECTS[n],w=d[2]*s;if(blocked(x,y,w/2+10))return false;P2.push({n,x,y,s,rr:w/2});if(solid)currentRun.levelMap.obs.push({x,y:y-6,r:Math.max(12,w*.42)});return true};
  // along top wall
  const tops=['shelf','cab1','cab2','cab3','shelf','barrels','hay'];for(let i=0;i<4;i++){const n=tops[randomUnit()*tops.length|0];add(n,m.x+80+randomUnit()*(m.w-160),m.y+(n==='shelf'||n.startsWith('cab')?78:70),1.35,true)}
  // corners
@@ -85,7 +86,7 @@ export function decorateRoom(m: LevelRoom){const P2=currentRun.levelMap.props,bl
  const nI=5+(randomUnit()*4|0);for(let i=0;i<nI;i++){const n=['rockbig','rocks','rocks2','rockpile','vase','bowl','barrel','table','chair','rocks'][randomUnit()*10|0];add(n,m.x+70+randomUnit()*(m.w-140),m.y+90+randomUnit()*(m.h-130),1.35,['rockbig','barrel','table','vase','rockpile'].includes(n))}}
 
 export function updatePacksAndCamps(dt: number){for(const pk of currentRun.levelMap.packs){if(!pk.alive){}const alive=currentRun.enemies.some(e=>!e.dead&&e.pack===pk.pk);if(alive){pk.t=0;continue}if(!pk.t){pk.t=45;continue}pk.t-=dt;const m=currentRun.levelMap.rooms[pk.room];if(pk.t<=0&&!isInsideRoom(m,currentRun.player.x,currentRun.player.y,-200)){pk.t=0;const old=pk.pk,L=pk.list.map((q: PackMember)=>({...q}));currentRun.levelMap.packs=currentRun.levelMap.packs.filter((x: MapFeature)=>x!==pk);spawnEnemyPack(m,L,pk.o);break}}
- for(const c of currentRun.levelMap.camps){if(c.open)continue;if(!currentRun.enemies.some(e=>!e.dead&&e.pack===c.pk)&&Math.hypot(currentRun.player.x-c.x,currentRun.player.y-c.y+10)<46){c.open=true;incrementQuestCounter('camp');incrementQuestCounter('chest');currentRun.pickups.push({x:c.x+30,y:c.y+20,v:1,k:'chest'},{x:c.x,y:c.y+40,k:'item',it:createItem(SLOTS[randomUnit()*3|0],rollItemRarity(2))});for(let i=0;i<20;i++)currentRun.pickups.push({x:c.x+(randomUnit()-.5)*80,y:c.y+20+(randomUnit()-.5)*50,v:1,k:'coin'});spawnParticleBurst(c.x,c.y,'#f5b83d',20);spawnSpriteEffect('spark',c.x,c.y-20,2.5,.4);addChestKeys(0,1);if(randomUnit()<.3)addChestKeys(1,1);showBanner('Baú aberto!','+chave de baú, itens e moedas')}}}
+ for(const c of currentRun.levelMap.camps){if(c.open)continue;if(!currentRun.enemies.some(e=>!e.dead&&e.pack===c.pk)&&Math.hypot(currentRun.player.x-c.x,currentRun.player.y-c.y+10)<46){c.open=true;incrementQuestCounter('camp');incrementQuestCounter('chest');currentRun.pickups.push({x:c.x+30,y:c.y+20,v:1,k:'chest'},{x:c.x,y:c.y+40,k:'item',it:createItem(EQUIP_SLOTS[randomUnit()*3|0],rollItemRarity(2))});for(let i=0;i<20;i++)currentRun.pickups.push({x:c.x+(randomUnit()-.5)*80,y:c.y+20+(randomUnit()-.5)*50,v:1,k:'coin'});spawnParticleBurst(c.x,c.y,'#f5b83d',20);spawnSpriteEffect('spark',c.x,c.y-20,2.5,.4);addChestKeys(0,1);if(randomUnit()<.3)addChestKeys(1,1);showBanner('Baú aberto!','+chave de baú, itens e moedas')}}}
 
 export function buildCorridorLevel(){const r=mulberry32((session.world*1000+currentRun.phase*37+(Date.now()&1023))|0),rooms=[],cors=[],n=currentRun.isBossPhase?1:3;let cx=0,cy=0;
  for(let i=0;i<n;i++){const w=currentRun.isBossPhase?1100:620+r()*260,h=currentRun.isBossPhase?900:520+r()*180,x=cx-w/2,y=cy-h;rooms.push({x,y,w,h,q:0,k:0});

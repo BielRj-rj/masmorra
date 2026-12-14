@@ -39,7 +39,7 @@ primeiras invariantes de segurança do `gvi_auth`.
 ---
 
 ## Fase 2 — Desmembramento Completo do Cliente em TypeScript Estrito + CI/CD
-**Status:** 🔄 Em andamento
+**Status:** ✅ Entregue (2026-12-14)
 
 **Objetivo:** Eliminar `// @ts-nocheck` de `src/client/game/runtime.ts`, quebrar
 o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
@@ -57,13 +57,13 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
   - [x] Aviso de "Nova missão" não fica mais por cima do rastreador de missão
   - [x] HUD só escreve no DOM quando o valor muda (barra de vida/XP/chefe e painel da fase)
   - [x] WebSocket: convite de grupo obrigatório e de uso único, limite de chat, limpeza de nomes/mensagens, vaga de grupo liberada após 60s offline (`tests/server/realtime-hub.test.ts`)
-- [ ] Pente fino, pendências para decidir/jogar:
-  - [ ] Balanceamento da Fase 1: personagem nível 1 sem arma morre em ~5s para "Gosma ★ Nv 6" (elite) — validar com o tutorial completo
-  - [ ] Nomes sobrepostos quando jogador e NPC ficam lado a lado na cidade
-  - [ ] Botões do diálogo de NPC são `div` (sem foco de teclado nem leitor de tela)
-  - [ ] Prévia da criação de personagem passa 1/4 do tempo de costas
-  - [ ] Herói fica preso: na fileira de árvores da borda sul do Mundo Aberto e no pilar do arco da Praça dos Portais (bug antigo; a colisão com *corner sliding* da Fase 3 resolve)
-  - [ ] Diálogo de NPC não avança com `Enter`/`Espaço` (só com clique)
+- [x] Pente fino, segunda rodada (2026-12-14):
+  - [x] Balanceamento da Fase 1 e Mundo Aberto inicial: profundidade 1 do Mundo 1 começa em Nv 2 (antes Nv 5), sem elites em bandos comuns perto do acampamento nem na Fase 1, e acampamentos iniciais suavizados (`open-world.ts`, `dungeon-generation.ts`)
+  - [x] Nomes sobrepostos na cidade: `drawNonOverlappingLabel` / `resolveLabelY` em `render/top-layer.ts` desloca rótulos colidentes verticalmente a cada frame (testado em `tests/client/classes-and-loop.test.ts`)
+  - [x] Diálogo de NPC acessível: balão `#tdsay` convertido de `div` para `<button type="button">` com `:focus-visible`, `role="dialog"` + `aria-modal="true"` no `#tdlg`
+  - [x] Prévia da criação de personagem não fica mais de costas (`[2, 3, 2, 1]` em `character-flow.ts`)
+  - [x] Diálogo de NPC avança com `Enter`/`Espaço` (termina a digitação ou avança a página quando nenhum campo/botão tem o foco)
+  - [ ] _(Movido para Fase 3)_ Herói fica preso na fileira de árvores da borda sul do Mundo Aberto e no pilar do arco da Praça dos Portais — resolvido pelo motor de colisão com *corner sliding* da Fase 3
 - [x] Extrair tabelas restantes (onda 1, 2026-12-14): 76 declarações saíram do `runtime.ts` para módulos tipados sem `any` implícito:
   - `src/client/data/`: `abilities.ts` (cartas, evoluções, orbitais, skills Q/E/R, subclasses), `enemies.ts`, `progression.ts` (talentos, baús, modos, missões diárias, preços), `heroes.ts`, `story.ts`, `npcs.ts`, `stat-modifiers.ts` (contrato `HeroCombatStats`/`StatModifier`)
   - `src/client/world/`: `town-layout.ts` (coordenadas do Reino; substituído por LDtk/Tiled na Fase 3) e `open-world-layout.ts`
@@ -71,7 +71,7 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
   - Exports renomeados para inglês descritivo via TypeScript Language Service (respeita escopo): `AB` → `ABILITY_CARDS`, `SKL` → `ACTIVE_SKILLS_BY_CLASS`, `ED` → `ENEMY_STATS`, `TAL` → `TALENT_TREES`, `TW`/`TH` → `TOWN_WIDTH`/`TOWN_HEIGHT`, `$` → `getElement` etc. Campos curtos dos objetos (`n`, `i`, `d`…) ficam por enquanto, documentados nas interfaces, porque o `runtime.ts` sem tipos ainda os lê
   - Código morto removido: `need`, `TCOL`, `TALI` e imports sem uso
   - Bug corrigido no caminho: o listener de `Enter`/`Espaço` da tela de título nunca era removido, então cada `Enter` ou `Espaço` dentro do jogo reabria o fluxo de login/criação de personagem
-- [ ] Renomear para inglês os exports dos módulos da Fase 1 (`classes.ts`, `items.ts`, `assets.ts`: `ATR`, `NAMES`, `LPCN`…)
+- [x] Renomear para inglês os exports dos módulos da Fase 1 (2026-12-14, 318 renomes via TypeScript Language Service): `classes.ts` (`CLASS_NAMES`, `ATTRIBUTE_DEFS`, `computeAttributeEffects`, `xpRequiredForLevel`…), `items.ts` (`RARITY_TIERS`, `EQUIP_SLOTS`, `itemStatValue`, `itemIconHtml`…) e `assets.ts` (`PROP_SPRITE_RECTS`, `EFFECT_FRAME_COUNTS`, `LPC_CHARACTER_KEYS`)
 - [x] Estado compartilhado explícito (onda 2, 2026-12-14): 55 variáveis soltas do `runtime.ts` viraram objetos tipados, um por responsabilidade (em vez de um único `GameState` "faz-tudo"):
   - `render/view.ts` → `view` (contexto de desenho, tamanho, zoom, câmera, tremor de tela)
   - `game/clock.ts` → `clock.time` (relógio das animações)

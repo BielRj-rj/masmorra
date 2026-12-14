@@ -13,7 +13,7 @@ export interface ItemRecord {
   cl?: HeroClassId;
 }
 
-export const COLS: readonly (readonly [label: string, color: string])[] = [
+export const RARITY_TIERS: readonly (readonly [label: string, color: string])[] = [
   ['Comum', '#b8b0a4'],
   ['Rara', '#4fb3ff'],
   ['Épica', '#b07cff'],
@@ -21,9 +21,9 @@ export const COLS: readonly (readonly [label: string, color: string])[] = [
   ['Mítica', '#ff5a5a'],
 ];
 
-export const CMUL: readonly number[] = [1, 1.6, 2.4, 3.5, 5];
+export const RARITY_MULTIPLIERS: readonly number[] = [1, 1.6, 2.4, 3.5, 5];
 
-export const INAME: Record<HeroClassId, Record<EquipSlot, string>> = {
+export const CLASS_SLOT_NAMES: Record<HeroClassId, Record<EquipSlot, string>> = {
   mago: { arma: 'Cajado', armadura: 'Manto', amuleto: 'Orbe' },
   guerreiro: { arma: 'Espada', armadura: 'Armadura', amuleto: 'Medalhão' },
   assassino: { arma: 'Adagas', armadura: 'Capa sombria', amuleto: 'Anel' },
@@ -32,7 +32,7 @@ export const INAME: Record<HeroClassId, Record<EquipSlot, string>> = {
   necromante: { arma: 'Foice', armadura: 'Mortalha', amuleto: 'Crânio' },
 };
 
-export const SETN: Record<HeroClassId, string> = {
+export const CLASS_SET_NAMES: Record<HeroClassId, string> = {
   mago: 'do Arquimago',
   guerreiro: 'do Rei',
   assassino: 'da Sombra',
@@ -41,7 +41,7 @@ export const SETN: Record<HeroClassId, string> = {
   necromante: 'da Cripta',
 };
 
-export const ISTAT: Record<ItemStatKey, readonly [label: string, isPercent: 0 | 1, base: number]> = {
+export const ITEM_STAT_DEFS: Record<ItemStatKey, readonly [label: string, isPercent: 0 | 1, base: number]> = {
   dmg: ['Dano', 1, 0.06],
   hp: ['Vida', 0, 12],
   spd: ['Velocidade', 1, 0.03],
@@ -50,15 +50,15 @@ export const ISTAT: Record<ItemStatKey, readonly [label: string, isPercent: 0 | 
   area: ['Área', 1, 0.04],
 };
 
-export const PRIM: Record<EquipSlot, ItemStatKey> = {
+export const SLOT_PRIMARY_STAT: Record<EquipSlot, ItemStatKey> = {
   arma: 'dmg',
   armadura: 'hp',
   amuleto: 'crit',
 };
 
-export const SLOTS: readonly EquipSlot[] = ['arma', 'armadura', 'amuleto'];
+export const EQUIP_SLOTS: readonly EquipSlot[] = ['arma', 'armadura', 'amuleto'];
 
-export const RNAME: readonly string[] = [
+export const RARITY_ADJECTIVES: readonly string[] = [
   ' do Recruta',
   ' do Veterano',
   ' do Campeão',
@@ -66,7 +66,7 @@ export const RNAME: readonly string[] = [
   ' do Caos',
 ];
 
-export const ITYPE: Record<HeroClassId, Record<EquipSlot, readonly string[]>> = {
+export const CLASS_ITEM_NAMES: Record<HeroClassId, Record<EquipSlot, readonly string[]>> = {
   mago: {
     arma: ['Varinha', 'Cajado', 'Cajado de Cristal', 'Cetro Arcano', 'Báculo Estelar'],
     armadura: ['Túnica de Aprendiz', 'Manto', 'Manto Rúnico', 'Vestes Arcanas', 'Manto Celestial'],
@@ -99,7 +99,7 @@ export const ITYPE: Record<HeroClassId, Record<EquipSlot, readonly string[]>> = 
   },
 };
 
-export const IKIND: Record<HeroClassId, Record<EquipSlot, readonly string[]>> = {
+export const CLASS_ITEM_ICON_KINDS: Record<HeroClassId, Record<EquipSlot, readonly string[]>> = {
   mago: {
     arma: ['wand', 'staff', 'cstaff', 'scepter', 'starstaff'],
     armadura: ['robe', 'robe', 'robe', 'robe', 'robe'],
@@ -132,7 +132,7 @@ export const IKIND: Record<HeroClassId, Record<EquipSlot, readonly string[]>> = 
   },
 };
 
-export const IMET: readonly (readonly [base: string, light: string])[] = [
+export const RARITY_METAL_PALETTES: readonly (readonly [base: string, light: string])[] = [
   ['#8d939c', '#b7bdc6'],
   ['#a9c4dc', '#e1eef9'],
   ['#b49ad8', '#e6dcff'],
@@ -140,9 +140,9 @@ export const IMET: readonly (readonly [base: string, light: string])[] = [
   ['#e2524f', '#ffb3a6'],
 ];
 
-export const IGEM: readonly string[] = ['#7ec8ff', '#4aa6ff', '#c070ff', '#ff9a2a', '#ff3050'];
+export const RARITY_GEM_COLORS: readonly string[] = ['#7ec8ff', '#4aa6ff', '#c070ff', '#ff9a2a', '#ff3050'];
 
-export const ICLOTH: Record<HeroClassId, readonly string[]> = {
+export const CLASS_CLOTH_PALETTES: Record<HeroClassId, readonly string[]> = {
   mago: ['#5a4ab0', '#3a6ad0', '#6a3ab8', '#2a2a7a', '#1a1446'],
   guerreiro: ['#8a5a32', '#7a7a8a', '#9aa0aa', '#d4a52a', '#b0302a'],
   assassino: ['#4a3a30', '#3a3446', '#2a2a3a', '#2a1a3a', '#140a24'],
@@ -151,18 +151,18 @@ export const ICLOTH: Record<HeroClassId, readonly string[]> = {
   necromante: ['#3a3a3a', '#4a4a3a', '#2a3a2a', '#3a2a3a', '#1a1a1a'],
 };
 
-export const IWOOD: readonly string[] = ['#7a5030', '#8a5a32', '#6a3a2a', '#4a2a1a', '#2a1a2a'];
+export const RARITY_WOOD_COLORS: readonly string[] = ['#7a5030', '#8a5a32', '#6a3a2a', '#4a2a1a', '#2a1a2a'];
 
-export function ival(it: ItemRecord, statKey: ItemStatKey): number {
+export function itemStatValue(it: ItemRecord, statKey: ItemStatKey): number {
   const roll = it.st[statKey] ?? 0;
-  return ISTAT[statKey][2] * roll * CMUL[it.c] * (1 + 0.15 * it.p) * (1 + 0.05 * ((it.lv || 1) - 1));
+  return ITEM_STAT_DEFS[statKey][2] * roll * RARITY_MULTIPLIERS[it.c] * (1 + 0.15 * it.p) * (1 + 0.05 * ((it.lv || 1) - 1));
 }
 
-export function itxt(it: ItemRecord): string {
+export function formatItemStats(it: ItemRecord): string {
   return (Object.keys(it.st) as ItemStatKey[])
     .map((k) => {
-      const v = ival(it, k);
-      return `${ISTAT[k][0]} +${ISTAT[k][1] ? `${Math.round(v * 100)}%` : Math.round(v)}`;
+      const v = itemStatValue(it, k);
+      return `${ITEM_STAT_DEFS[k][0]} +${ITEM_STAT_DEFS[k][1] ? `${Math.round(v * 100)}%` : Math.round(v)}`;
     })
     .join(' · ');
 }
@@ -210,18 +210,18 @@ export function pixelate(cv: HTMLCanvasElement): HTMLCanvasElement {
 
 const ICACHE: Record<string, string> = {};
 
-export function itemImg(c: HeroClassId, sl: EquipSlot, col: number): string {
+export function renderItemIconDataUrl(c: HeroClassId, sl: EquipSlot, col: number): string {
   const k = `${c}|${sl}|${col}`;
   if (ICACHE[k]) return ICACHE[k];
 
   const cv = document.createElement('canvas');
   cv.width = cv.height = 32;
   const g = cv.getContext('2d')!;
-  const kind = (IKIND[c] || IKIND.mago)[sl][col] || 'orb';
-  const [M, M2] = IMET[col];
-  const G = IGEM[col];
-  const CL = (ICLOTH[c] || ICLOTH.mago)[col];
-  const W = IWOOD[col];
+  const kind = (CLASS_ITEM_ICON_KINDS[c] || CLASS_ITEM_ICON_KINDS.mago)[sl][col] || 'orb';
+  const [M, M2] = RARITY_METAL_PALETTES[col];
+  const G = RARITY_GEM_COLORS[col];
+  const CL = (CLASS_CLOTH_PALETTES[c] || CLASS_CLOTH_PALETTES.mago)[col];
+  const W = RARITY_WOOD_COLORS[col];
 
   const R = (x: number, y: number, w: number, h: number, f: string) => {
     g.fillStyle = f;
@@ -515,6 +515,6 @@ export function itemImg(c: HeroClassId, sl: EquipSlot, col: number): string {
   return url;
 }
 
-export function icoH(c: HeroClassId, sl: EquipSlot, px = 48, col = 0): string {
-  return `<img class="ic2${col >= 3 ? ' ic2g' : ''}" src="${itemImg(c, sl, col)}" width="${px}" height="${px}" alt="" draggable="false" style="--rc:${COLS[col][1]}">`;
+export function itemIconHtml(c: HeroClassId, sl: EquipSlot, px = 48, col = 0): string {
+  return `<img class="ic2${col >= 3 ? ' ic2g' : ''}" src="${renderItemIconDataUrl(c, sl, col)}" width="${px}" height="${px}" alt="" draggable="false" style="--rc:${RARITY_TIERS[col][1]}">`;
 }

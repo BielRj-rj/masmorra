@@ -7,8 +7,9 @@
 .tdnm{flex:1;margin-bottom:6px;background:linear-gradient(#ffe36b,#f5b100);border:3px solid #0c0a2e;border-radius:12px;padding:3px 12px;box-shadow:0 3px 0 #0c0a2e;justify-self:start;max-width:max-content}
 .tdnm b{display:block;font-family:Fredoka,Nunito,sans-serif;font-weight:700;font-size:19px;color:#3a1a04;line-height:1.1}.tdnm small{display:block;font-family:Nunito,sans-serif;font-weight:900;font-size:11px;color:#7a4a08;text-transform:uppercase;letter-spacing:.5px}
 .tdhead .psx{margin-left:auto;margin-bottom:6px;width:38px;height:38px}
-.tdsay{position:relative;background:#f7f0e1;border:3px solid #0c0a2e;border-radius:14px;padding:10px 14px 14px;min-height:62px;cursor:pointer;flex:none}
-#tdtext{margin:0!important;padding:0!important;background:none!important;color:#2b2140!important;font-family:Nunito,sans-serif!important;font-weight:800!important;font-size:16px!important;line-height:1.38}
+.tdsay{position:relative;display:block;width:100%;text-align:left;font:inherit;background:#f7f0e1;border:3px solid #0c0a2e;border-radius:14px;padding:10px 14px 14px;min-height:62px;cursor:pointer;flex:none}
+.tdsay:focus-visible{outline:3px solid #ffd76b;outline-offset:2px}
+#tdtext{display:block;margin:0!important;padding:0!important;background:none!important;color:#2b2140!important;font-family:Nunito,sans-serif!important;font-weight:800!important;font-size:16px!important;line-height:1.38}
 .tdmore{position:absolute;right:10px;bottom:2px;color:#b07a10;font-style:normal;font-size:12px;animation:tdb .7s infinite alternate}@keyframes tdb{to{transform:translateY(3px)}}
 .tdtabs{display:flex;gap:6px;margin:10px 0 6px}.tdtabs:empty{display:none}.tdtabs button{position:relative;flex:1;border-radius:12px;padding:8px 4px;font-family:Fredoka,Nunito,sans-serif;font-weight:700;font-size:15px;color:#cfc8ff;background:#0c0a2e88;border:2px solid #4a3fb0}.tdtabs button.on{color:#3a1a04;background:linear-gradient(#ffe36b,#f5b100);border-color:#0c0a2e;box-shadow:0 3px 0 #0c0a2e}
 .ndot2{position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:#ff3b3b;border:2px solid #0c0a2e}

@@ -6,7 +6,7 @@ import type { ItemRecord } from '../data/items';
 import type { PermanentUpgrades } from '../data/progression';
 import type { SubclassProgress } from './subclasses';
 
-import { xpFor } from '../data/classes';
+import { xpRequiredForLevel } from '../data/classes';
 import { persistSave } from './save-storage';
 import { session } from './session';
 
@@ -37,7 +37,7 @@ export interface CraftingMaterials {
 
 export function getClassSave(c?: string): ClassSave{c=c||session.heroClass;if(!session.save.cl[c])session.save.cl[c]={coins:0,up:{vida:0,dano:0,vel:0,ima:0}};const o=session.save.cl[c];o.inv=o.inv||[];o.eq=o.eq||{arma:null,armadura:null,amuleto:null};o.xp=o.xp||0;return o}
 
-export const getCharacterLevel=(c?: string): number=>{const x=getClassSave(c).xp||0;let L=1;while(L<99&&xpFor(L+1)<=x)L++;return L};
+export const getCharacterLevel=(c?: string): number=>{const x=getClassSave(c).xp||0;let L=1;while(L<99&&xpRequiredForLevel(L+1)<=x)L++;return L};
 
 export function addToInventory(it: ItemRecord, c?: string): boolean{const o=getClassSave(c);if(o.inv.length>=60){o.coins+=10*(it.c+1);return false}o.inv.push(it);return true}
 

@@ -27,7 +27,7 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   tokens, `timingSafeEqual`, ticket efêmero de WebSocket), 30 skills em
   `.agents/skills/` (espelhadas em `.claude/skills/`), testes headless e
   documentação viva de fases/ADRs.
-- **Fase 2 (Desmembramento completo do cliente em módulos TS + CI/CD) — em andamento:**
+- **Fase 2 (Desmembramento completo do cliente em módulos TS + CI/CD) — entregue:**
   CI/CD preparado (`.github/workflows/ci.yml`, `.github/workflows/release.yml`,
   `Dockerfile`), primeiros módulos estritos extraídos (`data/assets.ts`,
   `data/classes.ts`, `data/items.ts`, `render/glow.ts`, `game/loop.ts` com
@@ -60,10 +60,11 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   Onda 3i entregue: listeners e boot extraídos em `game/bootstrap.ts`,
   `combat/subclass-abilities.ts`, `world/town-bootstrap.ts`, `ui/boot-screen.ts`
   e módulos `wire-*`; **`src/client/game/runtime.ts` removido** e **zero
-  `@ts-nocheck`** em todo `src/` (100% TypeScript estrito).
-  Restam apenas itens opcionais da Fase 2 (renomear exports legados da Fase 1
-  em `classes.ts`/`items.ts`/`assets.ts` e pendências do pente fino em
-  [docs/FASES.md](docs/FASES.md)) antes de iniciar a Fase 3.
+  `@ts-nocheck`** em todo `src/` (100% TypeScript estrito). Exports legados da
+  Fase 1 (`classes.ts`, `items.ts`, `assets.ts`) renomeados para inglês
+  descritivo e segunda rodada do pente fino concluída (balanceamento da Fase 1,
+  desempate de rótulos na cidade, diálogo acessível com `Enter`/`Espaço` e
+  prévia de criação sem virar de costas). Pronto para iniciar a **Fase 3**.
 - **Fase 3 (Sistema de Mapas estilo Drakantos + Movimento Livre 360°) — planejada:**
   migrar mapas hardcoded para formato editável (LDtk/Tiled compilado em chunks),
   colisores geométricos precisos com *corner sliding*, Y-sorting limpo e

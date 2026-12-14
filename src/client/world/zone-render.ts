@@ -2,7 +2,7 @@
 
 import type { ZoneMap, ZoneNode } from './zone-map';
 
-import { FXN } from '../data/assets';
+import { EFFECT_FRAME_COUNTS } from '../data/assets';
 import { WORLD_THEMES } from '../data/story';
 import { clock } from '../game/clock';
 import { mulberry32 } from '../game/random';
@@ -15,7 +15,7 @@ export function drawOpenWorldGate(g: CanvasRenderingContext2D, Z: ZoneMap){const
  g.fillStyle='#5f5a66';g.fillRect(x-110,y-150,40,150);g.fillRect(x+70,y-150,40,150);g.fillStyle='#7d7888';g.fillRect(x-116,y-162,52,16);g.fillRect(x+64,y-162,52,16);g.fillStyle='rgba(0,0,0,.25)';for(let k=0;k<8;k++){g.fillRect(x-110,y-140+k*18,40,2);g.fillRect(x+70,y-140+k*18,40,2)}
  g.fillStyle='#4a2a18';g.fillRect(x-70,y-170,140,22);g.fillStyle='#ffd76b';g.fillRect(x-70,y-170,140,3);drawOutlinedLabel(g,x,y-154,'MUNDO ABERTO','#ffd76b',13);
  g.fillStyle='#6a4428';g.fillRect(x-70,y-130,140,130);g.fillStyle='#5a3a22';for(let k=0;k<7;k++)g.fillRect(x-70+k*20,y-130,2,130);g.fillStyle='#3a3a44';g.fillRect(x-70,y-100,140,6);g.fillRect(x-70,y-40,140,6);g.fillStyle='#ffd76b';g.beginPath();g.arc(x+20,y-64,5,0,TAU);g.fill();
- for(const s2 of[-1,1]){const tx=x+s2*90,ty=y-170;g.fillStyle='#3a2a20';g.fillRect(tx-2,ty-20,4,20);drawEffectFrameOn(g,'fire',((clock.time*10)|0)%(FXN.fire||4),tx,ty-20,.7);g.save();g.globalCompositeOperation='lighter';fillRadialGlow(g,tx,ty-28,40,'255,160,60',.4);g.restore()}
+ for(const s2 of[-1,1]){const tx=x+s2*90,ty=y-170;g.fillStyle='#3a2a20';g.fillRect(tx-2,ty-20,4,20);drawEffectFrameOn(g,'fire',((clock.time*10)|0)%(EFFECT_FRAME_COUNTS.fire||4),tx,ty-20,.7);g.save();g.globalCompositeOperation='lighter';fillRadialGlow(g,tx,ty-28,40,'255,160,60',.4);g.restore()}
  drawOutlinedLabel(g,x,y+26,'Floresta, gangues e o covil do Rei Lich','#fff',10)}
 
 export function renderZoneBackground(Z: ZoneMap): HTMLCanvasElement{const c=document.createElement('canvas');c.width=Z.ZW;c.height=Z.ZH;const g=c.getContext('2d')!;g.imageSmoothingEnabled=false;const rr=mulberry32(Z.w*977);
@@ -46,7 +46,7 @@ export function drawZoneCamp(g: CanvasRenderingContext2D, Z: ZoneMap){const x=Z.
  // barraca
  const tx=x-70,ty=y;drawGroundShadow(g,tx,ty+2,54,12,.35);g.fillStyle='#b0402e';g.beginPath();g.moveTo(tx-50,ty);g.lineTo(tx,ty-70);g.lineTo(tx+50,ty);g.fill();g.fillStyle='#8a2e20';g.beginPath();g.moveTo(tx,ty-70);g.lineTo(tx+50,ty);g.lineTo(tx+12,ty);g.fill();g.fillStyle='#2a1410';g.beginPath();g.moveTo(tx-12,ty);g.lineTo(tx,ty-34);g.lineTo(tx+12,ty);g.fill();g.fillStyle='#3a2a20';g.fillRect(tx-1,ty-80,3,12);
  // fogueira
- const fx=x+30,fy=y+30;drawGroundShadow(g,fx,fy,22,6);g.fillStyle='#5a3a22';g.fillRect(fx-16,fy-4,32,5);g.fillRect(fx-4,fy-10,8,14);g.save();g.globalCompositeOperation='lighter';fillRadialGlow(g,fx,fy-12,70,'255,140,40',.35+Math.sin(clock.time*9)*.06);g.restore();drawEffectFrameOn(g,'fire',((clock.time*10)|0)%(FXN.fire||4),fx,fy-12,1);
+ const fx=x+30,fy=y+30;drawGroundShadow(g,fx,fy,22,6);g.fillStyle='#5a3a22';g.fillRect(fx-16,fy-4,32,5);g.fillRect(fx-4,fy-10,8,14);g.save();g.globalCompositeOperation='lighter';fillRadialGlow(g,fx,fy-12,70,'255,140,40',.35+Math.sin(clock.time*9)*.06);g.restore();drawEffectFrameOn(g,'fire',((clock.time*10)|0)%(EFFECT_FRAME_COUNTS.fire||4),fx,fy-12,1);
  drawPropSpriteOn(g,'barrel',x+110,y+10,.8);drawPropSpriteOn(g,'chest',x+80,y+40,.8);drawOutlinedLabel(g,x,y-96,'ACAMPAMENTO','#ffd76b',12)}
 
 export function drawZoneReturnPortal(g: CanvasRenderingContext2D, Z: ZoneMap){const x=Z.back.x,y=Z.back.y;drawGroundShadow(g,x,y+2,30,9);g.save();g.globalCompositeOperation='lighter';fillRadialGlow(g,x,y-30,50,'110,170,255',.45+Math.sin(clock.time*4)*.1);g.restore();g.save();g.translate(x,y-30);g.scale(1,1.3);g.lineWidth=4;g.strokeStyle='#9ad5ff';g.beginPath();g.arc(0,0,20,0,TAU);g.stroke();g.rotate(-clock.time*2);g.strokeStyle='#fff8';g.lineWidth=2;for(let i=0;i<3;i++){g.rotate(TAU/3);g.beginPath();g.arc(0,0,12,0,2);g.stroke()}g.restore();drawOutlinedLabel(g,x,y+14,'VOLTAR AO REINO','#9ad5ff',9)}

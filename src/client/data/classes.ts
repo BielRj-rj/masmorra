@@ -20,11 +20,11 @@ export interface AttributeEffects {
   reg: number;
 }
 
-export const NAMES: Record<HeroClassId, string> = HERO_CLASS_NAMES;
+export const CLASS_NAMES: Record<HeroClassId, string> = HERO_CLASS_NAMES;
 
-export const XPK = 1;
+export const XP_MULTIPLIER = 1;
 
-export const ATR: readonly AttributeDef[] = [
+export const ATTRIBUTE_DEFS: readonly AttributeDef[] = [
   ['dan', 'Dano', '⚔', (e) => `+${e.toFixed(1)}% de dano`],
   ['vid', 'Vida', '❤', (e) => `+${(e * 1.2).toFixed(1)}% de vida`],
   ['def', 'Defesa', '🛡', (e) => `-${(e * 0.25).toFixed(1)}% de dano recebido`],
@@ -35,7 +35,7 @@ export const ATR: readonly AttributeDef[] = [
   ['reg', 'Regeneração', '✚', (e) => `+${(e * 0.05).toFixed(2)} de vida/s`],
 ];
 
-export const ATP: Record<AttributeKey, string> = {
+export const ATTRIBUTE_TOOLTIPS: Record<AttributeKey, string> = {
   dan: '+1% de dano',
   vid: '+1,2% de vida',
   def: '-0,25% de dano recebido',
@@ -47,12 +47,12 @@ export const ATP: Record<AttributeKey, string> = {
 };
 
 /** Hyperbolic diminishing returns curve: 100 points -> 50 effective. */
-export function atEff(points: number): number {
+export function effectiveAttributePoints(points: number): number {
   return (points * 100) / (points + 100);
 }
 
-export function atFx(attrs: Partial<Record<AttributeKey, number>>): AttributeEffects {
-  const e = (k: AttributeKey) => atEff(attrs[k] || 0);
+export function computeAttributeEffects(attrs: Partial<Record<AttributeKey, number>>): AttributeEffects {
+  const e = (k: AttributeKey) => effectiveAttributePoints(attrs[k] || 0);
   return {
     dmg: e('dan') * 0.01,
     hp: e('vid') * 0.012,
@@ -65,10 +65,10 @@ export function atFx(attrs: Partial<Record<AttributeKey, number>>): AttributeEff
   };
 }
 
-export function xpFor(level: number): number {
+export function xpRequiredForLevel(level: number): number {
   return Math.round(40 * Math.pow(Math.max(0, level - 1), 2.3));
 }
 
-export function abLvOf(level: number): number {
+export function abilityLevelFromHeroLevel(level: number): number {
   return Math.min(5, 1 + Math.floor((level - 1) / 4));
 }

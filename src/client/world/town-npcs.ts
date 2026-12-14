@@ -4,10 +4,10 @@
 import type { Direction } from '@shared/types';
 import { clock } from '../game/clock';
 import { hasQuestReady } from '../game/npc-quests';
-import { drawGroundShadow, drawOutlinedLabel } from '../render/canvas-shapes';
+import { drawGroundShadow } from '../render/canvas-shapes';
 import { dirOfA } from '../render/glow';
 import { drawLpcSprite } from '../render/lpc-sprites';
-import { topLayerQueue } from '../render/top-layer';
+import { drawNonOverlappingLabel, topLayerQueue } from '../render/top-layer';
 import { view } from '../render/view';
 import { selectHeroSubTab } from '../ui/hero-tabs';
 import { setTab } from '../ui/menu';
@@ -42,6 +42,6 @@ export const TOWN_NPCS: Record<string, TownNpc> = {
 };
 
 export function drawTownNpc(g: CanvasRenderingContext2D, id: string){const N=TOWN_NPCS[id];drawGroundShadow(g,N.x,N.y,15,6);g.save();g.translate(N.x,N.y);const o=view.ctx;view.ctx=g;const d=Math.hypot(townHero.x-N.x,townHero.y-N.y)<110?dirOfA(Math.atan2(townHero.y-N.y,townHero.x-N.x)):N.dir;drawLpcSprite(N.spr,d,false,0,1);view.ctx=o;g.restore();
- topLayerQueue.push(()=>{drawOutlinedLabel(g,N.x,N.y-60,N.n,'#fff',10);if(hasQuestReady(id)){const b=Math.sin(clock.time*5)*3;g.fillStyle='#ffd76b';g.strokeStyle='#0c0a2e';g.lineWidth=3;g.font='900 22px Fredoka,sans-serif';g.textAlign='center';g.strokeText('!',N.x,N.y-70+b);g.fillText('!',N.x,N.y-70+b)}});}
+ topLayerQueue.push(()=>{const ly=drawNonOverlappingLabel(g,N.x,N.y-60,N.n,'#fff',10);if(hasQuestReady(id)){const b=Math.sin(clock.time*5)*3;g.fillStyle='#ffd76b';g.strokeStyle='#0c0a2e';g.lineWidth=3;g.font='900 22px Fredoka,sans-serif';g.textAlign='center';g.strokeText('!',N.x,ly-10+b);g.fillText('!',N.x,ly-10+b)}});}
 
 export function isTownBlocked(x: number, y: number){if(x<TOWN_MIN_X+40||x>TOWN_WIDTH-40||y<430||y>TOWN_HEIGHT-40)return true;if(isInSea(x,y)&&!isOnDock(x,y))return true;if(Math.hypot((x-TOWN_OBELISK.x)/40,(y-TOWN_OBELISK.y)/16)<1)return true;for(const b of TOWN_BOX_COLLIDERS)if(x>b[0]&&x<b[2]&&y>b[1]&&y<b[3])return true;if(Math.hypot((x-480)/90,(y-660)/42)<1)return true;if(Math.hypot((x-TOWN_LAKE.x)/TOWN_LAKE.rx,(y-TOWN_LAKE.y)/TOWN_LAKE.ry)<1&&!(Math.abs(x-TOWN_LAKE.x)<22&&y>TOWN_LAKE.y+10))return true;for(const P of WORLD_PORTALS)if(Math.abs(x-P.x)<36&&y>P.y-12&&y<P.y+6)return true;for(const id in TOWN_NPCS){const N=TOWN_NPCS[id];if(Math.hypot(x-N.x,(y-N.y)*1.6)<16)return true}for(const t of townScene.trees)if(Math.hypot(x-t[0],(y-t[1])*1.5)<18)return true;return false}

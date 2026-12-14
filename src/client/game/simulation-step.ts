@@ -11,7 +11,7 @@ import { launchEnemyProjectile } from '../combat/projectiles';
 import { findNearestEnemy, isEnemyVisible } from '../combat/targeting';
 import { ORBITING_ABILITIES } from '../data/abilities';
 import { RANGED_ENEMY_ATTACKS } from '../data/enemies';
-import { COLS, INAME, SLOTS } from '../data/items';
+import { RARITY_TIERS, CLASS_SLOT_NAMES, EQUIP_SLOTS } from '../data/items';
 import { CLASS_BASE_STATS } from '../data/progression';
 import { updateImpactEffects } from '../render/impact-effects';
 import { view } from '../render/view';
@@ -99,7 +99,7 @@ export function stepCombatSimulation(dt: number){clock.time+=dt;
  currentRun.delayedStrikes=currentRun.delayedStrikes.filter(m=>m.t>0);
  // gems
  for(const g of currentRun.pickups){const dx=currentRun.player.x-g.x,dy=currentRun.player.y-g.y,d=Math.hypot(dx,dy);if(d<currentRun.player.magnet||g.pull){g.pull=1;const s=Math.min(d,(560)*dt);g.x+=dx/(d||1)*s;g.y+=dy/(d||1)*s}
-  if(d<currentRun.player.r+8){g.got=1;if(g.k==='item'){addToInventory(g.it);currentRun.damageNumbers.push({x:currentRun.player.x,y:currentRun.player.y-30,t:1.6,v:INAME[session.heroClass][g.it.s as EquipSlot]+' '+COLS[g.it.c][0]+'!',c:1});spawnParticleBurst(currentRun.player.x,currentRun.player.y,COLS[g.it.c][1],14)}else if(g.k==='chest'){currentRun.luckyChests++;currentRun.coins+=15;getClassSave().coins+=15;if(randomUnit()<.4)addToInventory(createItem(SLOTS[randomUnit()*3|0],rollItemRarity(1)));spawnParticleBurst(currentRun.player.x,currentRun.player.y,'#f5b83d',16)}else if(g.k==='heal'){currentRun.player.hp=Math.min(currentRun.player.maxHp,currentRun.player.hp+g.v);currentRun.damageNumbers.push({x:currentRun.player.x,y:currentRun.player.y-24,t:.8,v:'+'+g.v,c:0,h:1})}else if(g.k==='ore'||g.k==='gem'){const mk=g.k as 'ore'|'gem';getCraftingMaterials()[mk]++;incrementQuestCounter(mk);currentRun.damageNumbers.push({x:currentRun.player.x,y:currentRun.player.y-30,t:.9,v:g.k==='gem'?'+1 cristal':'+1 minério',c:g.k==='gem'?1:0})}else if(g.k==='xp'){gainExperience(g.v*currentRun.player.xpMul)}else{const v=Math.floor(g.v*(currentRun.player.coinMul||1)+randomUnit());currentRun.coins+=v;getClassSave().coins+=v}}}
+  if(d<currentRun.player.r+8){g.got=1;if(g.k==='item'){addToInventory(g.it);currentRun.damageNumbers.push({x:currentRun.player.x,y:currentRun.player.y-30,t:1.6,v:CLASS_SLOT_NAMES[session.heroClass][g.it.s as EquipSlot]+' '+RARITY_TIERS[g.it.c][0]+'!',c:1});spawnParticleBurst(currentRun.player.x,currentRun.player.y,RARITY_TIERS[g.it.c][1],14)}else if(g.k==='chest'){currentRun.luckyChests++;currentRun.coins+=15;getClassSave().coins+=15;if(randomUnit()<.4)addToInventory(createItem(EQUIP_SLOTS[randomUnit()*3|0],rollItemRarity(1)));spawnParticleBurst(currentRun.player.x,currentRun.player.y,'#f5b83d',16)}else if(g.k==='heal'){currentRun.player.hp=Math.min(currentRun.player.maxHp,currentRun.player.hp+g.v);currentRun.damageNumbers.push({x:currentRun.player.x,y:currentRun.player.y-24,t:.8,v:'+'+g.v,c:0,h:1})}else if(g.k==='ore'||g.k==='gem'){const mk=g.k as 'ore'|'gem';getCraftingMaterials()[mk]++;incrementQuestCounter(mk);currentRun.damageNumbers.push({x:currentRun.player.x,y:currentRun.player.y-30,t:.9,v:g.k==='gem'?'+1 cristal':'+1 minério',c:g.k==='gem'?1:0})}else if(g.k==='xp'){gainExperience(g.v*currentRun.player.xpMul)}else{const v=Math.floor(g.v*(currentRun.player.coinMul||1)+randomUnit());currentRun.coins+=v;getClassSave().coins+=v}}}
  currentRun.pickups=currentRun.pickups.filter(g=>!g.got);
  if(currentRun.pickups.length>350)currentRun.pickups.splice(0,currentRun.pickups.length-350);
 

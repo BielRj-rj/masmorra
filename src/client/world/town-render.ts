@@ -1,6 +1,6 @@
 /** Draws the kingdom town: buildings, props, lake, portals, lights and ambient life. */
 
-import { FXN } from '../data/assets';
+import { EFFECT_FRAME_COUNTS } from '../data/assets';
 import { WORLD_THEMES } from '../data/story';
 import { clock } from '../game/clock';
 import { session } from '../game/session';
@@ -294,7 +294,7 @@ export function drawForge(g: CanvasRenderingContext2D) {
   g.globalCompositeOperation = 'lighter';
   fillRadialGlow(g, x - 51, y - 16, 46, '255,140,40', 0.55 + Math.sin(clock.time * 9) * 0.1);
   g.restore();
-  drawEffectFrameOn(g, 'fire', ((clock.time * 10) | 0) % (FXN.fire || 4), x - 51, y - 12, 0.9);
+  drawEffectFrameOn(g, 'fire', ((clock.time * 10) | 0) % (EFFECT_FRAME_COUNTS.fire || 4), x - 51, y - 12, 0.9);
   // ferramentas penduradas
   g.fillStyle = '#3a3a44';
   g.fillRect(x - 10, y - 104, 3, 22);
@@ -686,7 +686,7 @@ export function drawArenaWall(g: CanvasRenderingContext2D) {
   for (const tx of [-96, 96]) {
     g.fillStyle = '#3a2a20';
     g.fillRect(x + tx - 2, y - 126, 4, 22);
-    drawEffectFrameOn(g, 'fire', ((clock.time * 10 + tx) | 0) % (FXN.fire || 4), x + tx, y - 130, 0.8);
+    drawEffectFrameOn(g, 'fire', ((clock.time * 10 + tx) | 0) % (EFFECT_FRAME_COUNTS.fire || 4), x + tx, y - 130, 0.8);
     g.save();
     g.globalCompositeOperation = 'lighter';
     fillRadialGlow(g, x + tx, y - 136, 46, '255,150,50', 0.45);
@@ -832,7 +832,7 @@ export function drawKiroFront(g: CanvasRenderingContext2D) {
   }
   g.fillStyle = '#5a3a22';
   g.fillRect(fx - 9, fy - 3, 18, 4);
-  drawEffectFrameOn(g, 'fire', ((clock.time * 10) | 0) % (FXN.fire || 4), fx, fy - 4, 0.6);
+  drawEffectFrameOn(g, 'fire', ((clock.time * 10) | 0) % (EFFECT_FRAME_COUNTS.fire || 4), fx, fy - 4, 0.6);
   g.save();
   g.globalCompositeOperation = 'lighter';
   fillRadialGlow(g, fx, fy - 10, 44, '255,150,50', 0.4 + Math.sin(clock.time * 9) * 0.06);
@@ -1438,7 +1438,7 @@ export function drawPlazaArch(g: CanvasRenderingContext2D) {
     for (let yy = y - 90; yy < y; yy += 14) g.fillRect(px - 16, yy, 32, 2);
     g.fillStyle = '#b7b2be';
     g.fillRect(px - 19, y - 104, 38, 10);
-    drawEffectFrameOn(g, 'fire', ((clock.time * 10 + sd * 3) | 0) % (FXN.fire || 4), px, y - 110, 0.7);
+    drawEffectFrameOn(g, 'fire', ((clock.time * 10 + sd * 3) | 0) % (EFFECT_FRAME_COUNTS.fire || 4), px, y - 110, 0.7);
     g.save();
     g.globalCompositeOperation = 'lighter';
     fillRadialGlow(g, px, y - 116, 40, '255,150,50', 0.4);
@@ -1639,7 +1639,7 @@ export function drawWorldPortal(g: CanvasRenderingContext2D, P: WorldPortal) {
       drawEffectFrameOn(
         g,
         'fire',
-        ((clock.time * 10 + sd) | 0) % (FXN.fire || 4),
+        ((clock.time * 10 + sd) | 0) % (EFFECT_FRAME_COUNTS.fire || 4),
         x + sd * 35,
         cy - 22,
         0.55,

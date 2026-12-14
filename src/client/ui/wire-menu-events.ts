@@ -1,7 +1,7 @@
 /** Wires main-menu DOM interactions: equipment, tabs, world map, talents, chests, modes, shop and hero preview drag. */
 
 import type { HeroClassId } from '@shared/types';
-import { SLOTS } from '../data/items';
+import { EQUIP_SLOTS } from '../data/items';
 import { TALENT_TREES, upgradeCost, type PermanentUpgrades, type TalentDef } from '../data/progression';
 import { addToInventory, getClassSave } from '../game/character-save';
 import { spendDungeonKey } from '../game/dungeon-keys';
@@ -50,7 +50,7 @@ export function wireMenuEvents(): void {
     }
     if (a === 'buy' && o.coins >= 60) {
       o.coins -= 60;
-      const ni = createItem(SLOTS[(randomUnit() * 3) | 0], rollItemRarity(1));
+      const ni = createItem(EQUIP_SLOTS[(randomUnit() * 3) | 0], rollItemRarity(1));
       if (addToInventory(ni)) menuState.selectedItemId = ni.u;
     } else if (a === 'eq') {
       const it = o.inv.find((i) => i.u === b.dataset.u);

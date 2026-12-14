@@ -3,7 +3,7 @@
 import type { HeroClassId } from '@shared/types';
 import type { QuestReward, QuestStep } from '../data/progression';
 
-import { NAMES } from '../data/classes';
+import { CLASS_NAMES } from '../data/classes';
 import { DAILY_QUESTS, questRewardXp, scaledCoinReward } from '../data/progression';
 import { WORLD_THEMES } from '../data/story';
 import { getElement } from '../ui/dom';
@@ -25,7 +25,7 @@ export interface DailyQuestState {
   all?: boolean;
 }
 
-export function npcQuestLine(id: string): QuestStep[]{const N=NAMES[session.heroClass as HeroClassId];
+export function npcQuestLine(id: string): QuestStep[]{const N=CLASS_NAMES[session.heroClass as HeroClassId];
  if(id==='zona')return hubLocation.zone?currentZoneQuests():[];
  if(id==='kiro')return worldQuests(kiroActiveWorld());
  if(id==='brok')return[{t:'Minere 20 minérios',v:()=>getQuestCounter('ore'),n:20,r:{c:200,k:[1,0,0]}},{t:'Ache 3 cristais',v:()=>getQuestCounter('gem'),n:3,r:{c:300,k:[0,1,0]}},{t:'Vença 2 masmorras',v:()=>getQuestCounter('dungeon'),n:2,r:{c:500,k:[0,1,0],d:1}},{t:'Minere 150 minérios',v:()=>getQuestCounter('ore'),n:150,r:{c:1000,k:[0,1,1]}},{t:'Ache 25 cristais',v:()=>getQuestCounter('gem'),n:25,r:{c:2000,k:[0,0,2]}}];

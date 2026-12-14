@@ -3,7 +3,7 @@
 
 import { getSkillLoadout } from '../combat/active-skills';
 import { ABILITY_CARDS, ACTIVE_SKILLS_BY_CLASS, findActiveSkill } from '../data/abilities';
-import { NAMES, xpFor } from '../data/classes';
+import { CLASS_NAMES, xpRequiredForLevel } from '../data/classes';
 import { unspentAttributePoints } from '../game/attributes';
 import { getCharacterLevel, getClassSave } from '../game/character-save';
 import { currentRun } from '../game/current-run';
@@ -16,11 +16,11 @@ import { menuState } from './menu-state';
 import { showOverlay } from './overlays';
 import { updateSkillButtons } from './skill-buttons';
 
-export function renderPauseStatsPanel(){const pc=(v: number)=>(v>=0?'+':'')+Math.round(v*100)+'%',o=getClassSave(),L=getCharacterLevel(session.heroClass),x0=xpFor(L),x1=xpFor(L+1),xp=o.xp||0,pr=Math.max(0,Math.min(1,(xp-x0)/Math.max(1,x1-x0))),ap=unspentAttributePoints(session.heroClass);
+export function renderPauseStatsPanel(){const pc=(v: number)=>(v>=0?'+':'')+Math.round(v*100)+'%',o=getClassSave(),L=getCharacterLevel(session.heroClass),x0=xpRequiredForLevel(L),x1=xpRequiredForLevel(L+1),xp=o.xp||0,pr=Math.max(0,Math.min(1,(xp-x0)/Math.max(1,x1-x0))),ap=unspentAttributePoints(session.heroClass);
  const rows:[string,string,string|number,string][]=[['❤','Vida',`${Math.ceil(currentRun.player.hp)} / ${Math.round(currentRun.player.maxHp)}`,'#ff6b7a'],['⚔','Dano',pc(currentRun.player.dmg-1),'#ffb84a'],['🛡','Defesa',Math.round(currentRun.player.armor*100)+'%','#8fc6ff'],['✦','Crítico',`${Math.round(currentRun.player.crit*100)}% · x${(currentRun.player.critMul||2).toFixed(1)}`,'#ffd76b'],['⏱','Vel. ataque',pc(1/currentRun.player.cd-1),'#b6f07a'],['➤','Movimento',Math.round(currentRun.player.spd),'#7ae0d0'],['✚','Regeneração',(+currentRun.player.regen).toFixed(1)+'/s','#7aff9a'],['♥','Roubo de vida',Math.round(currentRun.player.ls*100)+'%','#ff7ab0']];
  if(currentRun.player.area>1.001)rows.push(['◎','Área',pc(currentRun.player.area-1),'#c9a0ff']);if(currentRun.player.proj>0)rows.push(['⇶','Projéteis','+'+currentRun.player.proj,'#c9a0ff']);
  let h='';
- const head=`<div class="psh"><div class="psl"><b>${L}</b><small>NÍVEL</small></div><div class="psm"><div class="psn">${NAMES[session.heroClass]}<span>${currentRun.kills} abates · ${currentRun.coins} 🪙</span></div><div class="psx"><i style="width:${(pr*100).toFixed(1)}%"></i><em>${Math.round(xp-x0)} / ${x1-x0} XP</em></div></div></div>`;
+ const head=`<div class="psh"><div class="psl"><b>${L}</b><small>NÍVEL</small></div><div class="psm"><div class="psn">${CLASS_NAMES[session.heroClass]}<span>${currentRun.kills} abates · ${currentRun.coins} 🪙</span></div><div class="psx"><i style="width:${(pr*100).toFixed(1)}%"></i><em>${Math.round(xp-x0)} / ${x1-x0} XP</em></div></div></div>`;
  if(menuState.pauseStatsTab==='st')h=head+(ap?`<button class="psap" id="psap">⭐ Você tem ${ap} ponto${ap>1?'s':''} de atributo — distribuir</button>`:'')+`<div class="psr">${rows.map(r=>`<div style="--c:${r[3]}"><i>${r[0]}</i><span>${r[1]}</span><b>${r[2]}</b></div>`).join('')}</div>`;
  else if(menuState.pauseStatsTab==='ab'){const so=getSkillLoadout(),SL=ACTIVE_SKILLS_BY_CLASS[session.heroClass],cl=L;
   const slots=[0,1,2].map(i=>{const id=so.eq[i],d=id&&findActiveSkill(id);return`<div class="pss${d?'':' em'}"><kbd>${'QER'[i]}</kbd>${d?`<i>${d[2]}</i><b>${d[1]}</b><small>${d[4]}s de recarga</small>`:`<i>＋</i><b>Vazio</b><small>equipe uma abaixo</small>`}</div>`}).join('');

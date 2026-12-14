@@ -1,7 +1,7 @@
 /** Wires online mode: server health pings, debounced cloud save sync, auth form, WS presence, chat and social panel. */
 
 import type { SaveData } from '../game/legacy-types';
-import { NAMES } from '../data/classes';
+import { CLASS_NAMES } from '../data/classes';
 import { getCharacterLevel } from '../game/character-save';
 import { currentCharacter } from '../game/characters';
 import { onSavePersisted } from '../game/save-storage';
@@ -92,7 +92,7 @@ export function wireOnlineEvents(): void {
       dir: townHero.dir | 0,
       mv: Boolean(town && townHero.mv),
       cls: session.heroClass,
-      name: h ? h.name : NAMES[session.heroClass],
+      name: h ? h.name : CLASS_NAMES[session.heroClass],
       lv: getCharacterLevel(session.heroClass),
       where: session.screen === 'play' ? 'run' : town ? 'town' : 'menu',
       w: session.world,

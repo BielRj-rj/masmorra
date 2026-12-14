@@ -1,7 +1,7 @@
 /** Combat run lifecycle: starting runs, resuming saved runs, advancing and clearing phases. */
 
 
-import { SLOTS } from '../data/items';
+import { EQUIP_SLOTS } from '../data/items';
 import { STORY_CHAPTERS, WORLD_THEMES } from '../data/story';
 import { getElement, requireElement } from '../ui/dom';
 import { openLevelUpChoice } from '../ui/level-up';
@@ -37,7 +37,7 @@ export function clearPhase(){if(currentRun.subArea){const w=!currentRun.exitPort
  for(const g of currentRun.pickups){if(g.k==='heal')continue;if(g.k==='item'){addToInventory(g.it);continue}if(g.k==='chest'){currentRun.luckyChests++;continue}if(g.k==='xp')gainExperience(g.v*currentRun.player.xpMul);else{const v=Math.floor(g.v*(currentRun.player.coinMul||1)+randomUnit());currentRun.coins+=v;getClassSave().coins+=v}}currentRun.pickups=[];
 
  const bonus=3*currentRun.phase*session.world;currentRun.coins+=bonus;getClassSave().coins+=bonus;
- if(session.mode==='boss'||session.mode==='gold'){const rw=session.mode==='boss'?60:0;getClassSave().coins+=rw;currentRun.coins+=rw;if(session.mode==='boss')addToInventory(createItem(SLOTS[randomUnit()*3|0],Math.max(2,rollItemRarity(2))));finishRun();clearSavedRun();persistSave();session.screen='win';requireElement('hud').style.display='none';requireElement('wint').textContent=session.mode==='boss'?'Chefe derrotado!':'Cofre saqueado!';requireElement('winp').textContent=session.mode==='boss'?'Você ganhou 60 moedas e um item épico ou melhor. Veja em Herói.':`Você saiu com ${currentRun.coins} moedas.`;requireElement('wins').innerHTML=runStatsHtml();showOverlay('win');return}
+ if(session.mode==='boss'||session.mode==='gold'){const rw=session.mode==='boss'?60:0;getClassSave().coins+=rw;currentRun.coins+=rw;if(session.mode==='boss')addToInventory(createItem(EQUIP_SLOTS[randomUnit()*3|0],Math.max(2,rollItemRarity(2))));finishRun();clearSavedRun();persistSave();session.screen='win';requireElement('hud').style.display='none';requireElement('wint').textContent=session.mode==='boss'?'Chefe derrotado!':'Cofre saqueado!';requireElement('winp').textContent=session.mode==='boss'?'Você ganhou 60 moedas e um item épico ou melhor. Veja em Herói.':`Você saiu com ${currentRun.coins} moedas.`;requireElement('wins').innerHTML=runStatsHtml();showOverlay('win');return}
  if(currentRun.phase>=phasesInWorld()&&session.mode==='hist'){if(session.world<10&&(session.save.mundo||1)<session.world+1)session.save.mundo=session.world+1;finishRun();clearSavedRun();persistSave();session.screen='win';requireElement('hud').style.display='none';
   requireElement('wint').textContent=`Mundo ${session.world} conquistado!`;
   requireElement('winp').textContent=session.world===1?'O Rei Lich caiu. O Mundo 2, a Cripta gelada, foi desbloqueado: inimigos bem mais fortes te esperam.':'Você limpou a Cripta gelada. Por enquanto é o fim. Mais mundos vêm nas próximas versões.';

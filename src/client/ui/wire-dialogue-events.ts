@@ -3,7 +3,7 @@
 import type { EquipSlot } from '@shared/types';
 import { getSkillLoadout } from '../combat/active-skills';
 import { findActiveSkill, SUBCLASSES_BY_CLASS, SUBCLASS_UNLOCK_LEVEL } from '../data/abilities';
-import { COLS, INAME, SLOTS } from '../data/items';
+import { RARITY_TIERS, CLASS_SLOT_NAMES, EQUIP_SLOTS } from '../data/items';
 import { CHEST_TIERS, DAILY_QUESTS, FURNITURE_CATALOG, RARITY_PRICES } from '../data/progression';
 import { addToInventory, getCharacterLevel, getClassSave, getCraftingMaterials } from '../game/character-save';
 import { spendDungeonKey } from '../game/dungeon-keys';
@@ -144,7 +144,7 @@ export function wireDialogueEvents(): void {
         typeDialogueLine(
           ['Pronto! Saiu quentinho da bigorna.', 'Isso sim é trabalho de ferreiro!', 'Ficou bonito, hein? Cuidado que corta.'][(Math.random() * 3) | 0],
         );
-        showTownToast(`🔥 Novo: ${INAME[session.heroClass][ni.s]} ${COLS[ni.c][0]}`);
+        showTownToast(`🔥 Novo: ${CLASS_SLOT_NAMES[session.heroClass][ni.s]} ${RARITY_TIERS[ni.c][0]}`);
       }
     }
     if (a === 'sell') {
@@ -200,10 +200,10 @@ export function wireDialogueEvents(): void {
       if (M.ore >= (hi ? 25 : 10) && (!hi || M.gem >= 3)) {
         M.ore -= hi ? 25 : 10;
         if (hi) M.gem -= 3;
-        const it = createItem(SLOTS[(randomUnit() * 3) | 0], hi ? Math.max(2, rollItemRarity(2)) : Math.max(1, rollItemRarity(1)));
+        const it = createItem(EQUIP_SLOTS[(randomUnit() * 3) | 0], hi ? Math.max(2, rollItemRarity(2)) : Math.max(1, rollItemRarity(1)));
         if (addToInventory(it)) {
           typeDialogueLine('Saiu da bigorna agora! Material de primeira.');
-          showTownToast(`⚒ ${INAME[session.heroClass][it.s]} ${COLS[it.c][0]}`);
+          showTownToast(`⚒ ${CLASS_SLOT_NAMES[session.heroClass][it.s]} ${RARITY_TIERS[it.c][0]}`);
         }
       }
     }
@@ -268,7 +268,7 @@ export function wireDialogueEvents(): void {
           o.coins -= pr;
           x.sold = 1;
           typeDialogueLine('Ótima escolha! Já tá na sua mochila.');
-          showTownToast(`🛒 ${INAME[session.heroClass][x.it.s as EquipSlot]} ${COLS[x.it.c][0]}`);
+          showTownToast(`🛒 ${CLASS_SLOT_NAMES[session.heroClass][x.it.s as EquipSlot]} ${RARITY_TIERS[x.it.c][0]}`);
         } else {
           typeDialogueLine('Sua mochila tá cheia, herói!');
         }
@@ -318,10 +318,23 @@ export function wireDialogueEvents(): void {
   });
 
   // Clicking the speech bubble finishes typing or advances story page
-  requireElement('tdsay').onclick = () => {
+  const advanceSpeech = () => {
     if (finishTypingLine()) return;
     if (dialogueState.story) {
       requireElement('tdact').querySelector<HTMLElement>('[data-s]')?.click();
     }
   };
+  requireElement('tdsay').onclick = advanceSpeech;
+
+  // Enter / Space advances NPC story dialogue when no interactive control owns the key
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const dlg = requireElement('tdlg');
+    if (!dlg.classList.contains('on')) return;
+    const active = document.activeElement as HTMLElement | null;
+    if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'BUTTON')) return;
+    if (!dialogueState.story && !dialogueState.typewriterTimer) return;
+    e.preventDefault();
+    advanceSpeech();
+  });
 }
