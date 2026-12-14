@@ -3,7 +3,9 @@ import type http from 'node:http';
 import type net from 'node:net';
 import type stream from 'node:stream';
 import type { ClientWsMessage, ServerWsMessage } from '@shared/protocol';
-import type { ClanRecord, OnlinePlayerSnapshot, PlayerLocation } from '@shared/types';
+import type { AdminDebugAction, ClanRecord, OnlinePlayerSnapshot, PlayerLocation } from '@shared/types';
+import { describeSanctionEnd, StoreAccountAuthority, type AccountAuthority } from './account-authority';
+import { isChatCommand, runChatCommand, type CommandHost } from './chat-commands';
 import type { WsTicketStore } from './crypto';
 import type { GameStore } from './db';
 
@@ -34,6 +36,8 @@ export interface RealtimeHubOptions {
   /** How long a disconnected member keeps their party slot (covers page reloads). */
   partyGraceMs?: number;
   inviteTtlMs?: number;
+  /** Roles, bans and mutes. Defaults to the accounts in `store`. */
+  authority?: AccountAuthority;
 }
 
 const WS_MAGIC_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
@@ -91,6 +95,7 @@ export class RealtimeHub {
   private readonly now: () => number;
   private readonly partyGraceMs: number;
   private readonly inviteTtlMs: number;
+  readonly authority: AccountAuthority;
 
   constructor(
     private readonly store: GameStore,
@@ -101,6 +106,7 @@ export class RealtimeHub {
     this.now = options.now ?? Date.now;
     this.partyGraceMs = options.partyGraceMs ?? 60_000;
     this.inviteTtlMs = options.inviteTtlMs ?? 30_000;
+    this.authority = options.authority ?? new StoreAccountAuthority(store, this.now);
   }
 
   start(): void {
@@ -161,6 +167,20 @@ export class RealtimeHub {
     if (client && Number.isFinite(lv)) client.lv = lv | 0;
   }
 
+  /** Tells the player why, then closes their connection. Returns false if they were offline. */
+  kick(username: string, reason: string): boolean {
+    const client = this.findByUsername(username);
+    if (!client) return false;
+    this.send(client, { t: 'kicked', reason });
+    this.disconnect(client);
+    try {
+      client.sock.destroy();
+    } catch {
+      // Ignore close errors.
+    }
+    return true;
+  }
+
   handleUpgrade(req: http.IncomingMessage, sock: stream.Duplex): void {
     const url = new URL(req.url || '/', 'http://localhost');
     if (url.pathname !== '/ws') {
@@ -187,7 +207,7 @@ export class RealtimeHub {
       username = user ? user.name : null;
     }
 
-    if (!username) {
+    if (!username || this.authority.activeBan(username)) {
       sock.destroy();
       return;
     }
@@ -299,6 +319,25 @@ export class RealtimeHub {
     return false;
   }
 
+  private rejectIfMuted(client: ConnectedPlayer): boolean {
+    const mute = this.authority.activeMute(client.user);
+    if (!mute) return false;
+    this.send(client, { t: 'chat', ch: 'sys', msg: `Você está silenciado ${describeSanctionEnd(mute)}. Motivo: ${mute.reason}` });
+    return true;
+  }
+
+  private commandHostFor(client: ConnectedPlayer): CommandHost {
+    return {
+      authority: this.authority,
+      now: this.now,
+      accountExists: (username) => this.store.getUser(username) !== null,
+      reply: (text) => this.send(client, { t: 'chat', ch: 'sys', msg: text }),
+      kick: (username, reason) => this.kick(username, reason),
+      announce: (text) => this.broadcastSystemMessage(text),
+      sendDebugAction: (action: AdminDebugAction) => this.send(client, { t: 'admin', ...action }),
+    };
+  }
+
   private findByUsername(username: string): ConnectedPlayer | undefined {
     for (const c of this.clients) {
       if (c.user === username) return c;
@@ -364,6 +403,11 @@ export class RealtimeHub {
         const text = cleanPlayerText(msg.msg, 160);
         if (!text) return;
         if (!this.allowChatAction(client)) return;
+        if (isChatCommand(text)) {
+          runChatCommand(text, client.user, this.commandHostFor(client));
+          return;
+        }
+        if (this.rejectIfMuted(client)) return;
         const out: ServerWsMessage = {
           t: 'chat',
           ch: msg.ch ?? 'all',
@@ -405,6 +449,7 @@ export class RealtimeHub {
         const text = cleanPlayerText(msg.msg, 160);
         if (!targetName || !text) return;
         if (!this.allowChatAction(client)) return;
+        if (this.rejectIfMuted(client)) return;
         const target =
           this.findByUsername(targetName) ||
           [...this.clients].find((c) => c.user.toLowerCase() === targetName.toLowerCase());

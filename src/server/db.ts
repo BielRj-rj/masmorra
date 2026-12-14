@@ -1,10 +1,31 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ClanRecord } from '@shared/types';
+import type { AccountRole, ClanRecord } from '@shared/types';
 import { digestToken, generateOpaqueToken, timingSafeHexEqual } from './crypto';
+
+/** A ban or mute. `until: null` means permanent. */
+export interface AccountSanction {
+  until: number | null;
+  reason: string;
+  by: string;
+  at: number;
+}
+
+/** One moderation or admin action, kept so both partners can review what staff did. */
+export interface AuditEntry {
+  at: number;
+  actor: string;
+  action: string;
+  target?: string;
+  detail?: string;
+}
 
 export interface UserRecord {
   name: string;
+  /** Missing on accounts created before roles existed; read as `player`. */
+  role?: AccountRole;
+  ban?: AccountSanction;
+  mute?: AccountSanction;
   salt: string;
   hash: string;
   created: number;
@@ -20,6 +41,7 @@ export interface UserRecord {
 export interface DatabaseSchema {
   users: Record<string, UserRecord>;
   clans: Record<string, ClanRecord>;
+  audit?: AuditEntry[];
 }
 
 export interface GameStore {
@@ -34,12 +56,16 @@ export interface GameStore {
   findClanOfUser(username: string): ClanRecord | null;
   putClan(clan: ClanRecord): void;
   deleteClan(lowerName: string): void;
+  appendAudit(entry: AuditEntry): void;
+  /** Most recent entries, oldest first. */
+  listAudit(limit: number): AuditEntry[];
   markDirty(): void;
   flush(): void;
   dispose(): void;
 }
 
 const MAX_ACTIVE_TOKENS_PER_USER = 5;
+const MAX_AUDIT_ENTRIES = 2_000;
 
 function migratePlaintextTokens(db: DatabaseSchema): boolean {
   let migrated = false;
@@ -65,6 +91,7 @@ export class InMemoryGameStore implements GameStore {
     this.db = {
       users: initial?.users ?? {},
       clans: initial?.clans ?? {},
+      audit: initial?.audit ?? [],
     };
     if (migratePlaintextTokens(this.db)) {
       this.dirty = true;
@@ -141,6 +168,17 @@ export class InMemoryGameStore implements GameStore {
   deleteClan(lowerName: string): void {
     delete this.db.clans[lowerName];
     this.markDirty();
+  }
+
+  appendAudit(entry: AuditEntry): void {
+    const audit = (this.db.audit ??= []);
+    audit.push(entry);
+    if (audit.length > MAX_AUDIT_ENTRIES) audit.splice(0, audit.length - MAX_AUDIT_ENTRIES);
+    this.markDirty();
+  }
+
+  listAudit(limit: number): AuditEntry[] {
+    return limit > 0 ? (this.db.audit ?? []).slice(-limit) : [];
   }
 
   markDirty(): void {

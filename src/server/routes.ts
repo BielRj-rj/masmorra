@@ -7,6 +7,7 @@ import {
   verifyPassword,
   type WsTicketStore,
 } from './crypto';
+import { describeBan } from './account-authority';
 import type { GameStore } from './db';
 import type { SlidingWindowRateLimiter } from './rate-limit';
 import type { RealtimeHub } from './ws';
@@ -74,6 +75,7 @@ export async function handleApiRequest(
   const authHeader = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   const me = store.findUserByToken(authHeader);
   const pathname = url.pathname;
+  const { authority } = hub;
   const clientIp = req.socket.remoteAddress || 'unknown';
 
   try {
@@ -111,7 +113,7 @@ export async function handleApiRequest(
       store.createUser(user);
       const token = store.issueSessionToken(user);
       console.log('Nova conta:', username);
-      return sendJson(res, 200, { token, user: username, save: null });
+      return sendJson(res, 200, { token, user: username, role: authority.roleOf(username), save: null });
     }
 
     if (pathname === '/api/login' && req.method === 'POST') {
@@ -128,16 +130,26 @@ export async function handleApiRequest(
         return sendJson(res, 401, { erro: 'Usuário ou senha errados.' });
       }
 
+      const ban = authority.activeBan(username);
+      if (ban) {
+        return sendJson(res, 403, { erro: describeBan(ban) });
+      }
+
       const token = store.issueSessionToken(user);
-      return sendJson(res, 200, { token, user: username, save: user.save });
+      return sendJson(res, 200, { token, user: username, role: authority.roleOf(username), save: user.save });
     }
 
     if (!me) {
       return sendJson(res, 401, { erro: 'Entre na sua conta de novo.' });
     }
 
+    const ban = authority.activeBan(me.name);
+    if (ban) {
+      return sendJson(res, 403, { erro: describeBan(ban) });
+    }
+
     if (pathname === '/api/me') {
-      return sendJson(res, 200, { user: me.name, save: me.save });
+      return sendJson(res, 200, { user: me.name, role: authority.roleOf(me.name), save: me.save });
     }
 
     if (pathname === '/api/ws-ticket' && req.method === 'POST') {

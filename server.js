@@ -120,6 +120,7 @@ var WsTicketStore = class {
 
 // src/server/db.ts
 var MAX_ACTIVE_TOKENS_PER_USER = 5;
+var MAX_AUDIT_ENTRIES = 2e3;
 function migratePlaintextTokens(db) {
   let migrated = false;
   for (const user of Object.values(db.users)) {
@@ -141,7 +142,8 @@ var InMemoryGameStore = class {
   constructor(initial) {
     this.db = {
       users: initial?.users ?? {},
-      clans: initial?.clans ?? {}
+      clans: initial?.clans ?? {},
+      audit: initial?.audit ?? []
     };
     if (migratePlaintextTokens(this.db)) {
       this.dirty = true;
@@ -207,6 +209,15 @@ var InMemoryGameStore = class {
   deleteClan(lowerName) {
     delete this.db.clans[lowerName];
     this.markDirty();
+  }
+  appendAudit(entry) {
+    const audit = this.db.audit ??= [];
+    audit.push(entry);
+    if (audit.length > MAX_AUDIT_ENTRIES) audit.splice(0, audit.length - MAX_AUDIT_ENTRIES);
+    this.markDirty();
+  }
+  listAudit(limit) {
+    return limit > 0 ? (this.db.audit ?? []).slice(-limit) : [];
   }
   markDirty() {
     this.dirty = true;
@@ -292,6 +303,109 @@ var SlidingWindowRateLimiter = class {
   }
 };
 
+// src/shared/types.ts
+var ACCOUNT_ROLES = ["player", "mod", "admin"];
+
+// src/server/permissions.ts
+var MODERATOR_PERMISSIONS = ["chat.mute", "player.kick", "account.ban"];
+var ROLE_PERMISSIONS = {
+  player: /* @__PURE__ */ new Set(),
+  mod: new Set(MODERATOR_PERMISSIONS),
+  admin: /* @__PURE__ */ new Set([
+    ...MODERATOR_PERMISSIONS,
+    "account.role.set",
+    "server.announce",
+    "audit.read",
+    "debug.tools"
+  ])
+};
+function roleHasPermission(role, permission) {
+  return ROLE_PERMISSIONS[role].has(permission);
+}
+function isAccountRole(value) {
+  return typeof value === "string" && ACCOUNT_ROLES.includes(value);
+}
+function outranks(actor, target) {
+  return ACCOUNT_ROLES.indexOf(actor) > ACCOUNT_ROLES.indexOf(target);
+}
+
+// src/server/account-authority.ts
+var StoreAccountAuthority = class {
+  constructor(store2, now = Date.now) {
+    this.store = store2;
+    this.now = now;
+  }
+  roleOf(username) {
+    return this.store.getUser(username)?.role ?? "player";
+  }
+  can(username, permission) {
+    return roleHasPermission(this.roleOf(username), permission);
+  }
+  setRole(username, role) {
+    this.update(username, (user) => {
+      user.role = role;
+    });
+  }
+  activeBan(username) {
+    return this.activeSanction(this.store.getUser(username)?.ban);
+  }
+  activeMute(username) {
+    return this.activeSanction(this.store.getUser(username)?.mute);
+  }
+  ban(username, sanction) {
+    this.update(username, (user) => {
+      user.ban = sanction;
+      user.tokens = [];
+    });
+  }
+  unban(username) {
+    this.update(username, (user) => {
+      delete user.ban;
+    });
+  }
+  mute(username, sanction) {
+    this.update(username, (user) => {
+      user.mute = sanction;
+    });
+  }
+  unmute(username) {
+    this.update(username, (user) => {
+      delete user.mute;
+    });
+  }
+  record(entry) {
+    this.store.appendAudit({ at: this.now(), ...entry });
+  }
+  recentAudit(limit) {
+    return this.store.listAudit(limit);
+  }
+  activeSanction(sanction) {
+    if (!sanction) return null;
+    if (sanction.until !== null && sanction.until <= this.now()) return null;
+    return sanction;
+  }
+  update(username, change) {
+    const user = this.store.getUser(username);
+    if (!user) return;
+    change(user);
+    this.store.markDirty();
+  }
+};
+function describeSanctionEnd(sanction) {
+  if (sanction.until === null) return "permanentemente";
+  const when = new Date(sanction.until).toLocaleString("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+  return `at\xE9 ${when}`;
+}
+function describeBan(ban) {
+  return `Conta banida ${describeSanctionEnd(ban)}. Motivo: ${ban.reason}`;
+}
+
 // src/server/routes.ts
 var SECURITY_HEADERS = {
   "X-Content-Type-Options": "nosniff",
@@ -340,6 +454,7 @@ async function handleApiRequest(req, res, url, deps) {
   const authHeader = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   const me = store2.findUserByToken(authHeader);
   const pathname = url.pathname;
+  const { authority } = hub;
   const clientIp = req.socket.remoteAddress || "unknown";
   try {
     if (pathname === "/api/ping") {
@@ -373,7 +488,7 @@ async function handleApiRequest(req, res, url, deps) {
       store2.createUser(user);
       const token = store2.issueSessionToken(user);
       console.log("Nova conta:", username);
-      return sendJson(res, 200, { token, user: username, save: null });
+      return sendJson(res, 200, { token, user: username, role: authority.roleOf(username), save: null });
     }
     if (pathname === "/api/login" && req.method === "POST") {
       if (rateLimiter.isLimited(clientIp)) {
@@ -387,14 +502,22 @@ async function handleApiRequest(req, res, url, deps) {
       if (!user || !valid) {
         return sendJson(res, 401, { erro: "Usu\xE1rio ou senha errados." });
       }
+      const ban2 = authority.activeBan(username);
+      if (ban2) {
+        return sendJson(res, 403, { erro: describeBan(ban2) });
+      }
       const token = store2.issueSessionToken(user);
-      return sendJson(res, 200, { token, user: username, save: user.save });
+      return sendJson(res, 200, { token, user: username, role: authority.roleOf(username), save: user.save });
     }
     if (!me) {
       return sendJson(res, 401, { erro: "Entre na sua conta de novo." });
     }
+    const ban = authority.activeBan(me.name);
+    if (ban) {
+      return sendJson(res, 403, { erro: describeBan(ban) });
+    }
     if (pathname === "/api/me") {
-      return sendJson(res, 200, { user: me.name, save: me.save });
+      return sendJson(res, 200, { user: me.name, role: authority.roleOf(me.name), save: me.save });
     }
     if (pathname === "/api/ws-ticket" && req.method === "POST") {
       return sendJson(res, 200, wsTickets.issue(me.name));
@@ -654,6 +777,253 @@ function startTunnelWatcher(config2) {
 
 // src/server/ws.ts
 var import_node_crypto3 = __toESM(require("node:crypto"));
+
+// src/server/chat-commands.ts
+var MAX_MUTE_MINUTES = 7 * 24 * 60;
+var MAX_BAN_HOURS = 365 * 24;
+var MAX_AUDIT_LINES = 30;
+var MAX_GIVE_AMOUNT = 1e6;
+var MAX_GIVE_ITEMS = 10;
+var GIVE_KINDS = { moedas: "coins", xp: "xp", item: "item" };
+var MINUTE_MS = 6e4;
+var HOUR_MS = 60 * MINUTE_MS;
+function parseBoundedInteger(raw, min, max) {
+  if (!raw || !/^\d+$/.test(raw)) return null;
+  const value = Number(raw);
+  return value >= min && value <= max ? value : null;
+}
+function restOf(args, from) {
+  return args.slice(from).join(" ").trim();
+}
+function resolveTarget(ctx, rawName) {
+  const { host, actor } = ctx;
+  const target = normalizeUsername(rawName);
+  if (!target) return null;
+  if (!host.accountExists(target)) {
+    host.reply(`A conta ${target} n\xE3o existe.`);
+    return null;
+  }
+  if (target === actor) {
+    host.reply("Voc\xEA n\xE3o pode usar isso em voc\xEA mesmo.");
+    return null;
+  }
+  if (!outranks(host.authority.roleOf(actor), host.authority.roleOf(target))) {
+    host.reply(`Sem permiss\xE3o para agir sobre ${target}.`);
+    return null;
+  }
+  return target;
+}
+function replyUsage(ctx, command) {
+  ctx.host.reply(`Uso: ${command.usage}`);
+}
+var COMMANDS = [
+  {
+    name: "ajuda",
+    usage: "/ajuda",
+    description: "mostra os comandos que voc\xEA pode usar",
+    run({ actor, host }) {
+      const lines = ["/w <nome> <mensagem> \u2014 sussurro privado"];
+      for (const command of COMMANDS) {
+        if (!command.permission || host.authority.can(actor, command.permission)) {
+          lines.push(`${command.usage} \u2014 ${command.description}`);
+        }
+      }
+      host.reply(`Comandos (${host.authority.roleOf(actor)}):`);
+      for (const line of lines) host.reply(line);
+    }
+  },
+  {
+    name: "mute",
+    usage: "/mute <nome> <minutos> [motivo]",
+    description: "silencia o jogador no chat",
+    permission: "chat.mute",
+    run(ctx) {
+      const minutes = parseBoundedInteger(ctx.args[1], 1, MAX_MUTE_MINUTES);
+      if (!ctx.args[0] || minutes === null) return replyUsage(ctx, this);
+      const target = resolveTarget(ctx, ctx.args[0]);
+      if (!target) return;
+      const reason = restOf(ctx.args, 2) || "sem motivo";
+      const sanction = { until: ctx.host.now() + minutes * MINUTE_MS, reason, by: ctx.actor, at: ctx.host.now() };
+      ctx.host.authority.mute(target, sanction);
+      ctx.host.authority.record({ actor: ctx.actor, action: "mute", target, detail: `${minutes} min: ${reason}` });
+      ctx.host.reply(`${target} silenciado ${describeSanctionEnd(sanction)}.`);
+    }
+  },
+  {
+    name: "unmute",
+    usage: "/unmute <nome>",
+    description: "tira o sil\xEAncio",
+    permission: "chat.mute",
+    run(ctx) {
+      if (!ctx.args[0]) return replyUsage(ctx, this);
+      const target = resolveTarget(ctx, ctx.args[0]);
+      if (!target) return;
+      ctx.host.authority.unmute(target);
+      ctx.host.authority.record({ actor: ctx.actor, action: "unmute", target });
+      ctx.host.reply(`${target} pode falar de novo.`);
+    }
+  },
+  {
+    name: "kick",
+    usage: "/kick <nome> [motivo]",
+    description: "derruba a conex\xE3o do jogador",
+    permission: "player.kick",
+    run(ctx) {
+      if (!ctx.args[0]) return replyUsage(ctx, this);
+      const target = resolveTarget(ctx, ctx.args[0]);
+      if (!target) return;
+      const reason = restOf(ctx.args, 1) || "sem motivo";
+      if (!ctx.host.kick(target, `Voc\xEA foi desconectado por ${ctx.actor}. Motivo: ${reason}`)) {
+        ctx.host.reply(`${target} n\xE3o est\xE1 online.`);
+        return;
+      }
+      ctx.host.authority.record({ actor: ctx.actor, action: "kick", target, detail: reason });
+      ctx.host.reply(`${target} foi desconectado.`);
+    }
+  },
+  {
+    name: "ban",
+    usage: "/ban <nome> <horas|perm> <motivo>",
+    description: "bloqueia o login do jogador",
+    permission: "account.ban",
+    run(ctx) {
+      const permanent = ctx.args[1] === "perm";
+      const hours = permanent ? null : parseBoundedInteger(ctx.args[1], 1, MAX_BAN_HOURS);
+      const reason = restOf(ctx.args, 2);
+      if (!ctx.args[0] || !permanent && hours === null || !reason) return replyUsage(ctx, this);
+      const target = resolveTarget(ctx, ctx.args[0]);
+      if (!target) return;
+      const now = ctx.host.now();
+      const ban = { until: hours === null ? null : now + hours * HOUR_MS, reason, by: ctx.actor, at: now };
+      ctx.host.authority.ban(target, ban);
+      ctx.host.kick(target, describeBan(ban));
+      ctx.host.authority.record({ actor: ctx.actor, action: "ban", target, detail: `${permanent ? "perm" : `${hours} h`}: ${reason}` });
+      ctx.host.reply(`${target} banido ${describeSanctionEnd(ban)}.`);
+    }
+  },
+  {
+    name: "unban",
+    usage: "/unban <nome>",
+    description: "libera o login de novo",
+    permission: "account.ban",
+    run(ctx) {
+      if (!ctx.args[0]) return replyUsage(ctx, this);
+      const target = resolveTarget(ctx, ctx.args[0]);
+      if (!target) return;
+      ctx.host.authority.unban(target);
+      ctx.host.authority.record({ actor: ctx.actor, action: "unban", target });
+      ctx.host.reply(`${target} pode entrar de novo.`);
+    }
+  },
+  {
+    name: "role",
+    usage: "/role <nome> <player|mod|admin>",
+    description: "muda o cargo da conta",
+    permission: "account.role.set",
+    run(ctx) {
+      const role = ctx.args[1];
+      if (!ctx.args[0] || !isAccountRole(role)) return replyUsage(ctx, this);
+      const target = resolveTarget(ctx, ctx.args[0]);
+      if (!target) return;
+      const previous = ctx.host.authority.roleOf(target);
+      ctx.host.authority.setRole(target, role);
+      ctx.host.authority.record({ actor: ctx.actor, action: "role", target, detail: `${previous} \u2192 ${role}` });
+      ctx.host.reply(`${target} agora \xE9 ${role}.`);
+    }
+  },
+  {
+    name: "announce",
+    usage: "/announce <texto>",
+    description: "aviso para todos online",
+    permission: "server.announce",
+    run(ctx) {
+      const text = restOf(ctx.args, 0);
+      if (!text) return replyUsage(ctx, this);
+      ctx.host.announce(`\u{1F4E2} ${text}`);
+      ctx.host.authority.record({ actor: ctx.actor, action: "announce", detail: text });
+    }
+  },
+  {
+    name: "audit",
+    usage: `/audit [quantidade at\xE9 ${MAX_AUDIT_LINES}]`,
+    description: "\xFAltimas a\xE7\xF5es da modera\xE7\xE3o",
+    permission: "audit.read",
+    run(ctx) {
+      const limit = parseBoundedInteger(ctx.args[0], 1, MAX_AUDIT_LINES) ?? 10;
+      const entries = ctx.host.authority.recentAudit(limit);
+      if (!entries.length) return ctx.host.reply("Nenhuma a\xE7\xE3o registrada ainda.");
+      for (const entry of entries) {
+        const when = new Date(entry.at).toLocaleString("pt-BR", {
+          timeZone: "America/Sao_Paulo",
+          day: "2-digit",
+          month: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+        const target = entry.target ? ` ${entry.target}` : "";
+        const detail = entry.detail ? ` (${entry.detail})` : "";
+        ctx.host.reply(`${when} \xB7 ${entry.actor} ${entry.action}${target}${detail}`);
+      }
+    }
+  },
+  {
+    name: "tp",
+    usage: "/tp <x> <y>",
+    description: "teleporta voc\xEA (teste)",
+    permission: "debug.tools",
+    run(ctx) {
+      const x = Number(ctx.args[0]);
+      const y = Number(ctx.args[1]);
+      if (ctx.args.length < 2 || !Number.isFinite(x) || !Number.isFinite(y)) return replyUsage(ctx, this);
+      ctx.host.sendDebugAction({ action: "tp", x, y });
+      ctx.host.authority.record({ actor: ctx.actor, action: "tp", detail: `${x}, ${y}` });
+    }
+  },
+  {
+    name: "god",
+    usage: "/god",
+    description: "liga ou desliga a invencibilidade (teste)",
+    permission: "debug.tools",
+    run(ctx) {
+      ctx.host.sendDebugAction({ action: "god" });
+      ctx.host.authority.record({ actor: ctx.actor, action: "god" });
+    }
+  },
+  {
+    name: "give",
+    usage: "/give <moedas|xp|item> <quantidade>",
+    description: "d\xE1 recursos para voc\xEA (teste)",
+    permission: "debug.tools",
+    run(ctx) {
+      const kind = GIVE_KINDS[ctx.args[0] ?? ""];
+      const max = kind === "item" ? MAX_GIVE_ITEMS : MAX_GIVE_AMOUNT;
+      const amount = parseBoundedInteger(ctx.args[1] ?? "1", 1, max);
+      if (!kind || amount === null) return replyUsage(ctx, this);
+      ctx.host.sendDebugAction({ action: "give", kind, amount });
+      ctx.host.authority.record({ actor: ctx.actor, action: "give", detail: `${amount} ${ctx.args[0]}` });
+    }
+  }
+];
+var COMMANDS_BY_NAME = new Map(COMMANDS.map((command) => [command.name, command]));
+COMMANDS_BY_NAME.set("help", COMMANDS_BY_NAME.get("ajuda"));
+function isChatCommand(text) {
+  return text.startsWith("/");
+}
+function runChatCommand(text, actor, host) {
+  const [rawName = "", ...args] = text.slice(1).trim().split(/\s+/);
+  const command = COMMANDS_BY_NAME.get(rawName.toLowerCase());
+  if (!command) {
+    host.reply(`Comando desconhecido: /${rawName}. Digite /ajuda.`);
+    return;
+  }
+  if (command.permission && !host.authority.can(actor, command.permission)) {
+    host.reply(`Sem permiss\xE3o para usar /${command.name}.`);
+    return;
+  }
+  command.run({ actor, args, host });
+}
+
+// src/server/ws.ts
 var WS_MAGIC_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 var MAX_FRAME_BYTES = 65536;
 var MAX_PARTY_SIZE = 4;
@@ -693,6 +1063,7 @@ var RealtimeHub = class {
     this.now = options.now ?? Date.now;
     this.partyGraceMs = options.partyGraceMs ?? 6e4;
     this.inviteTtlMs = options.inviteTtlMs ?? 3e4;
+    this.authority = options.authority ?? new StoreAccountAuthority(store2, this.now);
   }
   clients = /* @__PURE__ */ new Set();
   parties = {};
@@ -707,6 +1078,7 @@ var RealtimeHub = class {
   now;
   partyGraceMs;
   inviteTtlMs;
+  authority;
   start() {
     if (this.broadcastTimer) return;
     this.broadcastTimer = setInterval(() => this.broadcastPlayers(), this.broadcastIntervalMs);
@@ -756,6 +1128,18 @@ var RealtimeHub = class {
     const client = this.findByUsername(username);
     if (client && Number.isFinite(lv)) client.lv = lv | 0;
   }
+  /** Tells the player why, then closes their connection. Returns false if they were offline. */
+  kick(username, reason) {
+    const client = this.findByUsername(username);
+    if (!client) return false;
+    this.send(client, { t: "kicked", reason });
+    this.disconnect(client);
+    try {
+      client.sock.destroy();
+    } catch {
+    }
+    return true;
+  }
   handleUpgrade(req, sock) {
     const url = new URL(req.url || "/", "http://localhost");
     if (url.pathname !== "/ws") {
@@ -776,7 +1160,7 @@ var RealtimeHub = class {
       const user = this.store.findUserByToken(tokenParam);
       username = user ? user.name : null;
     }
-    if (!username) {
+    if (!username || this.authority.activeBan(username)) {
       sock.destroy();
       return;
     }
@@ -877,6 +1261,23 @@ Sec-WebSocket-Accept: ${accept}\r
     }
     return false;
   }
+  rejectIfMuted(client) {
+    const mute = this.authority.activeMute(client.user);
+    if (!mute) return false;
+    this.send(client, { t: "chat", ch: "sys", msg: `Voc\xEA est\xE1 silenciado ${describeSanctionEnd(mute)}. Motivo: ${mute.reason}` });
+    return true;
+  }
+  commandHostFor(client) {
+    return {
+      authority: this.authority,
+      now: this.now,
+      accountExists: (username) => this.store.getUser(username) !== null,
+      reply: (text) => this.send(client, { t: "chat", ch: "sys", msg: text }),
+      kick: (username, reason) => this.kick(username, reason),
+      announce: (text) => this.broadcastSystemMessage(text),
+      sendDebugAction: (action) => this.send(client, { t: "admin", ...action })
+    };
+  }
   findByUsername(username) {
     for (const c of this.clients) {
       if (c.user === username) return c;
@@ -934,6 +1335,11 @@ Sec-WebSocket-Accept: ${accept}\r
         const text = cleanPlayerText(msg.msg, 160);
         if (!text) return;
         if (!this.allowChatAction(client)) return;
+        if (isChatCommand(text)) {
+          runChatCommand(text, client.user, this.commandHostFor(client));
+          return;
+        }
+        if (this.rejectIfMuted(client)) return;
         const out = {
           t: "chat",
           ch: msg.ch ?? "all",
@@ -973,6 +1379,7 @@ Sec-WebSocket-Accept: ${accept}\r
         const text = cleanPlayerText(msg.msg, 160);
         if (!targetName || !text) return;
         if (!this.allowChatAction(client)) return;
+        if (this.rejectIfMuted(client)) return;
         const target = this.findByUsername(targetName) || [...this.clients].find((c) => c.user.toLowerCase() === targetName.toLowerCase());
         if (!target) {
           this.send(client, { t: "chat", ch: "sys", msg: `${targetName} n\xE3o est\xE1 online.` });

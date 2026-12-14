@@ -197,6 +197,10 @@ Pesquisa em [pesquisa/mecanicas-poe-diablo.md](pesquisa/mecanicas-poe-diablo.md)
 - [ ] [#18](https://github.com/BielRj-rj/masmorra/issues/18) — Loot enxuto e legível: brilho e som por raridade + filtro simples *(desbloqueado)*
 - [ ] [#19](https://github.com/BielRj-rj/masmorra/issues/19) — Dash vira esquiva: cargas, invulnerabilidade seletiva e cancelamento *(blocked by `#7`)*
 
+### Contas e moderação
+
+- [x] [#20](https://github.com/BielRj-rj/masmorra/issues/20) — Cargos `player`/`mod`/`admin`, comandos no chat e auditoria *(entregue 2026-12-14: porta `AccountAuthority` + permissões em `src/server/permissions.ts`, prontas para o RBAC do `gvi_auth` ([ADR-0004](adr/0004-cargos-moderacao-e-porta-account-authority.md)); `/mute`, `/kick`, `/ban`, `/unban`, `/role`, `/announce`, `/audit`, `/tp`, `/god`, `/give` e `/ajuda`; banido não loga nem pega ticket do WebSocket; primeiro admin via `npm run set-role`)*
+
 ---
 
 ## Fase 4 — Multiplayer Autoritativo & Combate Sincronizado

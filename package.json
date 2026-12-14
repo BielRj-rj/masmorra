@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "sync:skills": "node scripts/sync-skills.mjs",
-    "start": "node server.js"
+    "start": "node server.js",
+    "set-role": "node scripts/set-role.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

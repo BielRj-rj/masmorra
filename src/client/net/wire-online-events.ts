@@ -1,5 +1,6 @@
 /** Wires online mode: server health pings, debounced cloud save sync, auth form, WS presence, chat and social panel. */
 
+import type { AccountRole } from '@shared/types';
 import type { SaveData } from '../game/legacy-types';
 import { CLASS_NAMES } from '../data/classes';
 import { getCharacterLevel } from '../game/character-save';
@@ -76,8 +77,8 @@ export function wireOnlineEvents(): void {
     if (t) {
       netSession.token = t;
       try {
-        const j = (await callServerApi('/api/me')) as { user: string; save: SaveData | null };
-        completeLogin({ token: t, user: j.user, save: j.save });
+        const j = (await callServerApi('/api/me')) as { user: string; role: AccountRole; save: SaveData | null };
+        completeLogin({ token: t, user: j.user, role: j.role ?? 'player', save: j.save });
         return;
       } catch (_) {
         netSession.token = null;

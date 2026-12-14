@@ -1,6 +1,6 @@
 /** Online session state: connection, auth token, socket, players, chat, party and clan. */
 
-import type { HeroClassId } from '@shared/types';
+import type { AccountRole, HeroClassId } from '@shared/types';
 
 /** Another online player, as broadcast by the server and smoothed locally. */
 export interface RemotePlayer {
@@ -59,6 +59,10 @@ export interface NetSession {
   on: boolean;
   token: string | null;
   user: string | null;
+  /** Shown in the UI only; the server checks permissions on every command. */
+  role: AccountRole;
+  /** Why a moderator closed this connection; stops automatic reconnects. */
+  kickedReason?: string;
   ws: WebSocket | null;
   P: Record<string, RemotePlayer>;
   chat: ChatMessage[];
@@ -79,4 +83,4 @@ export interface NetSession {
   connecting: boolean;
 }
 
-export const netSession: NetSession = {on:false,token:null,user:null,ws:null,P:{},chat:[],party:[],clan:null,ch:'all',st:0,bub:{},connecting:false};
+export const netSession: NetSession = {on:false,token:null,user:null,role:'player',ws:null,P:{},chat:[],party:[],clan:null,ch:'all',st:0,bub:{},connecting:false};

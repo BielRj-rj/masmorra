@@ -1,4 +1,4 @@
-import type { ChatChannel, ClanRecord, ClanSummary, OnlinePlayerSnapshot, PlayerLocation } from './types';
+import type { AccountRole, AdminDebugAction, ChatChannel, ClanRecord, ClanSummary, OnlinePlayerSnapshot, PlayerLocation } from './types';
 
 /* ---------- REST API contracts ---------- */
 
@@ -15,11 +15,13 @@ export interface PingResponse {
 export interface AuthSuccessResponse {
   token: string;
   user: string;
+  role: AccountRole;
   save: Record<string, unknown> | null;
 }
 
 export interface MeResponse {
   user: string;
+  role: AccountRole;
   save: Record<string, unknown> | null;
 }
 
@@ -103,4 +105,10 @@ export type ServerWsMessage =
   | {
       t: 'reload';
       ver: string;
-    };
+    }
+  | {
+      /** Sent right before the server closes a moderated player's connection. */
+      t: 'kicked';
+      reason: string;
+    }
+  | ({ t: 'admin' } & AdminDebugAction);

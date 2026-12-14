@@ -32,6 +32,11 @@ issues e conversas entre sócios/agentes para evitar deriva de nomenclatura.
 
 - **Conta (`UserRecord`)**: Identidade do jogador no servidor (`user`, `salt`,
   `hash`, `tokens` em digest SHA-256, `save`).
+- **Cargo (`AccountRole`)**: `player`, `mod` ou `admin`. Decide o que a conta
+  pode fazer por meio de **permissões** (`chat.mute`, `account.ban`…), sempre
+  validadas no servidor pela porta `AccountAuthority`.
+- **Sanção (`AccountSanction`)**: banimento ou silêncio guardado na conta, com
+  prazo (`until`) ou permanente (`until: null`), motivo e quem aplicou.
 - **Clã (`ClanRecord`)**: Guilda criada por jogadores com nome, sigla (`tag` de
   2–4 caracteres), dono e até 30 membros; possui canal de chat dedicado.
 - **Grupo (`Party`)**: Equipe temporária em tempo real de até 4 jogadores

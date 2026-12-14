@@ -23,6 +23,8 @@ realidade de um ARPG/MMO web que hoje roda localmente (`dados/banco.json` +
 | Nomes falsos ou texto escondido (controle, zero-width, bidi override) | `cleanPlayerText()` remove esses caracteres de nomes e mensagens; nome vazio volta para o nome da conta. |
 | Membro desconectado preso no grupo para sempre | Vaga liberada após 60s offline (tolera recarregar a página). |
 | Memória do rate limiter crescendo com cada IP visto | Limpeza periódica de IPs ociosos. |
+| Jogador abusando do chat ou trapaceando sem punição possível | Cargos `player`/`mod`/`admin` validados no servidor via `AccountAuthority` + permissões ([ADR-0004](adr/0004-cargos-moderacao-e-porta-account-authority.md)): `/mute`, `/kick`, `/ban` (bloqueia login e ticket do WebSocket e revoga os tokens), hierarquia (ninguém age sobre cargo igual ou maior) e registro de auditoria. |
+| Alguém se promovendo a admin | Não existe rota HTTP de promoção; o primeiro admin nasce só pelo console (`npm run set-role`), com o servidor desligado. |
 
 ---
 

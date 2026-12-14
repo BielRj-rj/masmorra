@@ -78,6 +78,16 @@ export interface OnlinePlayerSnapshot {
 
 export type ChatChannel = 'all' | 'clan' | 'party' | 'whisper' | 'sys';
 
+/** Account roles, lowest to highest. The server is the only authority on them. */
+export const ACCOUNT_ROLES = ['player', 'mod', 'admin'] as const;
+export type AccountRole = (typeof ACCOUNT_ROLES)[number];
+
+/** Debug actions an admin's own client applies to their local game state. */
+export type AdminDebugAction =
+  | { action: 'god' }
+  | { action: 'tp'; x: number; y: number }
+  | { action: 'give'; kind: 'coins' | 'xp' | 'item'; amount: number };
+
 export const HERO_CLASS_NAMES: Record<HeroClassId, string> = {
   mago: 'Mago',
   guerreiro: 'Guerreiro',
