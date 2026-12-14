@@ -192,7 +192,7 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
 
 Pesquisa em [pesquisa/mecanicas-poe-diablo.md](pesquisa/mecanicas-poe-diablo.md). Issue-mãe [#15](https://github.com/BielRj-rj/masmorra/issues/15), que também guarda a lista das ideias para analisar depois.
 
-- [ ] [#16](https://github.com/BielRj-rj/masmorra/issues/16) — Mira por cursor: destaque do alvo, magnetismo, mira antecipada e atacar parado *(blocked by `#3`)*
+- [x] [#16](https://github.com/BielRj-rj/masmorra/issues/16) — Mira por cursor: destaque do alvo, magnetismo e mira antecipada *(entregue 2026-12-14: anel dourado no pé + barra de vida do alvo (`render/aim-marker.ts`), ímã de 12 px em volta do sprite, mira antecipada por interceptação (0/24 → 24/24 acertos contra alvo andando de lado a 250 px), prioridade no touch chefe > elite > à frente > mais próximo com chevron; "atacar parado com Shift" saiu do escopo, Shift continua sendo dash)*
 - [ ] [#17](https://github.com/BielRj-rj/masmorra/issues/17) — Monstros mágicos, raros e únicos com modificadores *(desbloqueado)*
 - [ ] [#18](https://github.com/BielRj-rj/masmorra/issues/18) — Loot enxuto e legível: brilho e som por raridade + filtro simples *(desbloqueado)*
 - [ ] [#19](https://github.com/BielRj-rj/masmorra/issues/19) — Dash vira esquiva: cargas, invulnerabilidade seletiva e cancelamento *(blocked by `#7`)*

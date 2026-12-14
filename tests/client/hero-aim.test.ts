@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseDashAngle, clampToReach, pickHoveredTarget, pickInAimCone, screenToWorld } from '@client/combat/aim-math';
+import { AIM_MAGNET_MARGIN, chooseDashAngle, clampToReach, pickAutoAimTarget, pickHoveredTarget, pickInAimCone, predictInterceptPoint, screenToWorld } from '@client/combat/aim-math';
 
 describe('screenToWorld', () => {
   const viewport = { width: 800, height: 600, zoom: 2, camera: { x: 1000, y: 500 } };
@@ -85,5 +85,78 @@ describe('pickHoveredTarget (click the monster, not its feet)', () => {
   it('falls back to a body box from the hit radius before the sprite height is known', () => {
     const fresh = { x: 0, y: 0, r: 14, id: 'fresh' };
     expect(pickHoveredTarget([fresh], { x: 0, y: -20 })?.id).toBe('fresh');
+  });
+});
+
+describe('pickHoveredTarget magnetism (#16)', () => {
+  const bat = { x: 200, y: 100, r: 10, hgt: 48, id: 'bat' };
+
+  it('locks onto a monster when the cursor is just beside its sprite', () => {
+    // Sprite half-width is about 19 px, so x = 225 is 6 px outside it
+    expect(pickHoveredTarget([bat], { x: 225, y: 80 }, AIM_MAGNET_MARGIN)?.id).toBe('bat');
+  });
+
+  it('still ignores a cursor clearly away from every monster', () => {
+    expect(pickHoveredTarget([bat], { x: 260, y: 80 }, AIM_MAGNET_MARGIN)).toBeNull();
+  });
+
+  it('prefers the monster the cursor is really on over one that is merely close', () => {
+    const under = { x: 300, y: 100, r: 10, hgt: 48, id: 'under' };
+    const near = { x: 345, y: 120, r: 10, hgt: 48, id: 'near' };
+    expect(pickHoveredTarget([near, under], { x: 315, y: 80 }, AIM_MAGNET_MARGIN)?.id).toBe('under');
+  });
+});
+
+describe('predictInterceptPoint (lead the shot)', () => {
+  it('aims at a still target where it stands', () => {
+    expect(predictInterceptPoint({ x: 0, y: 0 }, { x: 300, y: 0 }, { x: 0, y: 0 }, 600)).toEqual({ x: 300, y: 0 });
+  });
+
+  it('aims ahead of a target walking sideways so the shot meets it', () => {
+    // Target 300 px east walking south at 100 px/s, arrow at 600 px/s: they meet after ~0.507 s
+    const aim = predictInterceptPoint({ x: 0, y: 0 }, { x: 300, y: 0 }, { x: 0, y: 100 }, 600);
+    expect(aim.x).toBeCloseTo(300, 5);
+    expect(aim.y).toBeCloseTo(50.7, 1);
+    const flight = Math.hypot(aim.x, aim.y) / 600;
+    expect(aim.y).toBeCloseTo(100 * flight, 3);
+  });
+
+  it('falls back to the current position when the target outruns the shot', () => {
+    expect(predictInterceptPoint({ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 900, y: 0 }, 300)).toEqual({ x: 100, y: 0 });
+  });
+});
+
+describe('pickAutoAimTarget (touch priority)', () => {
+  const hero = { x: 0, y: 0 };
+  const east = 0;
+
+  it('prefers a boss over closer regular monsters', () => {
+    const near = { x: 50, y: 0, id: 'near' };
+    const boss = { x: 250, y: 0, boss: true, id: 'boss' };
+    expect(pickAutoAimTarget([near, boss], hero, null, 300)?.id).toBe('boss');
+  });
+
+  it('prefers an elite over closer regular monsters', () => {
+    const near = { x: 50, y: 0, id: 'near' };
+    const elite = { x: 200, y: 0, elite: true, id: 'elite' };
+    expect(pickAutoAimTarget([near, elite], hero, null, 300)?.id).toBe('elite');
+  });
+
+  it('prefers the nearest monster ahead of the walk over a closer one behind', () => {
+    const behind = { x: -40, y: 0, id: 'behind' };
+    const ahead = { x: 120, y: 10, id: 'ahead' };
+    expect(pickAutoAimTarget([behind, ahead], hero, east, 300)?.id).toBe('ahead');
+  });
+
+  it('takes the nearest monster when standing still or nothing is ahead', () => {
+    const a = { x: -40, y: 0, id: 'a' };
+    const b = { x: 0, y: 90, id: 'b' };
+    expect(pickAutoAimTarget([b, a], hero, null, 300)?.id).toBe('a');
+    expect(pickAutoAimTarget([b, a], hero, east, 300)?.id).toBe('a');
+  });
+
+  it('ignores monsters out of reach, even bosses', () => {
+    const farBoss = { x: 500, y: 0, boss: true, id: 'far-boss' };
+    expect(pickAutoAimTarget([farBoss], hero, null, 300)).toBeNull();
   });
 });

@@ -42,7 +42,7 @@ export function registerSubclassAbilities(): void {
 
   const subclassCasters: Record<string, (L: number) => number> = {
     arcolongo(L) {
-      const ts = aimedTargets(1 + currentRun.player.proj, 720);
+      const ts = aimedTargets(1 + currentRun.player.proj, 720, 900);
       if (!ts.length) return 0.2;
       ts.forEach((t) => {
         const a = Math.atan2(t.y - currentRun.player.y, t.x - currentRun.player.x);
@@ -52,7 +52,7 @@ export function registerSubclassAbilities(): void {
     },
     pistola(L) {
       const n = 1 + Number(L >= 3) + Number(L >= 5) + currentRun.player.proj;
-      const ts = aimedTargets(n, 560);
+      const ts = aimedTargets(n, 560, 820);
       if (!ts.length) return 0.2;
       ts.forEach((t) => {
         const a = Math.atan2(t.y - currentRun.player.y, t.x - currentRun.player.x);
@@ -63,7 +63,7 @@ export function registerSubclassAbilities(): void {
     },
     bestas(L) {
       const n = 2 + Number(L >= 3) + Number(L >= 5) + currentRun.player.proj;
-      const ts = aimedTargets(n, 620);
+      const ts = aimedTargets(n, 620, 700);
       if (!ts.length) return 0.2;
       for (let i = 0; i < n; i++) {
         const t = ts[i % ts.length];
@@ -74,7 +74,7 @@ export function registerSubclassAbilities(): void {
       return 0.6 * currentRun.player.cd;
     },
     chama(L) {
-      const t = aimedTarget(560);
+      const t = aimedTarget(560, 420);
       if (!t) return 0.2;
       for (let i = 0; i < 1 + currentRun.player.proj; i++) {
         const a = Math.atan2(t.y - currentRun.player.y, t.x - currentRun.player.x) + (i ? (randomUnit() - 0.5) * 0.4 : 0);
@@ -83,7 +83,7 @@ export function registerSubclassAbilities(): void {
       return 0.95 * currentRun.player.cd;
     },
     cristal(L) {
-      const t = aimedTarget(560);
+      const t = aimedTarget(560, 560);
       if (!t) return 0.2;
       const a0 = Math.atan2(t.y - currentRun.player.y, t.x - currentRun.player.x);
       const n = 3 + currentRun.player.proj;
@@ -135,7 +135,7 @@ export function registerSubclassAbilities(): void {
       return 0.85 * currentRun.player.cd;
     },
     shuriken(L) {
-      const t = aimedTarget(560);
+      const t = aimedTarget(560, 560);
       if (!t) return 0.2;
       const a0 = Math.atan2(t.y - currentRun.player.y, t.x - currentRun.player.x);
       const n = 3 + Math.floor(L / 2) + currentRun.player.proj;
@@ -156,7 +156,7 @@ export function registerSubclassAbilities(): void {
       return 0.38 * currentRun.player.cd;
     },
     dardo(L) {
-      const ts = aimedTargets(2 + currentRun.player.proj, 560);
+      const ts = aimedTargets(2 + currentRun.player.proj, 560, 600);
       if (!ts.length) return 0.2;
       ts.forEach((t) => {
         const a = Math.atan2(t.y - currentRun.player.y, t.x - currentRun.player.x);
@@ -190,7 +190,7 @@ export function registerSubclassAbilities(): void {
     },
     almas(L) {
       const n = 2 + Math.floor(L / 2) + currentRun.player.proj;
-      const ts = aimedTargets(n, 600);
+      const ts = aimedTargets(n, 600, 460);
       if (!ts.length) return 0.2;
       for (let i = 0; i < n; i++) {
         const t = ts[i % ts.length];

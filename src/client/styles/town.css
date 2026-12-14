@@ -57,3 +57,19 @@
 .ccsw{display:block;margin:0 auto 6px;border-radius:14px;padding:9px 16px;font-family:Fredoka;font-size:16px;color:#fff;background:linear-gradient(#7d6ff0,#4a3fb0);border:3px solid #0c0a2e;box-shadow:0 3px 0 #0c0a2e}
 @media (max-height:700px){.ccinfo p{display:none}.ccstage{min-height:110px}}
 .classes[hidden]{display:none!important}.ccls canvas,.chc canvas{position:static!important;inset:auto!important}.ccls canvas{width:44px!important;height:44px!important}.ccls i{top:-6px}
+/* Town top bar: no full-width header, just the same floating hero card as the run HUD. */
+#hub.town{position:relative}
+#hub.town #top{position:absolute;left:0;right:0;top:0;z-index:4;align-items:flex-start;padding:calc(env(safe-area-inset-top) + 8px) 10px 0!important;background:none!important;border:0!important;box-shadow:none!important;pointer-events:none}
+#hub.town #top>*{pointer-events:auto}
+#hub.town #avatar{flex:none;gap:0;width:62%;max-width:300px;padding:0;background:none;border:0;box-shadow:none}
+#hub.town #avatar canvas{width:58px!important;height:58px!important;background:radial-gradient(circle at 50% 40%,#8f82ff,#2a1f88)!important;box-shadow:0 0 0 3px #0c0a2e,0 4px 0 3px #0c0a2e!important}
+#hub.town .avf{z-index:2}
+#hub.town .avt{flex:1;margin-left:-10px;padding:5px 8px 5px 16px;background:#0c0a2ecc;border:2px solid #4a3fb0;border-left:none;border-radius:0 14px 14px 0;gap:0}
+#hub.town #tname,#hub.town #tlvl{display:none}
+.thp{display:none}
+#hub.town .thp{display:block;position:relative;height:18px;border-radius:9px;background:#2a0a14;border:2px solid #0c0a2e;overflow:hidden}
+#hub.town .thp i{position:absolute;inset:0;background:linear-gradient(#ff7a6a,#e5484d 55%,#a81f2a);border-radius:6px}
+#hub.town .thp span{position:absolute;inset:0;display:grid;place-items:center;font-family:Fredoka,Nunito,sans-serif;font-size:12px;color:#fff;text-shadow:0 1px 0 #000,0 0 3px #000}
+#hub.town .txp{width:auto;height:7px;margin-top:4px;border-radius:4px;background:#1a1458;border:1px solid #0c0a2e}
+#hub.town .txp i{background:linear-gradient(#b7a8ff,#7d6ff0)}
+#hub.town .tquest{top:calc(env(safe-area-inset-top) + 82px)}
