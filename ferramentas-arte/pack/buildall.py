@@ -1,10 +1,11 @@
 import glob,os,json,sys
-sys.path.insert(0,'/home/claude/art2')
+PACKS=os.environ.get('PACKS','/home/claude/packs')
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from conv import convert
 IDX={}
-for f in glob.glob('/home/claude/packs/*/spritesheets/**/*.json',recursive=True):
+for f in glob.glob(PACKS+'/*/spritesheets/**/*.json',recursive=True):
     if '/strips/' in f:continue
-    n=os.path.basename(f)[:-5];rel=f.replace('/home/claude/packs/','')
+    n=os.path.basename(f)[:-5];rel=os.path.relpath(f,PACKS)
     pk=rel.split('/')[0]
     IDX.setdefault(n,[]).append(rel)
 def path(n,prefer=None):
@@ -18,7 +19,7 @@ NPC={'bardo':'bard','brok':'innkeeper','ferreiro':'blacksmith','guarda':'town_gu
 # tipos antigos -> sprite novo
 OLD={'esq':'skeleton','arq':'goblin','garq':'goblin_stabber','skmago':'cultist','ogro':'orc','golem':'golem','lich':'lich','minion':'skeleton'}
 MON=set()
-ROSTER=json.load(open('/home/claude/art2/roster.json'))
+ROSTER=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'roster.json')))
 for w in ROSTER.values():
     for k in w['m']:MON.add(k)
     MON.add(w['mini']);MON.add(w['boss'])
@@ -29,5 +30,5 @@ for c,n in OLD.items():out[c]=convert(c,path(n,'boss_pack' if n in('golem','lich
 for n in sorted(MON):
     pref='boss_pack' if n in('golem','lich','demon','dragon','king_slime','minotaur','spider_queen') else ('top_down_monsters' if n in('spider','bat','ghost','skeleton','zombie','orc','goblin','slime') else None)
     out['n_'+n]=convert('n_'+n,path(n,pref),wh=True)
-json.dump(out,open('/home/claude/art2/sizes.json','w'))
+
 print(len(out))

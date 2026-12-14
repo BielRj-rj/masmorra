@@ -1,7 +1,8 @@
 import json,re,sys,os
 from PIL import Image
-P='/home/claude/packs/'
-OUT='/home/claude/masmorra/lpc/'
+P=os.environ.get('PACKS','/home/claude/packs')+'/'
+import os
+OUT=os.environ.get('LPC_OUT','jogo/lpc/')
 DIRS=['up','left','down','right']
 def load(path):
     d=json.load(open(P+path));fr=d['frames']
@@ -31,7 +32,9 @@ def sheet(T,im,frames_per_dir,S,g):
     for r,dname in enumerate(DIRS):
         for i,fr in enumerate(frames_per_dir[dname]):
             c=im.crop((fr['x'],fr['y'],fr['x']+fr['w'],fr['y']+fr['h'])).resize((fr['w']*2,fr['h']*2),Image.NEAREST)
-            out.alpha_composite(c,(i*F2+dx,r*F2+dy))
+            # each frame is clipped to its own cell so feet/shadows never bleed into the row below
+            cell=Image.new('RGBA',(F2,F2),(0,0,0,0));cell.alpha_composite(c,(dx,dy)) if dy>=0 else cell.alpha_composite(c.crop((0,-dy,c.width,c.height)),(dx,0))
+            out.alpha_composite(cell,(i*F2,r*F2))
     return out
 def white(im):
     a=im.split()[3];w=Image.new('RGBA',im.size,(255,255,255,0));w.putalpha(a);return w

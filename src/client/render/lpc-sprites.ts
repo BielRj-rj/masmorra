@@ -21,14 +21,13 @@ export function ensureSpriteLoaded(k: string): void {
     };
     im.onerror = () => {
       if (suffix.endsWith('_wh')) return;
-      if (tr < 3) {
-        tr++;
-        setTimeout(() => {
-          im.src = 'lpc/' + nm + '.png?v=3&r=' + tr;
-        }, 500 * tr);
-      }
+      // Keep retrying with backoff: slow tunnels (ngrok) often fail the first burst of requests.
+      tr++;
+      setTimeout(() => {
+        im.src = 'lpc/' + nm + '.png?v=4&r=' + tr;
+      }, Math.min(500 * tr, 5000));
     };
-    im.src = 'lpc/' + nm + '.png?v=3';
+    im.src = 'lpc/' + nm + '.png?v=4';
   }
 }
 
