@@ -127,6 +127,32 @@ npm run sync:skills    # espelha .agents/skills -> .claude/skills (Windows/Linux
 npm start              # roda node server.js (modo produção/local)
 ```
 
+## Protocolo Obrigatório de Uso de Skills (Memória Permanente)
+
+> **Regra obrigatória para todo agente de IA neste repositório:** NUNCA planejar,
+> arquitetar, implementar UI/motion, alterar combate/física/rede ou depurar bugs
+> "no improviso" quando houver uma skill aplicável em `.agents/skills/` (espelhadas
+> em `.claude/skills/`).
+>
+> 1. **Antes de agir:** identifique a categoria abaixo e **leia o `SKILL.md` real**
+>    da(s) skill(s) aplicável(is) em `.agents/skills/<skill>/SKILL.md`.
+> 2. **Siga o processo exato da skill** (não apenas cite o nome).
+> 3. **Transparência obrigatória:** informe brevemente ao usuário quais skills
+>    foram carregadas e aplicadas na tarefa.
+
+| Momento / Tipo de Tarefa | Skills Obrigatórias (`.agents/skills/`) |
+|---|---|
+| **Planejar nova fase, feature grande ou decisão aberta** | `grilling` (`grill-me`) → `codebase-design` + `domain-modeling` → `to-spec` → `to-tickets` (entrevista por *design tree*, definição de *seams*, spec formal e tickets *tracer-bullet* verticais em `.scratch/<feature>/issues/` ou `docs/fases/`) |
+| **Implementar ticket / feature com qualidade** | `tdd` (red-green-refactor), `implement` / `implement-spec`, `codebase-design` (*deep modules*) |
+| **Investigar bug ou regressão** | `diagnosing-bugs` (antes de sair chutando correção) |
+| **Revisão de código / PR / arquitetura** | `code-review`, `improve-codebase-architecture`, `security-review` |
+| **Movimento 360°, colisão, spatial hash, hitbox** | `arpg-physics-movement`, `arpg-js-architecture-perf` |
+| **Mapas LDtk/Tiled, spritesheets, dados data-driven** | `arpg-asset-level-pipeline`, `arpg-pixel-rendering` |
+| **Combate, game feel, hitstop, shake, AoE, áudio** | `arpg-combat-game-feel`, `arpg-enemy-ai-encounters` |
+| **Multiplayer, WebSocket, predição, anti-cheat** | `arpg-multiplayer-netcode`, `security-review` |
+| **HUD, menus, popovers, animações, gestos, mobile/tablet** | `emil-design-eng`, `animate`, `animation-performance`, `mobile-native`, `arpg-web-hud-controls`, `break-ui` |
+| **Documentação, ADRs e glossário** | `domain-modeling`, `documentation-and-adrs`, `arpg-repo-docs-testing` |
+
 ## Skills do Projeto (Compartilhadas com Todo o Time — 68 skills)
 
 Todas as skills vivem canonicamente em `.agents/skills/` e são espelhadas em
