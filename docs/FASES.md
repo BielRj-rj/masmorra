@@ -1,0 +1,109 @@
+# Fases do Projeto (Roadmap Vivo)
+
+Este documento é a **fonte de verdade de progresso** entre os sócios e os
+agentes de IA. Sempre atualize os checkboxes aqui e o resumo em
+[CLAUDE.md](../CLAUDE.md) ao concluir qualquer entrega.
+
+---
+
+## Fase 0 — Protótipo Jogável Original
+**Status:** ✅ Concluída
+
+- [x] Jogo completo em Canvas 2D (`jogo/index.html`) com 6 classes, subclasses, equipamentos, talentos e baús
+- [x] Reino (cidade com NPCs, casas, lago, fazenda, porto, guilda, loja e interiores)
+- [x] Modo História/Exploração (10 fases por mundo, mini-chefe, chefão) e Zona Aberta
+- [x] Controles desktop + joystick virtual mobile + botão de ataque estilo Wild Rift
+- [x] Servidor Node.js (`server.js`) com contas, saves, clãs, grupos, chat, auto-update GitHub e `iniciar.bat`
+
+---
+
+## Fase 1 — Organização do Repo, Skills, Documentação & Fundação TypeScript
+**Status:** ✅ Concluída
+
+**Objetivo:** Estruturar o repositório para trabalho em dupla com agentes de IA,
+padronizar build/testes em TypeScript sem quebrar o `iniciar.bat` e portar as
+primeiras invariantes de segurança do `gvi_auth`.
+
+- [x] Configurar TypeScript (`tsconfig.json`), Vite (`vite.config.ts`), esbuild (`scripts/build-server.mjs`) e Vitest (`vitest.config.ts`)
+- [x] Criar camada pura compartilhada `src/shared/` (`types.ts`, `protocol.ts`, `math.ts` com `Circle vs AABB/Circle`)
+- [x] Modularizar 100% do servidor em `src/server/` (`config`, `crypto`, `rate-limit`, `db`, `ws`, `routes`, `updater`, `http`, `index`) mantendo bundle zero-deps em `server.js`
+- [x] Portar invariantes iniciais de segurança do `gvi_auth`: digests SHA-256 de tokens no banco, `timingSafeEqual` + dummy hash anti-enumeração, endpoint `/api/ws-ticket` de uso único e headers de segurança HTTP
+- [x] Extrair HTML (`src/client/index.html`) e CSS em 5 módulos (`src/client/styles/*.css`), corrigindo caminho `/lpc/items.png`
+- [x] Isolar runtime legado em `src/client/game/runtime.ts` e criar cliente REST tipado `src/client/net/api.ts`
+- [x] Versionar 30 skills em `.agents/skills/` (9 skills proprietárias de ARPG Web + 21 skills globais de engenharia/web/UI/animação) com sync automático para `.claude/skills/`
+- [x] Criar documentação viva: `README.md`, `CLAUDE.md`, `AGENTS.md`, `CONTEXT.md`, `docs/FASES.md`, `docs/ARQUITETURA.md`, `docs/SEGURANCA.md`, `docs/agents/*` e ADRs `0001`–`0003`
+- [x] Criar suíte de testes headless em Vitest (`tests/shared/` e `tests/server/`)
+
+**Critério de aceite:** `npm run typecheck && npm test && npm run build` passando 100% e `node server.js` servindo o jogo normalmente.
+
+---
+
+## Fase 2 — Desmembramento Completo do Cliente em TypeScript Estrito
+**Status:** 🔜 Próxima
+
+**Objetivo:** Eliminar `// @ts-nocheck` de `src/client/game/runtime.ts` e quebrar
+o monólito de 2.364 linhas em módulos limpos, testáveis e com zero regressão.
+
+- [ ] Extrair tabelas e dados puros para `src/client/data/` (`classes.ts`, `items.ts`, `story.ts`, `enemies.ts`, `props.ts`, `world-themes.ts`)
+- [ ] Extrair `GameState` explícito (`src/client/game/state.ts`) removendo variáveis soltas de escopo global
+- [ ] Separar módulos por domínio:
+  - [ ] `src/client/render/` (sprites LPC, equipamentos na mão, FX, câmera, chunks)
+  - [ ] `src/client/world/` (Reino, Zona Aberta, Masmorra/Exploração, Interiores)
+  - [ ] `src/client/combat/` (ataques, skills ativas Q/E/R, projéteis, dano, cartas)
+  - [ ] `src/client/ai/` (estados de monstros, telegrafia de golpe, cerco, chefes)
+  - [ ] `src/client/ui/` (HUD, menus, inventário, diálogos, criação de personagem, chat/online)
+  - [ ] `src/client/net/` (migrar WebSocket do client para usar `/api/ws-ticket` + `ApiClient`)
+- [ ] Implementar Fixed Timestep Accumulator (`1/60s`) + interpolação visual
+- [ ] Remover `src/client/game/runtime.ts` legado e garantir `tsc --noEmit` estrito em 100% do cliente
+
+---
+
+## Fase 3 — Sistema de Mapas Estilo Drakantos + Movimento Livre 360°
+**Status:** 📋 Planejada
+
+**Objetivo:** Substituir mapas desenhados em código (`fillRect`/arrays hardcoded)
+por mapas editáveis em tilemaps com colisões geométricas precisas e acabamento
+visual de alto nível.
+
+- [ ] Escolher editor oficial (LDtk ou Tiled) e criar compilador de mapas (`scripts/compile-maps.ts`)
+- [ ] Definir formato de mapa compilado (chunks visuais + `MapCollider[]` + spawns/portais/zonas) compartilhado entre client e server
+- [ ] Trocar colisão ad-hoc pelo motor compartilhado `resolveCircleMovement` (`Circle vs AABB/Circle` com *corner sliding* em `src/shared/math.ts`)
+- [ ] Implementar `Y-Sorting` limpo por camada (`ground → decals → ySort → overhead → lightmap → emissive`)
+- [ ] Implementar lightmap 2D offscreen (ciclo dia/noite + tochas/magias em `ADD` + composição `MULTIPLY`)
+- [ ] Avaliar migração do renderizador Canvas 2D para **PixiJS v8** (WebGPU/WebGL2) caso o orçamento de frame em mobile peça mais folga
+
+---
+
+## Fase 4 — Multiplayer Autoritativo & Combate Sincronizado
+**Status:** 📋 Planejada
+
+**Objetivo:** Evoluir o multiplayer de "espelho de posição 6 Hz" para ARPG
+online responsivo de verdade.
+
+- [ ] Subir tickrate do servidor para `20–30 Hz` com simulação compartilhada de movimento/colisão (`src/shared/`)
+- [ ] Implementar **Client-Side Prediction + Server Reconciliation** no jogador local
+- [ ] Implementar **Entity Interpolation** (buffer ~100 ms) para jogadores remotos e monstros
+- [ ] Migrar sincronização de posições para formato binário compacto / delta compression (ou adotar Colyseus v0.18)
+- [ ] Implementar **Area of Interest (Spatial Hash Grid)** por zona/instância
+- [ ] Sincronizar monstros, dano, skills, loot e dungeons em grupo no servidor (autoridade contra cheat)
+
+---
+
+## Fase 5 — Produção Online, Identidade (`gvi_auth`) & Escala
+**Status:** 📋 Planejada
+
+**Objetivo:** Preparar o jogo para abrir para público geral em VPS com segurança
+de produção.
+
+- [ ] Separar **Auth/Account Service** (usando o template `gvi_auth`: NestJS + Fastify + PostgreSQL + Argon2id + cookies `HttpOnly` + email verificado + 2FA/RBAC para GMs) do **Game Server** (WebSocket stateful)
+- [ ] Migrar persistência de contas/personagens/clãs de `dados/banco.json` para PostgreSQL
+- [ ] Deploy em VPS com TLS, monitoramento, backups automáticos e observabilidade
+
+---
+
+## Como Sincronizar Trabalho Entre os Sócios
+
+1. Antes de começar a mexer: `git pull` e leia `CLAUDE.md` + a fase ativa aqui em `docs/FASES.md`.
+2. Para features maiores dentro de uma fase, crie tickets em `.scratch/<feature>/issues/01-<slug>.md` (ver [docs/agents/issue-tracker.md](agents/issue-tracker.md)).
+3. Antes de subir código: `npm run typecheck && npm test && npm run build`.
+4. Atualize o checkbox correspondente neste arquivo e o resumo em `CLAUDE.md` no mesmo commit.

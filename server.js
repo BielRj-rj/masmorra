@@ -1,280 +1,1097 @@
-// Servidor do jogo — roda no seu PC. Sem dependências: só precisa do Node.js.
-// Serve o jogo, guarda contas e progresso num banco de dados (dados/banco.json)
-// e liga os jogadores em tempo real (ver no reino, chat, clã e grupo).
-'use strict';
-const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), os = require('os');
-const PORT = +process.env.PORT || 8080;
-const ROOT = path.join(__dirname, 'jogo');
-const DDIR = path.join(__dirname, 'dados');
-const DBF = path.join(DDIR, 'banco.json');
-fs.mkdirSync(DDIR, { recursive: true });
+// AUTO-GENERATED from src/server/ via `npm run build:server`. Do not edit directly.
 
-/* ---------- banco de dados (arquivo JSON com gravação segura) ---------- */
-let DB = { users: {}, clans: {} };
-try { DB = Object.assign(DB, JSON.parse(fs.readFileSync(DBF, 'utf8'))); } catch (e) { }
-let dirty = false;
-function persist() { dirty = true; }
-setInterval(() => {
-  if (!dirty) return; dirty = false;
-  const tmp = DBF + '.tmp';
-  try {
-    fs.writeFileSync(tmp, JSON.stringify(DB));
-    try { fs.copyFileSync(DBF, DBF + '.bak'); } catch (e) { }
-    fs.renameSync(tmp, DBF);
-  } catch (e) { console.error('Erro ao salvar o banco:', e.message); dirty = true; }
-}, 1500);
-
-const norm = u => String(u || '').trim().toLowerCase();
-const okName = u => /^[a-z0-9_.-]{3,16}$/.test(u);
-function hashPass(pass, salt) { return crypto.scryptSync(String(pass), salt, 32).toString('hex'); }
-function newToken(u) { const t = crypto.randomBytes(24).toString('hex'); u.tokens = (u.tokens || []).slice(-4); u.tokens.push(t); return t; }
-function userByToken(t) { if (!t) return null; for (const k in DB.users) { const u = DB.users[k]; if ((u.tokens || []).includes(t)) return u; } return null; }
-function clanOf(name) { for (const k in DB.clans) if (DB.clans[k].members.includes(name)) return DB.clans[k]; return null; }
-
-/* ---------- http ---------- */
-const MIME = { '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
-function send(res, code, obj) { const b = JSON.stringify(obj); res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(b); }
-function body(req, max) {
-  return new Promise((ok, no) => {
-    let n = 0, chunks = [];
-    req.on('data', c => { n += c.length; if (n > max) { no(new Error('grande demais')); req.destroy(); } else chunks.push(c); });
-    req.on('end', () => { try { ok(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch (e) { no(e); } });
-  });
-}
-const tries = {};
-function limited(ip) { const now = Date.now(), t = tries[ip] = (tries[ip] || []).filter(x => now - x < 60000); t.push(now); return t.length > 20; }
-
-async function api(req, res, url) {
-  const auth = (req.headers.authorization || '').replace(/^Bearer /, '');
-  const me = userByToken(auth);
-  const p = url.pathname;
-  try {
-    if (p === '/api/ping') return send(res, 200, { ok: true, game: 'masmorra', ver: VER });
-    if (p === '/api/register' && req.method === 'POST') {
-      if (limited(req.socket.remoteAddress)) return send(res, 429, { erro: 'Muitas tentativas. Espere um minuto.' });
-      const b = await body(req, 4096), u = norm(b.user);
-      if (!okName(u)) return send(res, 400, { erro: 'Usuário: 3 a 16 letras ou números, sem espaço.' });
-      if (String(b.pass || '').length < 4) return send(res, 400, { erro: 'Senha com pelo menos 4 caracteres.' });
-      if (DB.users[u]) return send(res, 409, { erro: 'Esse usuário já existe.' });
-      const salt = crypto.randomBytes(16).toString('hex');
-      const U = DB.users[u] = { name: u, salt, hash: hashPass(b.pass, salt), created: Date.now(), save: null, tokens: [] };
-      const token = newToken(U); persist();
-      console.log('Nova conta:', u);
-      return send(res, 200, { token, user: u, save: null });
-    }
-    if (p === '/api/login' && req.method === 'POST') {
-      if (limited(req.socket.remoteAddress)) return send(res, 429, { erro: 'Muitas tentativas. Espere um minuto.' });
-      const b = await body(req, 4096), u = norm(b.user), U = DB.users[u];
-      if (!U || hashPass(b.pass, U.salt) !== U.hash) return send(res, 401, { erro: 'Usuário ou senha errados.' });
-      const token = newToken(U); persist();
-      return send(res, 200, { token, user: u, save: U.save });
-    }
-    if (!me) return send(res, 401, { erro: 'Entre na sua conta de novo.' });
-    if (p === '/api/me') return send(res, 200, { user: me.name, save: me.save });
-    if (p === '/api/save' && req.method === 'PUT') {
-      const b = await body(req, 3e6);
-      if (!b || typeof b.save !== 'object') return send(res, 400, { erro: 'save inválido' });
-      me.save = b.save; me.saved = Date.now(); persist();
-      const pl = [...SOCK].find(s => s.user === me.name); if (pl) pl.lv = b.lv || pl.lv;
-      return send(res, 200, { ok: true });
-    }
-    if (p === '/api/logout' && req.method === 'POST') { me.tokens = (me.tokens || []).filter(t => t !== auth); persist(); return send(res, 200, { ok: true }); }
-    // ---- clãs ----
-    if (p === '/api/clan/list') return send(res, 200, { clans: Object.values(DB.clans).map(c => ({ name: c.name, tag: c.tag, owner: c.owner, n: c.members.length })), mine: clanOf(me.name) });
-    if (p === '/api/clan/create' && req.method === 'POST') {
-      const b = await body(req, 4096), name = String(b.name || '').trim().slice(0, 20), tag = String(b.tag || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
-      if (clanOf(me.name)) return send(res, 400, { erro: 'Você já está num clã.' });
-      if (name.length < 3 || tag.length < 2) return send(res, 400, { erro: 'Nome com 3+ letras e sigla com 2 a 4 letras.' });
-      const k = name.toLowerCase();
-      if (DB.clans[k]) return send(res, 409, { erro: 'Já existe um clã com esse nome.' });
-      DB.clans[k] = { name, tag, owner: me.name, members: [me.name], created: Date.now() }; persist();
-      sys(`O clã [${tag}] ${name} foi fundado por ${me.name}!`);
-      return send(res, 200, { mine: DB.clans[k] });
-    }
-    if (p === '/api/clan/join' && req.method === 'POST') {
-      const b = await body(req, 4096), C = DB.clans[String(b.name || '').toLowerCase()];
-      if (!C) return send(res, 404, { erro: 'Clã não encontrado.' });
-      if (clanOf(me.name)) return send(res, 400, { erro: 'Saia do seu clã antes.' });
-      if (C.members.length >= 30) return send(res, 400, { erro: 'Clã cheio (30).' });
-      C.members.push(me.name); persist(); clanMsg(C, `${me.name} entrou no clã!`);
-      return send(res, 200, { mine: C });
-    }
-    if (p === '/api/clan/leave' && req.method === 'POST') {
-      const C = clanOf(me.name); if (!C) return send(res, 200, { mine: null });
-      C.members = C.members.filter(m => m !== me.name);
-      if (!C.members.length) delete DB.clans[C.name.toLowerCase()];
-      else if (C.owner === me.name) C.owner = C.members[0];
-      persist(); clanMsg(C, `${me.name} saiu do clã.`);
-      return send(res, 200, { mine: null });
-    }
-    return send(res, 404, { erro: 'não encontrado' });
-  } catch (e) { return send(res, 400, { erro: 'pedido inválido' }); }
-}
-
-const server = http.createServer((req, res) => {
-  const url = new URL(req.url, 'http://x');
-  if (url.pathname.startsWith('/api/')) return api(req, res, url);
-  let f = decodeURIComponent(url.pathname); if (f === '/') f = '/index.html';
-  const full = path.join(ROOT, path.normalize(f).replace(/^(\.\.[\/\\])+/, ''));
-  if (!full.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
-  fs.readFile(full, (err, data) => {
-    if (err) { res.writeHead(404); return res.end('não encontrado'); }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(full).toLowerCase()] || 'application/octet-stream', 'Cache-Control': f.endsWith('.html') ? 'no-cache' : 'max-age=3600' });
-    res.end(data);
-  });
-});
-
-/* ---------- WebSocket (tempo real) ---------- */
-const SOCK = new Set();
-let VER = '';
-function calcVer() { try { VER = crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, 'index.html'))).digest('hex').slice(0, 12); } catch (e) { VER = ''; } }
-calcVer();
-let PARTY = {}, partyN = 0; // id -> [nomes]
-function wsSend(s, obj) {
-  if (s.dead) return;
-  const data = Buffer.from(JSON.stringify(obj)); let head;
-  if (data.length < 126) head = Buffer.from([0x81, data.length]);
-  else if (data.length < 65536) { head = Buffer.alloc(4); head[0] = 0x81; head[1] = 126; head.writeUInt16BE(data.length, 2); }
-  else { head = Buffer.alloc(10); head[0] = 0x81; head[1] = 127; head.writeBigUInt64BE(BigInt(data.length), 2); }
-  try { s.sock.write(Buffer.concat([head, data])); } catch (e) { }
-}
-const byName = n => [...SOCK].find(s => s.user === n);
-function sys(msg) { for (const s of SOCK) wsSend(s, { t: 'chat', ch: 'sys', from: '', msg, ts: Date.now() }); }
-function clanMsg(C, msg) { for (const s of SOCK) if (C.members.includes(s.user)) wsSend(s, { t: 'chat', ch: 'clan', from: '', msg, ts: Date.now() }); }
-function partyOf(n) { for (const k in PARTY) if (PARTY[k].includes(n)) return k; return null; }
-function partyPush(k) { const L = PARTY[k] || []; for (const n of L) { const s = byName(n); if (s) wsSend(s, { t: 'party', members: L, leader: L[0] }); } }
-function partyLeave(n) { const k = partyOf(n); if (!k) return; PARTY[k] = PARTY[k].filter(x => x !== n); const s = byName(n); if (s) wsSend(s, { t: 'party', members: [], leader: null }); if (PARTY[k].length < 2) { const r = PARTY[k]; delete PARTY[k]; for (const x of r) { const q = byName(x); if (q) wsSend(q, { t: 'party', members: [], leader: null }); } } else partyPush(k); }
-
-function onMsg(s, m) {
-  if (!m || typeof m !== 'object') return;
-  if (m.t === 'pos') { for (const k of ['x', 'y', 'dir', 'cls', 'name', 'lv', 'where', 'mv', 'w', 'fem']) if (m[k] !== undefined) s[k] = m[k]; s.last = Date.now(); return; }
-  if (m.t === 'chat') {
-    const msg = String(m.msg || '').slice(0, 160).trim(); if (!msg) return;
-    const out = { t: 'chat', ch: m.ch, from: s.name || s.user, user: s.user, msg, ts: Date.now() };
-    if (m.ch === 'clan') { const C = clanOf(s.user); if (!C) return wsSend(s, { t: 'chat', ch: 'sys', msg: 'Você não está num clã.' }); for (const q of SOCK) if (C.members.includes(q.user)) wsSend(q, out); }
-    else if (m.ch === 'party') { const k = partyOf(s.user); if (!k) return wsSend(s, { t: 'chat', ch: 'sys', msg: 'Você não está num grupo.' }); for (const n of PARTY[k]) { const q = byName(n); if (q) wsSend(q, out); } }
-    else { out.ch = 'all'; for (const q of SOCK) wsSend(q, out); }
-    return;
+"use strict";
+var __create = Object.create;
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
   }
-  if (m.t === 'pinv') { const q = byName(m.to); if (!q || q === s) return; wsSend(q, { t: 'pinv', from: s.user, name: s.name || s.user }); wsSend(s, { t: 'chat', ch: 'sys', msg: `Convite enviado pra ${m.to}.` }); return; }
-  if (m.t === 'pacc') {
-    const host = byName(m.from); if (!host) return;
-    partyLeave(s.user); let k = partyOf(host.user);
-    if (!k) { k = 'p' + (++partyN); PARTY[k] = [host.user]; }
-    if (PARTY[k].length >= 4) return wsSend(s, { t: 'chat', ch: 'sys', msg: 'Grupo cheio (4).' });
-    PARTY[k].push(s.user); partyPush(k); return;
+  return to;
+};
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
+
+// src/server/index.ts
+var import_node_os = __toESM(require("node:os"));
+
+// src/server/config.ts
+var import_node_path = __toESM(require("node:path"));
+function loadConfig(baseDir = process.cwd()) {
+  const dataDir = import_node_path.default.join(baseDir, "dados");
+  return {
+    port: Number(process.env.PORT) || 8080,
+    rootDir: baseDir,
+    gameDir: import_node_path.default.join(baseDir, "jogo"),
+    dataDir,
+    dbFile: import_node_path.default.join(dataDir, "banco.json"),
+    githubRepo: process.env.GITHUB_REPO || "BielRj-rj/masmorra",
+    githubBranch: process.env.GITHUB_BRANCH || "main",
+    enableAutoUpdate: process.env.DISABLE_AUTO_UPDATE !== "1",
+    enableTunnelWatcher: process.env.DISABLE_TUNNEL_WATCHER !== "1",
+    broadcastIntervalMs: 166
+    // 6 Hz snapshot broadcast (Phase 3 upgrades this to 20-30 Hz)
+  };
+}
+
+// src/server/db.ts
+var import_node_fs = __toESM(require("node:fs"));
+var import_node_path2 = __toESM(require("node:path"));
+
+// src/server/crypto.ts
+var import_node_crypto = __toESM(require("node:crypto"));
+var DUMMY_SALT = "00000000000000000000000000000000";
+var DUMMY_HASH = hashPassword("__masmorra_dummy_password__", DUMMY_SALT);
+function normalizeUsername(value) {
+  return String(value ?? "").trim().toLowerCase();
+}
+function isValidUsername(username) {
+  return /^[a-z0-9_.-]{3,16}$/.test(username);
+}
+function generateSalt() {
+  return import_node_crypto.default.randomBytes(16).toString("hex");
+}
+function hashPassword(password, salt) {
+  return import_node_crypto.default.scryptSync(String(password), salt, 32).toString("hex");
+}
+function verifyPassword(password, salt, expectedHex) {
+  if (!salt || !expectedHex) {
+    const dummyActual = hashPassword(password, DUMMY_SALT);
+    timingSafeHexEqual(dummyActual, DUMMY_HASH);
+    return false;
   }
-  if (m.t === 'pleave') { partyLeave(s.user); return; }
+  const actual = hashPassword(password, salt);
+  return timingSafeHexEqual(actual, expectedHex);
 }
-
-server.on('upgrade', (req, sock) => {
-  const url = new URL(req.url, 'http://x');
-  const U = url.pathname === '/ws' ? userByToken(url.searchParams.get('token')) : null;
-  const key = req.headers['sec-websocket-key'];
-  if (!U || !key) { sock.destroy(); return; }
-  const acc = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
-  sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + acc + '\r\n\r\n');
-  sock.setNoDelay(true);
-  for (const o of [...SOCK]) if (o.user === U.name) { o.dead = true; try { o.sock.destroy(); } catch (e) { } SOCK.delete(o); }
-  const s = { sock, user: U.name, name: U.name, x: 0, y: 0, where: 'town', last: Date.now(), buf: Buffer.alloc(0) };
-  SOCK.add(s); console.log('Entrou:', U.name, `(${SOCK.size} online)`);
-  sys(`${U.name} entrou no jogo.`);
-  const k = partyOf(U.name); if (k) partyPush(k);
-  sock.on('data', d => {
-    s.buf = Buffer.concat([s.buf, d]);
-    while (s.buf.length >= 2) {
-      const b0 = s.buf[0], b1 = s.buf[1], op = b0 & 15, masked = b1 & 128; let len = b1 & 127, off = 2;
-      if (len === 126) { if (s.buf.length < 4) return; len = s.buf.readUInt16BE(2); off = 4; }
-      else if (len === 127) { if (s.buf.length < 10) return; len = Number(s.buf.readBigUInt64BE(2)); off = 10; }
-      if (len > 65536) { sock.destroy(); return; }
-      const need = off + (masked ? 4 : 0) + len; if (s.buf.length < need) return;
-      let pl = s.buf.slice(off + (masked ? 4 : 0), need);
-      if (masked) { const mk = s.buf.slice(off, off + 4); pl = Buffer.from(pl); for (let i = 0; i < pl.length; i++) pl[i] ^= mk[i & 3]; }
-      s.buf = s.buf.slice(need);
-      if (op === 8) { sock.end(); return; }
-      if (op === 9) { try { sock.write(Buffer.concat([Buffer.from([0x8A, pl.length]), pl])); } catch (e) { } continue; }
-      if (op === 1) { try { onMsg(s, JSON.parse(pl.toString('utf8'))); } catch (e) { } }
-    }
-  });
-  const bye = () => { if (!SOCK.has(s)) return; SOCK.delete(s); s.dead = true; console.log('Saiu:', U.name, `(${SOCK.size} online)`); };
-  sock.on('close', bye); sock.on('error', bye);
-});
-
-// manda a lista de quem está online 6x por segundo
-setInterval(() => {
-  const list = [...SOCK].map(s => { const C = clanOf(s.user); return { u: s.user, n: s.name, x: Math.round(s.x), y: Math.round(s.y), d: s.dir | 0, m: s.mv ? 1 : 0, c: s.cls, l: s.lv | 0, wh: s.where, w: s.w | 0, f: s.fem ? 1 : 0, tag: C ? C.tag : '', pt: partyOf(s.user) || '' }; });
-  for (const s of SOCK) wsSend(s, { t: 'players', list });
-}, 166);
-
-server.listen(PORT, () => {
-  const ips = []; for (const L of Object.values(os.networkInterfaces())) for (const a of L || []) if (a.family === 'IPv4' && !a.internal) ips.push(a.address);
-  console.log('\n=============================================');
-  console.log('  Servidor do jogo ligado!');
-  console.log('  Neste PC:        http://localhost:' + PORT);
-  for (const ip of ips) console.log('  Mesma rede Wi-Fi: http://' + ip + ':' + PORT);
-  console.log('  Banco de dados:  ' + DBF);
-  console.log('=============================================\n');
-});
-
-
-/* ---------- atualização automática pelo GitHub ---------- */
-const https = require('https');
-const REPO = 'BielRj-rj/masmorra', BRANCH = 'main';
-const TOKF = path.join(__dirname, 'token-github.txt');
-function ghToken() { for (const f of [TOKF, TOKF + '.txt']) { try { const t = fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '').trim(); if (t) return t; } catch (e) { } } return ''; }
-function ghGet(url, raw) {
-  return new Promise((ok, no) => {
-    const h = { 'User-Agent': 'masmorra-servidor', Accept: raw ? 'application/vnd.github.raw' : 'application/vnd.github+json' };
-    const t = ghToken(); if (t) h.Authorization = 'Bearer ' + t;
-    https.get(url, { headers: h }, r => {
-      if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) { r.resume(); return ghGet(r.headers.location, raw).then(ok, no); }
-      const ch = []; r.on('data', c => ch.push(c)); r.on('end', () => { const b = Buffer.concat(ch); if (r.statusCode !== 200) return no(new Error('GitHub ' + r.statusCode)); ok(raw ? b : JSON.parse(b.toString('utf8'))); });
-    }).on('error', no);
-  });
-}
-const blobSha = b => crypto.createHash('sha1').update(Buffer.concat([Buffer.from('blob ' + b.length + '\0'), b])).digest('hex');
-let lastTree = '', updating = false, warned = false;
-async function checkUpdate(first) {
-  if (updating) return; updating = true;
+function timingSafeHexEqual(aHex, bHex) {
   try {
-    const c = await ghGet(`https://api.github.com/repos/${REPO}/commits/${BRANCH}`);
-    const tree = c.commit.tree.sha; if (tree === lastTree) return;
-    const t = await ghGet(`https://api.github.com/repos/${REPO}/git/trees/${tree}?recursive=1`);
-    let n = 0, selfChanged = false;
-    for (const f of t.tree) {
-      if (f.type !== 'blob') continue;
-      if (!(f.path.startsWith('jogo/') || f.path === 'server.js' || f.path === 'iniciar.bat' || f.path === 'LEIA-ME.txt')) continue;
-      const local = path.join(__dirname, f.path);
-      let cur = null; try { cur = fs.readFileSync(local); } catch (e) { }
-      if (cur && blobSha(cur) === f.sha) continue;
-      const data = await ghGet(`https://api.github.com/repos/${REPO}/git/blobs/${f.sha}`, true);
-      fs.mkdirSync(path.dirname(local), { recursive: true });
-      fs.writeFileSync(local + '.novo', data); fs.renameSync(local + '.novo', local); n++;
-      if (f.path === 'server.js') selfChanged = true;
-    }
-    lastTree = tree;
-    if (n) { const old = VER; calcVer(); if (VER !== old) for (const so of SOCK) wsSend(so, { t: 'reload', ver: VER }); }
-    if (n) console.log(`\n>>> Jogo atualizado pelo GitHub (${n} arquivo${n > 1 ? 's' : ''}). Peça pra recarregar a página.`);
-    else if (first) console.log('Jogo já está na versão mais nova.');
-    if (selfChanged) { console.log('>>> O servidor foi atualizado. Reiniciando...'); setTimeout(() => process.exit(42), 800); }
-  } catch (e) {
-    if (!warned) { warned = true; console.log('\n(Não consegui checar atualizações no GitHub: ' + e.message + (ghToken() ? '' : '. Falta o arquivo token-github.txt — veja o LEIA-ME.') + ')\n'); }
-  } finally { updating = false; }
+    const a = Buffer.from(aHex, "hex");
+    const b = Buffer.from(bHex, "hex");
+    if (a.length !== b.length || a.length === 0) return false;
+    return import_node_crypto.default.timingSafeEqual(a, b);
+  } catch {
+    return false;
+  }
 }
-setTimeout(() => checkUpdate(true), 1500);
-setInterval(() => checkUpdate(false), 3 * 60 * 1000);
+function generateOpaqueToken() {
+  return import_node_crypto.default.randomBytes(24).toString("hex");
+}
+function digestToken(rawToken) {
+  return "sha256:" + import_node_crypto.default.createHash("sha256").update(rawToken).digest("hex");
+}
+var WsTicketStore = class {
+  constructor(ttlMs = 3e4, now = () => Date.now()) {
+    this.ttlMs = ttlMs;
+    this.now = now;
+  }
+  tickets = /* @__PURE__ */ new Map();
+  issue(user) {
+    this.prune();
+    const ticket = import_node_crypto.default.randomBytes(20).toString("hex");
+    this.tickets.set(ticket, { user, expiresAt: this.now() + this.ttlMs });
+    return { ticket, expiresInMs: this.ttlMs };
+  }
+  consume(ticket) {
+    const entry = this.tickets.get(ticket);
+    if (!entry) return null;
+    this.tickets.delete(ticket);
+    if (entry.expiresAt < this.now()) return null;
+    return entry.user;
+  }
+  prune() {
+    const t = this.now();
+    for (const [key, entry] of this.tickets) {
+      if (entry.expiresAt < t) this.tickets.delete(key);
+    }
+  }
+};
 
-// mostra o link público do Cloudflare quando ele aparecer no log
-const TLOG = path.join(__dirname, 'dados', 'tunel.log'); let shown = '';
-setInterval(() => {
-  fs.readFile(TLOG, 'utf8', (e, t) => {
-    if (e) return; const m = t.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/g); if (!m) return; const u = m[m.length - 1];
-    if (u === shown) return; shown = u;
-    fs.writeFileSync(path.join(__dirname, 'LINK-DO-JOGO.txt'), u + '\r\n');
-    console.log('\n#############################################');
-    console.log('  LINK PRA MANDAR PRA QUEM VAI JOGAR:');
-    console.log('  ' + u);
-    console.log('  (também salvo em LINK-DO-JOGO.txt)');
-    console.log('#############################################\n');
+// src/server/db.ts
+var MAX_ACTIVE_TOKENS_PER_USER = 5;
+function migratePlaintextTokens(db) {
+  let migrated = false;
+  for (const user of Object.values(db.users)) {
+    if (!Array.isArray(user.tokens)) {
+      user.tokens = [];
+      continue;
+    }
+    user.tokens = user.tokens.map((tok) => {
+      if (tok.startsWith("sha256:")) return tok;
+      migrated = true;
+      return digestToken(tok);
+    });
+  }
+  return migrated;
+}
+var InMemoryGameStore = class {
+  db;
+  dirty = false;
+  constructor(initial) {
+    this.db = {
+      users: initial?.users ?? {},
+      clans: initial?.clans ?? {}
+    };
+    if (migratePlaintextTokens(this.db)) {
+      this.dirty = true;
+    }
+  }
+  getUser(username) {
+    return this.db.users[username] ?? null;
+  }
+  createUser(user) {
+    this.db.users[user.name] = user;
+    this.markDirty();
+  }
+  issueSessionToken(user) {
+    const raw = generateOpaqueToken();
+    const hashed = digestToken(raw);
+    user.tokens = (user.tokens ?? []).slice(-(MAX_ACTIVE_TOKENS_PER_USER - 1));
+    user.tokens.push(hashed);
+    this.markDirty();
+    return raw;
+  }
+  findUserByToken(rawToken) {
+    if (!rawToken) return null;
+    const expectedHex = digestToken(rawToken).slice("sha256:".length);
+    for (const user of Object.values(this.db.users)) {
+      for (const stored of user.tokens ?? []) {
+        if (!stored.startsWith("sha256:")) continue;
+        if (timingSafeHexEqual(stored.slice("sha256:".length), expectedHex)) {
+          return user;
+        }
+      }
+    }
+    return null;
+  }
+  revokeToken(user, rawToken) {
+    const expectedHex = digestToken(rawToken).slice("sha256:".length);
+    user.tokens = (user.tokens ?? []).filter((stored) => {
+      if (!stored.startsWith("sha256:")) return true;
+      return !timingSafeHexEqual(stored.slice("sha256:".length), expectedHex);
+    });
+    this.markDirty();
+  }
+  saveProgress(user, save) {
+    user.save = save;
+    user.saved = Date.now();
+    this.markDirty();
+  }
+  listClans() {
+    return Object.values(this.db.clans);
+  }
+  getClanByKey(lowerName) {
+    return this.db.clans[lowerName] ?? null;
+  }
+  findClanOfUser(username) {
+    for (const clan of Object.values(this.db.clans)) {
+      if (clan.members.includes(username)) return clan;
+    }
+    return null;
+  }
+  putClan(clan) {
+    this.db.clans[clan.name.toLowerCase()] = clan;
+    this.markDirty();
+  }
+  deleteClan(lowerName) {
+    delete this.db.clans[lowerName];
+    this.markDirty();
+  }
+  markDirty() {
+    this.dirty = true;
+  }
+  flush() {
+    this.dirty = false;
+  }
+  dispose() {
+    this.flush();
+  }
+};
+var FileGameStore = class extends InMemoryGameStore {
+  constructor(filePath, flushIntervalMs = 1500) {
+    import_node_fs.default.mkdirSync(import_node_path2.default.dirname(filePath), { recursive: true });
+    let loaded = {};
+    try {
+      loaded = JSON.parse(import_node_fs.default.readFileSync(filePath, "utf8"));
+    } catch {
+    }
+    super(loaded);
+    this.filePath = filePath;
+    this.timer = setInterval(() => this.flush(), flushIntervalMs);
+    this.timer.unref?.();
+  }
+  timer;
+  flush() {
+    if (!this.dirty) return;
+    this.dirty = false;
+    const tmp = this.filePath + ".tmp";
+    try {
+      import_node_fs.default.writeFileSync(tmp, JSON.stringify(this.db));
+      try {
+        import_node_fs.default.copyFileSync(this.filePath, this.filePath + ".bak");
+      } catch {
+      }
+      import_node_fs.default.renameSync(tmp, this.filePath);
+    } catch (err) {
+      console.error("Erro ao salvar o banco:", err.message);
+      this.dirty = true;
+    }
+  }
+  dispose() {
+    clearInterval(this.timer);
+    this.flush();
+  }
+};
+
+// src/server/http.ts
+var import_node_fs3 = __toESM(require("node:fs"));
+var import_node_http = __toESM(require("node:http"));
+var import_node_path4 = __toESM(require("node:path"));
+
+// src/server/rate-limit.ts
+var SlidingWindowRateLimiter = class {
+  constructor(maxRequests = 20, windowMs = 6e4, now = () => Date.now()) {
+    this.maxRequests = maxRequests;
+    this.windowMs = windowMs;
+    this.now = now;
+  }
+  buckets = /* @__PURE__ */ new Map();
+  isLimited(key) {
+    const current = this.now();
+    const existing = this.buckets.get(key) ?? [];
+    const recent = existing.filter((ts) => current - ts < this.windowMs);
+    recent.push(current);
+    this.buckets.set(key, recent);
+    return recent.length > this.maxRequests;
+  }
+};
+
+// src/server/routes.ts
+var SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Referrer-Policy": "no-referrer"
+};
+function sendJson(res, code, payload) {
+  const body = JSON.stringify(payload);
+  res.writeHead(code, {
+    ...SECURITY_HEADERS,
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store"
   });
-}, 2000);
+  res.end(body);
+}
+function readJsonBody(req, maxBytes) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > maxBytes) {
+        reject(new Error("grande demais"));
+        req.destroy();
+      } else {
+        chunks.push(chunk);
+      }
+    });
+    req.on("end", () => {
+      try {
+        if (chunks.length === 0) return resolve({});
+        const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          return reject(new Error("corpo deve ser objeto JSON"));
+        }
+        resolve(parsed);
+      } catch (err) {
+        reject(err);
+      }
+    });
+    req.on("error", reject);
+  });
+}
+async function handleApiRequest(req, res, url, deps) {
+  const { store: store2, hub, rateLimiter, wsTickets, getVersion } = deps;
+  const authHeader = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+  const me = store2.findUserByToken(authHeader);
+  const pathname = url.pathname;
+  const clientIp = req.socket.remoteAddress || "unknown";
+  try {
+    if (pathname === "/api/ping") {
+      return sendJson(res, 200, { ok: true, game: "masmorra", ver: getVersion() });
+    }
+    if (pathname === "/api/register" && req.method === "POST") {
+      if (rateLimiter.isLimited(clientIp)) {
+        return sendJson(res, 429, { erro: "Muitas tentativas. Espere um minuto." });
+      }
+      const body = await readJsonBody(req, 4096);
+      const username = normalizeUsername(body.user);
+      const pass = String(body.pass ?? "");
+      if (!isValidUsername(username)) {
+        return sendJson(res, 400, { erro: "Usu\xE1rio: 3 a 16 letras ou n\xFAmeros, sem espa\xE7o." });
+      }
+      if (pass.length < 4 || pass.length > 128) {
+        return sendJson(res, 400, { erro: "Senha com pelo menos 4 caracteres." });
+      }
+      if (store2.getUser(username)) {
+        return sendJson(res, 409, { erro: "Esse usu\xE1rio j\xE1 existe." });
+      }
+      const salt = generateSalt();
+      const user = {
+        name: username,
+        salt,
+        hash: hashPassword(pass, salt),
+        created: Date.now(),
+        save: null,
+        tokens: []
+      };
+      store2.createUser(user);
+      const token = store2.issueSessionToken(user);
+      console.log("Nova conta:", username);
+      return sendJson(res, 200, { token, user: username, save: null });
+    }
+    if (pathname === "/api/login" && req.method === "POST") {
+      if (rateLimiter.isLimited(clientIp)) {
+        return sendJson(res, 429, { erro: "Muitas tentativas. Espere um minuto." });
+      }
+      const body = await readJsonBody(req, 4096);
+      const username = normalizeUsername(body.user);
+      const pass = String(body.pass ?? "");
+      const user = store2.getUser(username);
+      const valid = verifyPassword(pass, user?.salt ?? null, user?.hash ?? null);
+      if (!user || !valid) {
+        return sendJson(res, 401, { erro: "Usu\xE1rio ou senha errados." });
+      }
+      const token = store2.issueSessionToken(user);
+      return sendJson(res, 200, { token, user: username, save: user.save });
+    }
+    if (!me) {
+      return sendJson(res, 401, { erro: "Entre na sua conta de novo." });
+    }
+    if (pathname === "/api/me") {
+      return sendJson(res, 200, { user: me.name, save: me.save });
+    }
+    if (pathname === "/api/ws-ticket" && req.method === "POST") {
+      return sendJson(res, 200, wsTickets.issue(me.name));
+    }
+    if (pathname === "/api/save" && req.method === "PUT") {
+      const body = await readJsonBody(req, 3e6);
+      if (!body.save || typeof body.save !== "object" || Array.isArray(body.save)) {
+        return sendJson(res, 400, { erro: "save inv\xE1lido" });
+      }
+      store2.saveProgress(me, body.save);
+      if (typeof body.lv === "number") {
+        hub.updatePlayerLevel(me.name, body.lv);
+      }
+      return sendJson(res, 200, { ok: true });
+    }
+    if (pathname === "/api/logout" && req.method === "POST") {
+      store2.revokeToken(me, authHeader);
+      return sendJson(res, 200, { ok: true });
+    }
+    if (pathname === "/api/clan/list") {
+      return sendJson(res, 200, {
+        clans: store2.listClans().map((c) => ({
+          name: c.name,
+          tag: c.tag,
+          owner: c.owner,
+          n: c.members.length
+        })),
+        mine: store2.findClanOfUser(me.name)
+      });
+    }
+    if (pathname === "/api/clan/create" && req.method === "POST") {
+      const body = await readJsonBody(req, 4096);
+      const name = String(body.name ?? "").trim().slice(0, 20);
+      const tag = String(body.tag ?? "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
+      if (store2.findClanOfUser(me.name)) {
+        return sendJson(res, 400, { erro: "Voc\xEA j\xE1 est\xE1 num cl\xE3." });
+      }
+      if (name.length < 3 || tag.length < 2) {
+        return sendJson(res, 400, { erro: "Nome com 3+ letras e sigla com 2 a 4 letras." });
+      }
+      if (store2.getClanByKey(name.toLowerCase())) {
+        return sendJson(res, 409, { erro: "J\xE1 existe um cl\xE3 com esse nome." });
+      }
+      const clan = {
+        name,
+        tag,
+        owner: me.name,
+        members: [me.name],
+        created: Date.now()
+      };
+      store2.putClan(clan);
+      hub.broadcastSystemMessage(`O cl\xE3 [${tag}] ${name} foi fundado por ${me.name}!`);
+      return sendJson(res, 200, { mine: clan });
+    }
+    if (pathname === "/api/clan/join" && req.method === "POST") {
+      const body = await readJsonBody(req, 4096);
+      const clan = store2.getClanByKey(String(body.name ?? "").toLowerCase());
+      if (!clan) return sendJson(res, 404, { erro: "Cl\xE3 n\xE3o encontrado." });
+      if (store2.findClanOfUser(me.name)) {
+        return sendJson(res, 400, { erro: "Saia do seu cl\xE3 antes." });
+      }
+      if (clan.members.length >= 30) {
+        return sendJson(res, 400, { erro: "Cl\xE3 cheio (30)." });
+      }
+      clan.members.push(me.name);
+      store2.markDirty();
+      hub.broadcastClanMessage(clan, `${me.name} entrou no cl\xE3!`);
+      return sendJson(res, 200, { mine: clan });
+    }
+    if (pathname === "/api/clan/leave" && req.method === "POST") {
+      const clan = store2.findClanOfUser(me.name);
+      if (!clan) return sendJson(res, 200, { mine: null });
+      clan.members = clan.members.filter((m) => m !== me.name);
+      if (clan.members.length === 0) {
+        store2.deleteClan(clan.name.toLowerCase());
+      } else {
+        if (clan.owner === me.name) clan.owner = clan.members[0];
+        store2.markDirty();
+      }
+      hub.broadcastClanMessage(clan, `${me.name} saiu do cl\xE3.`);
+      return sendJson(res, 200, { mine: null });
+    }
+    return sendJson(res, 404, { erro: "n\xE3o encontrado" });
+  } catch {
+    return sendJson(res, 400, { erro: "pedido inv\xE1lido" });
+  }
+}
+
+// src/server/updater.ts
+var import_node_crypto2 = __toESM(require("node:crypto"));
+var import_node_fs2 = __toESM(require("node:fs"));
+var import_node_https = __toESM(require("node:https"));
+var import_node_path3 = __toESM(require("node:path"));
+function calculateClientVersion(gameDir) {
+  try {
+    const content = import_node_fs2.default.readFileSync(import_node_path3.default.join(gameDir, "index.html"));
+    return import_node_crypto2.default.createHash("sha1").update(content).digest("hex").slice(0, 12);
+  } catch {
+    return "";
+  }
+}
+function readGithubToken(rootDir) {
+  const tokenFile = import_node_path3.default.join(rootDir, "token-github.txt");
+  for (const candidate of [tokenFile, tokenFile + ".txt"]) {
+    try {
+      const value = import_node_fs2.default.readFileSync(candidate, "utf8").replace(/^\uFEFF/, "").trim();
+      if (value) return value;
+    } catch {
+    }
+  }
+  return "";
+}
+function githubGet(url, token, raw) {
+  return new Promise((resolve, reject) => {
+    const headers = {
+      "User-Agent": "masmorra-servidor",
+      Accept: raw ? "application/vnd.github.raw" : "application/vnd.github+json"
+    };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    import_node_https.default.get(url, { headers }, (res) => {
+      if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        res.resume();
+        githubGet(res.headers.location, token, raw).then(resolve, reject);
+        return;
+      }
+      const chunks = [];
+      res.on("data", (c) => chunks.push(c));
+      res.on("end", () => {
+        const buf = Buffer.concat(chunks);
+        if (res.statusCode !== 200) {
+          return reject(new Error(`GitHub ${res.statusCode}`));
+        }
+        resolve(raw ? buf : JSON.parse(buf.toString("utf8")));
+      });
+    }).on("error", reject);
+  });
+}
+function gitBlobSha(buf) {
+  return import_node_crypto2.default.createHash("sha1").update(Buffer.concat([Buffer.from(`blob ${buf.length}\0`), buf])).digest("hex");
+}
+function startAutoUpdater(config2, onClientUpdated) {
+  let lastTree = "";
+  let updating = false;
+  let warned = false;
+  async function checkUpdate(first) {
+    if (updating) return;
+    updating = true;
+    const token = readGithubToken(config2.rootDir);
+    try {
+      const commit = await githubGet(
+        `https://api.github.com/repos/${config2.githubRepo}/commits/${config2.githubBranch}`,
+        token,
+        false
+      );
+      const treeSha = commit.commit.tree.sha;
+      if (treeSha === lastTree) return;
+      const treeResp = await githubGet(
+        `https://api.github.com/repos/${config2.githubRepo}/git/trees/${treeSha}?recursive=1`,
+        token,
+        false
+      );
+      let updatedCount = 0;
+      let serverChanged = false;
+      for (const entry of treeResp.tree) {
+        if (entry.type !== "blob") continue;
+        const isManagedFile = entry.path.startsWith("jogo/") || entry.path === "server.js" || entry.path === "iniciar.bat" || entry.path === "LEIA-ME.txt";
+        if (!isManagedFile) continue;
+        const localPath = import_node_path3.default.join(config2.rootDir, entry.path);
+        let current = null;
+        try {
+          current = import_node_fs2.default.readFileSync(localPath);
+        } catch {
+        }
+        if (current && gitBlobSha(current) === entry.sha) continue;
+        const data = await githubGet(
+          `https://api.github.com/repos/${config2.githubRepo}/git/blobs/${entry.sha}`,
+          token,
+          true
+        );
+        import_node_fs2.default.mkdirSync(import_node_path3.default.dirname(localPath), { recursive: true });
+        import_node_fs2.default.writeFileSync(localPath + ".novo", data);
+        import_node_fs2.default.renameSync(localPath + ".novo", localPath);
+        updatedCount++;
+        if (entry.path === "server.js") serverChanged = true;
+      }
+      lastTree = treeSha;
+      if (updatedCount > 0) {
+        const newVer = calculateClientVersion(config2.gameDir);
+        onClientUpdated(newVer);
+        console.log(
+          `
+>>> Jogo atualizado pelo GitHub (${updatedCount} arquivo${updatedCount > 1 ? "s" : ""}). Pe\xE7a pra recarregar a p\xE1gina.`
+        );
+      } else if (first) {
+        console.log("Jogo j\xE1 est\xE1 na vers\xE3o mais nova.");
+      }
+      if (serverChanged) {
+        console.log(">>> O servidor foi atualizado. Reiniciando...");
+        setTimeout(() => process.exit(42), 800);
+      }
+    } catch (err) {
+      if (!warned) {
+        warned = true;
+        console.log(
+          `
+(N\xE3o consegui checar atualiza\xE7\xF5es no GitHub: ${err.message}${token ? "" : ". Falta o arquivo token-github.txt \u2014 veja o LEIA-ME."})
+`
+        );
+      }
+    } finally {
+      updating = false;
+    }
+  }
+  const initialTimer = setTimeout(() => {
+    void checkUpdate(true);
+  }, 1500);
+  const pollTimer = setInterval(() => {
+    void checkUpdate(false);
+  }, 3 * 60 * 1e3);
+  initialTimer.unref?.();
+  pollTimer.unref?.();
+  return () => {
+    clearTimeout(initialTimer);
+    clearInterval(pollTimer);
+  };
+}
+function startTunnelWatcher(config2) {
+  const tunnelLog = import_node_path3.default.join(config2.dataDir, "tunel.log");
+  let shownUrl = "";
+  const timer = setInterval(() => {
+    import_node_fs2.default.readFile(tunnelLog, "utf8", (err, text) => {
+      if (err) return;
+      const matches = text.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/g);
+      if (!matches) return;
+      const latest = matches[matches.length - 1];
+      if (latest === shownUrl) return;
+      shownUrl = latest;
+      import_node_fs2.default.writeFileSync(import_node_path3.default.join(config2.rootDir, "LINK-DO-JOGO.txt"), latest + "\r\n");
+      console.log("\n#############################################");
+      console.log("  LINK PRA MANDAR PRA QUEM VAI JOGAR:");
+      console.log("  " + latest);
+      console.log("  (tamb\xE9m salvo em LINK-DO-JOGO.txt)");
+      console.log("#############################################\n");
+    });
+  }, 2e3);
+  timer.unref?.();
+  return () => clearInterval(timer);
+}
+
+// src/server/ws.ts
+var import_node_crypto3 = __toESM(require("node:crypto"));
+var WS_MAGIC_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
+var MAX_FRAME_BYTES = 65536;
+function encodeWsTextFrame(payload) {
+  const data = Buffer.from(JSON.stringify(payload));
+  let head;
+  if (data.length < 126) {
+    head = Buffer.from([129, data.length]);
+  } else if (data.length < 65536) {
+    head = Buffer.alloc(4);
+    head[0] = 129;
+    head[1] = 126;
+    head.writeUInt16BE(data.length, 2);
+  } else {
+    head = Buffer.alloc(10);
+    head[0] = 129;
+    head[1] = 127;
+    head.writeBigUInt64BE(BigInt(data.length), 2);
+  }
+  return Buffer.concat([head, data]);
+}
+var RealtimeHub = class {
+  constructor(store2, wsTickets, broadcastIntervalMs = 166) {
+    this.store = store2;
+    this.wsTickets = wsTickets;
+    this.broadcastIntervalMs = broadcastIntervalMs;
+  }
+  clients = /* @__PURE__ */ new Set();
+  parties = {};
+  partySeq = 0;
+  broadcastTimer = null;
+  start() {
+    if (this.broadcastTimer) return;
+    this.broadcastTimer = setInterval(() => this.broadcastPlayers(), this.broadcastIntervalMs);
+    this.broadcastTimer.unref?.();
+  }
+  stop() {
+    if (this.broadcastTimer) {
+      clearInterval(this.broadcastTimer);
+      this.broadcastTimer = null;
+    }
+    for (const client of [...this.clients]) {
+      client.dead = true;
+      try {
+        client.sock.destroy();
+      } catch {
+      }
+      this.clients.delete(client);
+    }
+  }
+  send(client, payload) {
+    if (client.dead) return;
+    try {
+      client.sock.write(encodeWsTextFrame(payload));
+    } catch {
+    }
+  }
+  broadcastSystemMessage(msg) {
+    const out = { t: "chat", ch: "sys", from: "", msg, ts: Date.now() };
+    for (const client of this.clients) this.send(client, out);
+  }
+  broadcastClanMessage(clan, msg) {
+    const out = { t: "chat", ch: "clan", from: "", msg, ts: Date.now() };
+    for (const client of this.clients) {
+      if (clan.members.includes(client.user)) this.send(client, out);
+    }
+  }
+  broadcastReload(ver) {
+    for (const client of this.clients) this.send(client, { t: "reload", ver });
+  }
+  updatePlayerLevel(username, lv) {
+    const client = this.findByUsername(username);
+    if (client && Number.isFinite(lv)) client.lv = lv | 0;
+  }
+  handleUpgrade(req, sock) {
+    const url = new URL(req.url || "/", "http://localhost");
+    if (url.pathname !== "/ws") {
+      sock.destroy();
+      return;
+    }
+    const key = req.headers["sec-websocket-key"];
+    if (typeof key !== "string" || !key) {
+      sock.destroy();
+      return;
+    }
+    const ticketParam = url.searchParams.get("ticket");
+    const tokenParam = url.searchParams.get("token");
+    let username = null;
+    if (ticketParam) {
+      username = this.wsTickets.consume(ticketParam);
+    } else if (tokenParam) {
+      const user = this.store.findUserByToken(tokenParam);
+      username = user ? user.name : null;
+    }
+    if (!username) {
+      sock.destroy();
+      return;
+    }
+    const accept = import_node_crypto3.default.createHash("sha1").update(key + WS_MAGIC_GUID).digest("base64");
+    sock.write(
+      `HTTP/1.1 101 Switching Protocols\r
+Upgrade: websocket\r
+Connection: Upgrade\r
+Sec-WebSocket-Accept: ${accept}\r
+\r
+`
+    );
+    if ("setNoDelay" in sock && typeof sock.setNoDelay === "function") {
+      sock.setNoDelay(true);
+    }
+    for (const other of [...this.clients]) {
+      if (other.user === username) {
+        other.dead = true;
+        try {
+          other.sock.destroy();
+        } catch {
+        }
+        this.clients.delete(other);
+      }
+    }
+    const client = {
+      sock,
+      user: username,
+      name: username,
+      x: 0,
+      y: 0,
+      dir: 2,
+      mv: false,
+      lv: 1,
+      where: "town",
+      w: 1,
+      fem: false,
+      last: Date.now(),
+      buf: Buffer.alloc(0)
+    };
+    this.clients.add(client);
+    console.log("Entrou:", username, `(${this.clients.size} online)`);
+    this.broadcastSystemMessage(`${username} entrou no jogo.`);
+    const partyId = this.partyOf(username);
+    if (partyId) this.pushPartyState(partyId);
+    sock.on("data", (chunk) => this.onSocketData(client, chunk));
+    const onDisconnect = () => {
+      if (!this.clients.has(client)) return;
+      this.clients.delete(client);
+      client.dead = true;
+      console.log("Saiu:", username, `(${this.clients.size} online)`);
+    };
+    sock.on("close", onDisconnect);
+    sock.on("error", onDisconnect);
+  }
+  findByUsername(username) {
+    for (const c of this.clients) {
+      if (c.user === username) return c;
+    }
+    return void 0;
+  }
+  partyOf(username) {
+    for (const [id, members] of Object.entries(this.parties)) {
+      if (members.includes(username)) return id;
+    }
+    return null;
+  }
+  pushPartyState(partyId) {
+    const members = this.parties[partyId] ?? [];
+    for (const member of members) {
+      const client = this.findByUsername(member);
+      if (client) this.send(client, { t: "party", members, leader: members[0] ?? null });
+    }
+  }
+  leaveParty(username) {
+    const partyId = this.partyOf(username);
+    if (!partyId) return;
+    this.parties[partyId] = this.parties[partyId].filter((member) => member !== username);
+    const leaver = this.findByUsername(username);
+    if (leaver) this.send(leaver, { t: "party", members: [], leader: null });
+    if (this.parties[partyId].length < 2) {
+      const remaining = this.parties[partyId];
+      delete this.parties[partyId];
+      for (const member of remaining) {
+        const client = this.findByUsername(member);
+        if (client) this.send(client, { t: "party", members: [], leader: null });
+      }
+    } else {
+      this.pushPartyState(partyId);
+    }
+  }
+  onMessage(client, msg) {
+    if (!msg || typeof msg !== "object") return;
+    switch (msg.t) {
+      case "pos": {
+        if (typeof msg.x === "number" && Number.isFinite(msg.x)) client.x = msg.x;
+        if (typeof msg.y === "number" && Number.isFinite(msg.y)) client.y = msg.y;
+        if (typeof msg.dir === "number" && Number.isFinite(msg.dir)) client.dir = msg.dir | 0;
+        if (typeof msg.cls === "string") client.cls = msg.cls.slice(0, 24);
+        if (typeof msg.name === "string") client.name = msg.name.slice(0, 24);
+        if (typeof msg.lv === "number" && Number.isFinite(msg.lv)) client.lv = msg.lv | 0;
+        if (typeof msg.where === "string") client.where = msg.where.slice(0, 24);
+        if (msg.mv !== void 0) client.mv = Boolean(msg.mv);
+        if (typeof msg.w === "number" && Number.isFinite(msg.w)) client.w = msg.w | 0;
+        if (msg.fem !== void 0) client.fem = Boolean(msg.fem);
+        client.last = Date.now();
+        return;
+      }
+      case "chat": {
+        const text = String(msg.msg ?? "").slice(0, 160).trim();
+        if (!text) return;
+        const out = {
+          t: "chat",
+          ch: msg.ch ?? "all",
+          from: client.name || client.user,
+          user: client.user,
+          msg: text,
+          ts: Date.now()
+        };
+        if (msg.ch === "clan") {
+          const clan = this.store.findClanOfUser(client.user);
+          if (!clan) {
+            this.send(client, { t: "chat", ch: "sys", msg: "Voc\xEA n\xE3o est\xE1 num cl\xE3." });
+            return;
+          }
+          for (const target of this.clients) {
+            if (clan.members.includes(target.user)) this.send(target, out);
+          }
+        } else if (msg.ch === "party") {
+          const partyId = this.partyOf(client.user);
+          if (!partyId) {
+            this.send(client, { t: "chat", ch: "sys", msg: "Voc\xEA n\xE3o est\xE1 num grupo." });
+            return;
+          }
+          for (const member of this.parties[partyId]) {
+            const target = this.findByUsername(member);
+            if (target) this.send(target, out);
+          }
+        } else {
+          out.ch = "all";
+          for (const target of this.clients) this.send(target, out);
+        }
+        return;
+      }
+      case "pinv": {
+        const target = this.findByUsername(msg.to);
+        if (!target || target === client) return;
+        this.send(target, { t: "pinv", from: client.user, name: client.name || client.user });
+        this.send(client, { t: "chat", ch: "sys", msg: `Convite enviado pra ${msg.to}.` });
+        return;
+      }
+      case "pacc": {
+        const host = this.findByUsername(msg.from);
+        if (!host) return;
+        this.leaveParty(client.user);
+        let partyId = this.partyOf(host.user);
+        if (!partyId) {
+          partyId = "p" + ++this.partySeq;
+          this.parties[partyId] = [host.user];
+        }
+        if (this.parties[partyId].length >= 4) {
+          this.send(client, { t: "chat", ch: "sys", msg: "Grupo cheio (4)." });
+          return;
+        }
+        this.parties[partyId].push(client.user);
+        this.pushPartyState(partyId);
+        return;
+      }
+      case "pleave": {
+        this.leaveParty(client.user);
+        return;
+      }
+    }
+  }
+  onSocketData(client, chunk) {
+    client.buf = Buffer.concat([client.buf, chunk]);
+    while (client.buf.length >= 2) {
+      const b0 = client.buf[0];
+      const b1 = client.buf[1];
+      const op = b0 & 15;
+      const masked = (b1 & 128) !== 0;
+      let len = b1 & 127;
+      let offset = 2;
+      if (len === 126) {
+        if (client.buf.length < 4) return;
+        len = client.buf.readUInt16BE(2);
+        offset = 4;
+      } else if (len === 127) {
+        if (client.buf.length < 10) return;
+        len = Number(client.buf.readBigUInt64BE(2));
+        offset = 10;
+      }
+      if (len > MAX_FRAME_BYTES) {
+        client.sock.destroy();
+        return;
+      }
+      const need = offset + (masked ? 4 : 0) + len;
+      if (client.buf.length < need) return;
+      let payload = client.buf.subarray(offset + (masked ? 4 : 0), need);
+      if (masked) {
+        const maskKey = client.buf.subarray(offset, offset + 4);
+        payload = Buffer.from(payload);
+        for (let i = 0; i < payload.length; i++) {
+          payload[i] ^= maskKey[i & 3];
+        }
+      }
+      client.buf = client.buf.subarray(need);
+      if (op === 8) {
+        client.sock.end();
+        return;
+      }
+      if (op === 9) {
+        try {
+          client.sock.write(Buffer.concat([Buffer.from([138, payload.length]), payload]));
+        } catch {
+        }
+        continue;
+      }
+      if (op === 1) {
+        try {
+          this.onMessage(client, JSON.parse(payload.toString("utf8")));
+        } catch {
+        }
+      }
+    }
+  }
+  broadcastPlayers() {
+    const list = [...this.clients].map((c) => {
+      const clan = this.store.findClanOfUser(c.user);
+      return {
+        u: c.user,
+        n: c.name,
+        x: Math.round(c.x),
+        y: Math.round(c.y),
+        d: c.dir | 0,
+        m: c.mv ? 1 : 0,
+        c: c.cls,
+        l: c.lv | 0,
+        wh: c.where,
+        w: c.w | 0,
+        f: c.fem ? 1 : 0,
+        tag: clan ? clan.tag : "",
+        pt: this.partyOf(c.user) || ""
+      };
+    });
+    for (const client of this.clients) {
+      this.send(client, { t: "players", list });
+    }
+  }
+};
+
+// src/server/http.ts
+var MIME_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".png": "image/png",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".map": "application/json; charset=utf-8",
+  ".webp": "image/webp",
+  ".jpg": "image/jpeg",
+  ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
+  ".woff2": "font/woff2"
+};
+function createApp(config2, store2) {
+  let version = calculateClientVersion(config2.gameDir);
+  const rateLimiter = new SlidingWindowRateLimiter(20, 6e4);
+  const wsTickets = new WsTicketStore(3e4);
+  const hub = new RealtimeHub(store2, wsTickets, config2.broadcastIntervalMs);
+  const server = import_node_http.default.createServer((req, res) => {
+    const url = new URL(req.url || "/", "http://localhost");
+    if (url.pathname.startsWith("/api/")) {
+      void handleApiRequest(req, res, url, {
+        store: store2,
+        hub,
+        rateLimiter,
+        wsTickets,
+        getVersion: () => version
+      });
+      return;
+    }
+    let reqPath = "/";
+    try {
+      reqPath = decodeURIComponent(url.pathname);
+    } catch {
+      res.writeHead(400);
+      res.end("caminho inv\xE1lido");
+      return;
+    }
+    if (reqPath === "/") reqPath = "/index.html";
+    const safeRelative = import_node_path4.default.normalize(reqPath).replace(/^(\.\.[/\\])+/, "");
+    const fullPath = import_node_path4.default.join(config2.gameDir, safeRelative);
+    if (!fullPath.startsWith(config2.gameDir)) {
+      res.writeHead(403);
+      res.end();
+      return;
+    }
+    import_node_fs3.default.readFile(fullPath, (err, data) => {
+      if (err) {
+        res.writeHead(404);
+        res.end("n\xE3o encontrado");
+        return;
+      }
+      const ext = import_node_path4.default.extname(fullPath).toLowerCase();
+      res.writeHead(200, {
+        "Content-Type": MIME_TYPES[ext] || "application/octet-stream",
+        "Cache-Control": reqPath.endsWith(".html") ? "no-cache" : "max-age=3600",
+        "X-Content-Type-Options": "nosniff"
+      });
+      res.end(data);
+    });
+  });
+  server.on("upgrade", (req, sock) => {
+    hub.handleUpgrade(req, sock);
+  });
+  hub.start();
+  return {
+    server,
+    hub,
+    getVersion: () => version,
+    setVersion: (ver) => {
+      version = ver;
+    },
+    close: () => new Promise((resolve) => {
+      hub.stop();
+      store2.dispose();
+      server.close(() => resolve());
+    })
+  };
+}
+
+// src/server/index.ts
+var config = loadConfig(process.cwd());
+var store = new FileGameStore(config.dbFile);
+var app = createApp(config, store);
+app.server.listen(config.port, () => {
+  const ips = [];
+  for (const list of Object.values(import_node_os.default.networkInterfaces())) {
+    for (const addr of list || []) {
+      if (addr.family === "IPv4" && !addr.internal) ips.push(addr.address);
+    }
+  }
+  console.log("\n=============================================");
+  console.log("  Servidor do jogo ligado!");
+  console.log("  Neste PC:        http://localhost:" + config.port);
+  for (const ip of ips) {
+    console.log("  Mesma rede Wi-Fi: http://" + ip + ":" + config.port);
+  }
+  console.log("  Banco de dados:  " + config.dbFile);
+  console.log("=============================================\n");
+});
+var stopUpdater = config.enableAutoUpdate ? startAutoUpdater(config, (newVer) => {
+  const oldVer = app.getVersion();
+  app.setVersion(newVer);
+  if (newVer && newVer !== oldVer) {
+    app.hub.broadcastReload(newVer);
+  }
+}) : () => {
+};
+var stopTunnel = config.enableTunnelWatcher ? startTunnelWatcher(config) : () => {
+};
+function shutdown() {
+  stopUpdater();
+  stopTunnel();
+  void app.close().finally(() => process.exit(0));
+}
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);

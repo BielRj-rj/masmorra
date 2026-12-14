@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Masmorra Survivors</title>
+<meta name="claude:search" content="RPG de ação no navegador: escolha sua classe, explore mundos e masmorras, ataque com o botão de ataque e use habilidades Q/E/R. Um mundo de 10 fases com mini chefe na fase 5 e chefão na fase 10. Parecido com Vampire Survivors, roguelite top-down com cartas de upgrade.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles/main.css">
+</head>
+<body>
+<div id="boot"><canvas id="bootcv"></canvas><div class="bootui"><h1 class="boottitle"><span>MASMORRA</span><small>Reinos de Valdoria</small></h1><div class="bootlow"><div class="bootbar"><i id="bootfill"></i></div><div class="boottxt" id="boottxt">Carregando o reino…</div><div class="bootgo">Toque pra começar</div></div><div class="bootver">versão alpha · nome provisório</div></div></div>
+<canvas id="cv"></canvas>
+
+<div id="hud">
+  <div class="hcard"><div class="hpor"><canvas id="hpor" width="96" height="96"></canvas><b id="lvl">1</b></div>
+    <div class="hbars"><div class="bar" id="hpb"><i></i><span></span></div><div class="bar" id="xpb"><i></i></div></div></div>
+  <button id="pbtn" aria-label="Pausar"><svg viewBox="0 0 10 10"><rect x="1.5" y="1" width="2.5" height="8" rx=".6"/><rect x="6" y="1" width="2.5" height="8" rx=".6"/></svg></button>
+  <div id="ph"></div>
+  <div id="dots"></div>
+  <div id="bossbar"><b id="bossname">Chefe</b><div class="bar"><i></i></div></div>
+</div>
+<button id="dash" aria-label="Dash">Dash</button><button id="atkb" aria-label="Atacar"><span>⚔</span><em>J</em></button><button id="sk1" class="skb" aria-label="Habilidade 1"></button><button id="sk2" class="skb" aria-label="Habilidade 2"></button><button id="sk3" class="skb" aria-label="Habilidade 3"></button>
+<div id="ban"></div>
+
+<div id="login" class="lgov"><div class="lgwin"><div class="cslogo"><b>MASMORRA</b><small>Reinos de Valdoria · online</small></div>
+<div id="lgform"><input id="lgu" maxlength="16" placeholder="Usuário" autocomplete="username" autocapitalize="none"><input id="lgp" type="password" maxlength="64" placeholder="Senha" autocomplete="current-password"><div id="lgerr" class="err"></div><button class="big" id="lgin">Entrar</button><button class="alt" id="lgnew">Criar conta nova</button><p class="sh">Usuário com 3 a 16 letras ou números. Seu progresso fica salvo no servidor.</p></div>
+<div id="lgmig" hidden><p id="lgmigtxt"></p><button class="big" id="lgmy">Levar meu progresso</button><button class="alt" id="lgmn">Começar do zero</button></div></div></div>
+<div id="netbar" hidden><button id="nbChat" aria-label="Chat">💬</button><button id="nbSoc" aria-label="Jogadores, grupo e clã">👥<em id="nbOn">1</em></button></div>
+<div id="chfeed" hidden></div>
+<div id="chatp" class="npan"><div class="nph"><b>💬 Chat</b><div class="chtabs"><button data-ch="all">Geral</button><button data-ch="clan">Clã</button><button data-ch="party">Grupo</button></div><button class="npx" id="chx">✕</button></div><div id="chlog"></div><div class="chin"><input id="chin" maxlength="160" placeholder="Escreva uma mensagem"><button id="chsend">Enviar</button></div></div>
+<div id="socp" class="npan"><div class="nph"><b>👥 Jogadores</b><button class="npx" id="socx">✕</button></div><div id="socbody"></div></div>
+<div id="pinv" hidden><span id="pinvtxt"></span><button id="pinvy">Aceitar</button><button id="pinvn" class="alt">Recusar</button></div>
+<div id="tjoy"><div id="tjoyk"></div></div><div class="atov" id="atov"><div class="atwin"><div class="athead"><b>⭐ Pontos de atributo</b><button id="atx" aria-label="Fechar">✕</button></div><p>Cada nível dá 2 pontos. Toque no + pra colocar onde quiser. Vale pra sempre no personagem.</p><div id="atbody"></div><button class="big" id="atok">Pronto</button></div></div><button id="atHud" class="atbtn" hidden>⭐ <em>0</em> pontos</button>
+<div class="ccov" id="cc">
+ <div class="ccbg"></div>
+ <div class="ccpane cc-create">
+  <div class="cchead"><button class="psx back" id="ccback" aria-label="Voltar">◀</button><b>Criar personagem</b></div>
+  <div class="ccstage"><canvas id="ccbig"></canvas><div class="ccrole" id="ccrole"></div></div>
+  <div class="ccinfo"><b id="cctit"></b><p id="ccdesc"></p><div class="ccbars" id="ccbars"></div></div>
+  <div class="ccls" id="ccls"></div>
+  <input id="ccname" maxlength="14" placeholder="Nome do personagem" autocomplete="off">
+  <button class="big" id="ccgo">Criar e entrar no reino</button><small class="ccnote" id="ccnote"></small>
+ </div>
+ <div class="ccpane cc-select">
+  <div class="cslogo"><b>MASMORRA</b><small>Reino de Valdoria</small></div>
+  <div class="cshero"><canvas id="csbig" width="220" height="220"></canvas><div class="csinfo" id="csinfo"></div></div>
+  <div class="cchead"><b>Seus personagens</b></div>
+  <div class="chlist" id="chlist"></div>
+  <div class="csrow"><div class="csvip"><b>👑 VIP</b><span>+20% de XP, baú diário e visual exclusivo</span><em>em breve</em></div><div class="csev"><b>🐉 Evento</b><span>Chefão mundial no fim de semana</span><em>em breve</em></div></div>
+  <div class="csnews"><b>📜 Novidades</b><ul><li><i>NOVO</i> Reino maior: Praça dos Portais, Lago da Lua, Fazenda do Tonho e Porto</li><li><i>NOVO</i> Um nível só pro herói, com pontos de atributo</li><li><i>NOVO</i> Habilidades nos botões Q, E e R</li><li><i>NOVO</i> Minas e masmorras dentro dos mundos</li><li>Em breve: pets no Canil, pesca com o Zé e viagens de navio</li></ul></div>
+  <button class="big" id="chgo">Entrar no reino</button>
+ </div>
+</div>
+<div class="ov show" id="menu">
+ <div id="hub">
+  <header id="top"><button id="avatar" data-go="heroi"><span class="avf"><canvas width="96" height="96" id="avc"></canvas><em id="tlvn">1</em></span><span class="avt"><b id="tname">Mago</b><span class="txp"><i id="txpb"></i></span><small id="tlvl">Poder 0</small></span></button><div class="pill"><img class="pxi" src="lpc/ui_coin.png" alt=""><b id="coins">0</b><u class="plus" data-go="loja">+</u></div></header>
+  <main id="tabs">
+   <section id="t-mapa" class="tab on">
+    <canvas id="town"></canvas>
+    <div class="tquest" id="tquest"></div><button class="tmount" id="tmount" hidden aria-label="Tapete voador">🧞</button>
+    <div class="tbottom"><button class="tround" id="tbHero"><svg viewBox="0 0 24 24"><path d="M12 2 4 6v5c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V6z"/></svg><small>Herói</small></button><button class="tprompt" id="tprompt" hidden></button><button id="atTown" class="atbtn atbt2" hidden>⭐ <em>0</em></button><button class="big" id="qplay">JOGAR</button><button class="tround" id="tbBag"><svg viewBox="0 0 24 24"><path d="M6 8h12l1 13H5zM9 8V6a3 3 0 0 1 6 0v2M9 13h6"/></svg><small>Mochila</small></button></div>
+    <div class="psheet" id="psheet"><div class="pshead"><button class="psx" id="psclose" aria-label="Voltar ao reino">✕</button></div>
+    <div class="wsel" id="wsel"><button class="wa" id="wprev" aria-label="Mundo anterior">◀</button><div class="wname"><small id="wnum">MUNDO 1</small><b id="wtit">Castelo do Rei Lich</b><span class="wdots" id="wdots"></span></div><button class="wa" id="wnext" aria-label="Próximo mundo">▶</button></div>
+    <div id="mapwrap"><svg id="map" viewBox="0 0 360 650" preserveAspectRatio="xMidYMid slice"></svg></div><div id="nodeinfo" hidden></div>
+    <div class="hstage"><b id="hsname"></b></div>
+    <div class="playbar"><button class="big" id="cont" style="display:none"></button><button class="big" id="play">Jogar</button></div></div>
+    <div class="tdlg" id="tdlg"><canvas id="tdstage"></canvas><div class="tdbox"><canvas id="tdbig" width="240" height="320"></canvas>
+     <div class="tdhead"><div class="tdpf"><canvas id="tdpor" width="128" height="128"></canvas></div><div class="tdnm"><b id="tdname"></b><small id="tdrole"></small></div><button class="psx" id="tdclose" aria-label="Fechar">✕</button></div>
+     <div class="tdsay" id="tdsay"><p id="tdtext"></p><i class="tdmore" id="tdmore">▼</i></div>
+     <div class="tdtabs" id="tdtabs"></div><div id="tdq"></div><div class="tdact" id="tdact"></div></div></div>
+   </section>
+   <section id="t-heroi" class="tab">
+    <div class="subt"><button data-h="heroi" class="on">Herói</button><button data-h="equip">Equipamento</button><button data-h="tal">Talentos</button></div>
+    <div class="hpane on" id="hp-heroi">
+    <button class="ccsw" id="ccsw">⇄ Trocar personagem</button><div class="classes" hidden>
+      <button class="cls sel" data-c="mago"><canvas width="96" height="96"></canvas><b>Mago</b></button>
+      <button class="cls" data-c="guerreiro"><canvas width="96" height="96"></canvas><b>Guerreiro</b></button>
+      <button class="cls" data-c="assassino"><canvas width="96" height="96"></canvas><b>Assassino</b></button>
+      <button class="cls" data-c="arqueiro"><canvas width="96" height="96"></canvas><b>Arqueiro</b></button>
+      <button class="cls" data-c="necromante"><canvas width="96" height="96"></canvas><b>Necro</b></button>
+      <button class="cls" data-c="curandeiro"><canvas width="96" height="96"></canvas><b>Curand.</b></button>
+    </div>
+    <div id="show"><div class="gcol"><div class="gs" id="gs-arma"></div><div class="gs" id="gs-amuleto"></div></div><canvas id="hero" width="480" height="480"></canvas><div class="gcol"><div class="gs" id="gs-armadura"></div><div class="gs pw" id="hpow"></div></div><div class="hname"><b id="hcls"></b><small id="clsdesc"></small></div><div class="rot">⟲ arraste pra girar</div></div>
+    <div id="hstats"></div>
+    </div>
+    <div class="hpane" id="hp-equip"><h3 class="th3">Equipamento <span class="coins" id="eqsum"></span></h3><div id="eq"></div></div>
+    <div class="hpane" id="hp-tal"><h3 class="th3">Talentos <span class="coins" id="talpts"></span></h3><div id="tal"></div></div>
+   </section>
+   <section id="t-loja" class="tab">
+    <div class="shead"><b>Loja</b><span>do <i id="shopcls">Mago</i></span><div class="ckbar" id="ckbar"></div></div>
+    <div class="sbanner"><canvas id="sban" width="360" height="120"></canvas><div><b>Baús de equipamento</b><small>Abra com chave e moedas. Quanto melhor o baú, melhor a raridade.</small></div></div>
+    <div id="chests"></div>
+    <div class="shead2">Melhorias permanentes</div><div class="shop2" id="shop"></div>
+   </section>
+   <section id="t-masm" class="tab">
+    <h2 class="th" style="font-size:24px;margin:0 0 2px">Masmorras</h2>
+    <p class="desc" style="margin:0 0 8px;font-size:12px"><img class="pxk" src="lpc/ui_key.png" alt="chave"> Chaves: até 3, ganha 1 a cada 2h. <b id="keytimer"></b></p>
+    <div id="modes"></div>
+   </section>
+   <section id="t-rank" class="tab">
+    <h2 class="th">Ranking</h2>
+    <h3 class="th3">História: quem chegou mais longe</h3><div id="rec"></div>
+    <h3 class="th3">Modo infinito: andar mais alto</h3><div id="recinf"></div>
+    <h3 class="th3">Clã</h3><p class="desc">Com o online, você vai poder criar um clã com seus amigos, jogar junto e disputar o ranking entre clãs.</p>
+   </section>
+  </main>
+  <button id="tabback" aria-label="Voltar ao reino">✕</button><nav id="nav">
+   <button data-t="heroi"><svg viewBox="0 0 24 24"><path d="M12 2 4 6v5c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V6z"/></svg>Herói</button>
+   <button data-t="loja"><svg viewBox="0 0 24 24"><path d="M4 9h16v11H4zM3 5h18v4H3zM12 5v15M9 5c-2 0-3-3 0-3 1.5 0 3 3 3 3s1.5-3 3-3c3 0 2 3 0 3"/></svg>Loja</button>
+   <button data-t="mapa" class="on mid"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg>Reino</button>
+   <button data-t="masm"><svg viewBox="0 0 24 24"><path d="M5 21V9a7 7 0 0 1 14 0v12zM9 21v-6h6v6M12 6v3"/></svg>Masmorras</button>
+   <button data-t="rank"><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0zM7 6H3a4 4 0 0 0 4 4M17 6h4a4 4 0 0 1-4 4M12 13v4M8 21h8l-1-4H9z"/></svg>Ranking</button>
+  </nav>
+ </div>
+</div>
+
+<div id="chestov"></div>
+<div id="dailyov"></div>
+<div class="ov" id="lv"><div class="wrap"><h2 id="lvt">Subiu de nível!</h2><div class="sub">Escolha uma carta</div><div id="cards"></div></div></div>
+
+<div class="ov" id="clr"><div class="box"><h2 id="clrt">Fase concluída!</h2><p id="clrp"></p><div class="btns"><button class="big" id="next">Próxima fase</button></div></div></div>
+
+<div class="ov" id="over"><div class="box"><h2 style="color:var(--hp)">Você caiu!</h2><p id="overp"></p><div class="stats" id="overs"></div><div class="btns"><button class="big" id="again">Jogar de novo</button><button class="ghost" id="tomenu">Voltar ao menu</button></div></div></div>
+
+<div class="ov" id="win"><div class="box"><h2 style="color:var(--gold)" id="wint">Mundo conquistado!</h2><p id="winp"></p><div class="stats" id="wins"></div><div class="btns"><button class="big" id="tomenu2">Voltar ao menu</button></div></div></div>
+
+<div class="ov" id="pause"><div class="box pbox"><h2>Menu</h2><p style="margin:-6px 0 8px;font:700 11px Fredoka,sans-serif;color:#ff9a8a;text-align:center">⚠ O jogo continua rolando — os monstros não param!</p><div class="pbtns"><button class="pb1" id="resume">▶ Voltar ao jogo</button><button class="pb2" id="lobby">⌂ Voltar ao menu<small>a partida fica salva</small></button></div><div class="ptabs"><button data-p="st" class="on">Status</button><button data-p="ab">Habilidades</button><button data-p="dm">Dano</button></div><div id="pstats"></div><button class="pq" id="quit">Desistir da partida</button></div></div>
+
+<script type="module" src="./main.ts"></script>
+</body>
+</html>
