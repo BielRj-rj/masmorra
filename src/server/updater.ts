@@ -180,16 +180,29 @@ export function startAutoUpdater(
   };
 }
 
+/**
+ * Latest Cloudflare quick-tunnel URL from `tunel.log`, or null.
+ * A log older than this server run is stale (iniciar.bat may be using ngrok now),
+ * so its dead URL must never be shown or written to LINK-DO-JOGO.txt.
+ */
+export function pickTunnelUrl(text: string, logMtimeMs: number, serverStartedMs: number): string | null {
+  if (logMtimeMs < serverStartedMs) return null;
+  const matches = text.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/g);
+  return matches ? matches[matches.length - 1] : null;
+}
+
 export function startTunnelWatcher(config: ServerConfig): () => void {
   const tunnelLog = path.join(config.dataDir, 'tunel.log');
+  const startedAt = Date.now() - 60_000; // cloudflared is launched just before node starts
   let shownUrl = '';
 
   const timer = setInterval(() => {
-    fs.readFile(tunnelLog, 'utf8', (err, text) => {
+    fs.stat(tunnelLog, (statErr, st) => {
+      if (statErr) return;
+      fs.readFile(tunnelLog, 'utf8', (err, text) => {
       if (err) return;
-      const matches = text.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/g);
-      if (!matches) return;
-      const latest = matches[matches.length - 1];
+      const latest = pickTunnelUrl(text, st.mtimeMs, startedAt);
+      if (!latest) return;
       if (latest === shownUrl) return;
       shownUrl = latest;
       fs.writeFileSync(path.join(config.rootDir, 'LINK-DO-JOGO.txt'), latest + '\r\n');
@@ -198,6 +211,7 @@ export function startTunnelWatcher(config: ServerConfig): () => void {
       console.log('  ' + latest);
       console.log('  (também salvo em LINK-DO-JOGO.txt)');
       console.log('#############################################\n');
+      });
     });
   }, 2000);
   timer.unref?.();

@@ -621,23 +621,31 @@ function startAutoUpdater(config2, onClientUpdated) {
     clearInterval(pollTimer);
   };
 }
+function pickTunnelUrl(text, logMtimeMs, serverStartedMs) {
+  if (logMtimeMs < serverStartedMs) return null;
+  const matches = text.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/g);
+  return matches ? matches[matches.length - 1] : null;
+}
 function startTunnelWatcher(config2) {
   const tunnelLog = import_node_path3.default.join(config2.dataDir, "tunel.log");
+  const startedAt = Date.now() - 6e4;
   let shownUrl = "";
   const timer = setInterval(() => {
-    import_node_fs2.default.readFile(tunnelLog, "utf8", (err, text) => {
-      if (err) return;
-      const matches = text.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/g);
-      if (!matches) return;
-      const latest = matches[matches.length - 1];
-      if (latest === shownUrl) return;
-      shownUrl = latest;
-      import_node_fs2.default.writeFileSync(import_node_path3.default.join(config2.rootDir, "LINK-DO-JOGO.txt"), latest + "\r\n");
-      console.log("\n#############################################");
-      console.log("  LINK PRA MANDAR PRA QUEM VAI JOGAR:");
-      console.log("  " + latest);
-      console.log("  (tamb\xE9m salvo em LINK-DO-JOGO.txt)");
-      console.log("#############################################\n");
+    import_node_fs2.default.stat(tunnelLog, (statErr, st) => {
+      if (statErr) return;
+      import_node_fs2.default.readFile(tunnelLog, "utf8", (err, text) => {
+        if (err) return;
+        const latest = pickTunnelUrl(text, st.mtimeMs, startedAt);
+        if (!latest) return;
+        if (latest === shownUrl) return;
+        shownUrl = latest;
+        import_node_fs2.default.writeFileSync(import_node_path3.default.join(config2.rootDir, "LINK-DO-JOGO.txt"), latest + "\r\n");
+        console.log("\n#############################################");
+        console.log("  LINK PRA MANDAR PRA QUEM VAI JOGAR:");
+        console.log("  " + latest);
+        console.log("  (tamb\xE9m salvo em LINK-DO-JOGO.txt)");
+        console.log("#############################################\n");
+      });
     });
   }, 2e3);
   timer.unref?.();

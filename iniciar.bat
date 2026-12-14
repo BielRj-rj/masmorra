@@ -33,6 +33,7 @@ echo  Ligando o servidor... o link publico aparece aqui em uns 10 segundos.
 goto servidor
 
 :ngrok
+if exist dados\tunel.log del dados\tunel.log
 set NGD=%NGD:https://=%
 set NGD=%NGD:http://=%
 set NGD=%NGD:/=%
