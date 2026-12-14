@@ -52,7 +52,10 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   cidade e loop em objetos tipados (`menuState`, `dialogueState`, `townScene`…).
   Onda 3f entregue: camada de baixo do runtime (38 blocos, 22 módulos de
   `world/*`, `ui/*`, `render/*` e `net/*`); a extração agora segue camadas de
-  dependência.
+  dependência. Onda 3g entregue: cenas da cidade/interiores/zonas, diálogos,
+  menus, mapa, seleção de personagem, tutorial, auth e fluxo de run (60 blocos,
+  17 módulos; `runtime.ts` caiu para 147 KB, restando apenas o núcleo de
+  `update`/`draw`/loop e listeners).
   Próximas ondas: extrair `render/`, `world/`, `combat/`, `ai/` e `ui/` de
   `src/client/game/runtime.ts` até zerar `@ts-nocheck`.
   Primeira rodada do pente fino entregue (lobby em tela cheia, teclado com

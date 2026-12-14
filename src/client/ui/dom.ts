@@ -3,7 +3,8 @@
 /** Remembers the last value written, so repeated HUD updates do not touch the DOM. */
 type WriteCachedElement = HTMLElement & { __v?: string; __h?: string; __w?: string };
 
-export const getElement = (id: string) => document.getElementById(id);
+export const getElement = <T extends HTMLElement = HTMLElement>(id: string): T | null =>
+  document.getElementById(id) as T | null;
 
 /** For elements that index.html always ships; a missing one is a markup bug, so fail loudly. */
 export function requireElement<T extends HTMLElement = HTMLElement>(id: string): T {

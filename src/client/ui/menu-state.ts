@@ -14,6 +14,10 @@ export const menuState = {
   pauseStatsTab: 'st',
   /** The pause overlay is open over a running game. */
   isPauseMenuOpen: false,
+  /** Whether the daily reward check has already run from buildMenu/tutorial. */
+  dailyChecked: false,
+  /** Whether the daily reward check has already run on character entry. */
+  dailyEnteredChecked: false,
 };
 
 /** The turning hero figure on the hero screen. */

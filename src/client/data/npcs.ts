@@ -2,7 +2,14 @@
 
 export const ZONE_SCOUT = { n: 'Batedor Kiro', r: 'Batedor do Reino', spr: 'npc_guarda' };
 
-export const INTERIOR_RESIDENTS = {
+export interface InteriorResident {
+  n: string;
+  r: string;
+  spr: string;
+  hi: string[];
+}
+
+export const INTERIOR_RESIDENTS: Record<string, InteriorResident> = {
   rosa: {
     n: 'Rosa',
     r: 'Taberneira',
@@ -30,7 +37,7 @@ export const INTERIOR_RESIDENTS = {
   },
 };
 
-export const DIALOGUE_THEMES = {
+export const DIALOGUE_THEMES: Record<string, readonly [string, string, string, string]> = {
   brok: ['#1a140e', '#6a5a4a', '232,176,74', 'ember'],
   pescador: ['#081a30', '#2e6fb0', '150,210,255', 'leaf'],
   marceneiro: ['#2a1a0a', '#8a5a32', '255,200,120', 'leaf'],
@@ -45,7 +52,7 @@ export const DIALOGUE_THEMES = {
   _: ['#1a0e2a', '#7a4a3a', '255,200,120', 'ember'],
 };
 
-export const NPC_SERVICE_TABS = {
+export const NPC_SERVICE_TABS: Record<string, readonly (readonly [string, string])[]> = {
   mercador: [
     ['q', 'Missões'],
     ['buy', 'Comprar'],

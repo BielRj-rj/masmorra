@@ -125,7 +125,16 @@ export const TALENT_TREES: readonly TalentTree[] = [
 ];
 
 /** The last field is not read anywhere; kept so the table matches saved shop data. */
-export const CHEST_TIERS: readonly (readonly [name: string, price: number, minRarity: number, color: string, description: string, legacyUnused: number])[] = [
+export type ChestTier = readonly [
+  name: string,
+  price: number,
+  minRarity: number,
+  color: string,
+  description: string,
+  legacyUnused: number,
+];
+
+export const CHEST_TIERS: readonly ChestTier[] = [
   ['Baú comum', 100, 0, '#b8b0a4', 'Qualquer cor', 1],
   ['Baú raro', 375, 1, '#4fb3ff', 'Raro ou melhor', 1],
   ['Baú épico', 1000, 2, '#b07cff', 'Épico ou melhor', 2],

@@ -196,7 +196,7 @@ export const TOWN_DECOR_EXCLUSION_ZONES = [
   [480, 2300, 110],
 ];
 
-export const TOWN_DOORS = {
+export const TOWN_DOORS: Record<string, { x: number; y: number; n: string }> = {
   taverna: { x: 175, y: 530, n: 'Taverna do Javali' },
   casa: { x: 790, y: 530, n: 'Sua casa' },
 };

@@ -7,7 +7,7 @@ export type LightSource = [x: number, y: number, radius: number, rgb: string, al
 
 /** Main canvas plus the camera snapshot the renderer stores on it every frame. */
 export interface ViewportCanvas extends HTMLCanvasElement {
-  _v: { Z: number; camX: number; camY: number; vw: number; vh: number };
+  _v: { Z: number; camX: number; camY: number; vw: number; vh: number; dpr?: number };
 }
 
 declare global {
