@@ -384,7 +384,8 @@ export const createStatCard = (
   apply: StatModifier,
 ) => ({ id, n: name, i: icon, r: rarity, max: maxLevel, d: description, a: apply, kind: 'st' as const });
 
-export const ABILITY_EVOLUTIONS = {
+/** Evolution per ability: [stat card required, evolution name, description]. */
+export const ABILITY_EVOLUTIONS: Record<string, readonly [requiredCard: string, name: string, description: string]> = {
   missil: ['mente', 'Tempestade arcana', 'Dobra os mísseis e eles atravessam +2 inimigos'],
   fogo: ['area', 'Inferno', '+2 bolas de fogo e explosões 60% maiores'],
   raio: ['crit', 'Fúria dos céus', 'O raio pula o dobro de vezes e paralisa'],

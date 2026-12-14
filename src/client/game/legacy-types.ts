@@ -18,10 +18,6 @@ export type LevelRoom = NotModelledYet;
 export type LevelCorridor = NotModelledYet;
 /** Something placed on a level map: decor, landmark, lair, camp, sub-area entrance. */
 export type MapFeature = NotModelledYet;
-/** Equipment item: slot, rarity, level and stats. */
-export type Item = NotModelledYet;
-/** Per-class progress inside the save: coins, upgrades, inventory, equipment, xp. */
-export type ClassSave = NotModelledYet;
 /** Run snapshot stored in localStorage so a closed tab can resume the run. */
 export type SavedRun = NotModelledYet;
 /** Short-lived world objects: projectiles, pickups, particles, zones and similar. */

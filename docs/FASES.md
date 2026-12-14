@@ -102,7 +102,16 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
     - O alias duplicado `R2` de `Math.random` foi trocado por `randomUnit`, com referências resolvidas pelo checker.
     - Tipados `CLASS_BASE_STATS` (tupla nomeada), `RANGED_ENEMY_ATTACKS` (`RangedEnemyAttack`) e `ENEMY_PARTICLE_COLORS`.
     - Comparado lado a lado com a 3b (bando puxado no modo infinito, skill ativa, morte, Golem de Pedra): equivalente, sem erros.
-  - [ ] 3d — Itens, missões e progressão (`mkItem`, `QDEF`, `giveRw`, `newPlayer`, `CLS`…)
+  - [x] 3d — Itens, missões e progressão (2026-12-14): 41 blocos saíram do `runtime.ts` para 13 módulos:
+    - Progressão: `game/run-hero-factory.ts` (`createRunHero`), `game/upgrade-cards.ts` (`SHARED_STAT_CARDS`, `CLASS_UPGRADE_CARDS`, `upgradeCardPool`), `game/experience.ts`, `game/attributes.ts` e `game/talents.ts`.
+    - Itens: `game/equipment.ts` (`itemDisplayName`, `forgeItems`, `itemSellPrice`) e `game/dungeon-keys.ts`.
+    - Missões: `game/npc-quests.ts` (`npcQuestLine`, `getDailyQuestState`, `grantReward`).
+    - Também `game/reputation.ts`, `game/mount.ts`, `game/furniture.ts`, `ui/notifications.ts` e `net/net-session.ts` (`netSession`, antes `NET`).
+    - O save por classe ganhou modelo real (`ClassSave`, `PermanentUpgrades`) e o item passou a usar `ItemRecord`; os aliases `Item` e `ClassSave` saíram de `legacy-types.ts`.
+    - Recompensas usam um só `QuestReward`/`QuestStep` (em `data/progression.ts`), no lugar da cópia que existia nas missões de zona.
+    - `HeroCombatStats` lista os atributos que as cartas alteram; `ABILITY_EVOLUTIONS` ganhou tipo.
+    - Imports que tinham ficado abaixo de declarações voltaram ao topo dos módulos.
+    - Comparado com a 3c chamando as mesmas funções no mesmo save: 514 valores idênticos (herói inicial, 50 etapas de missão de 8 NPCs, 28 cartas, nomes e preços de 15 itens, diárias, reputação, pontos, chaves). Painéis de Herói e Equipamento idênticos.
   - [ ] 3e — UI e rede (`buildHero`, `buildShop`, `socRender`, `netApi`, `chatRender`…). Estado privado de UI (`tab`, `dlgId`, `selNode`, `ccSel`…) vai junto com o módulo dono
 - [ ] Separar módulos restantes por domínio:
   - [ ] `src/client/render/` (sprites LPC, equipamentos na mão, FX, câmera, chunks)

@@ -42,7 +42,9 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   `world/*`, mais `combat/enemy-spawning.ts` e helpers de save, itens e missões
   em `game/*`. Onda 3c entregue: combate (`combat/*`), IA (`ai/enemy-ai.ts`)
   e efeitos de impacto. O combate avisa a derrota do herói por evento
-  (`onHeroDefeated`) em vez de chamar a tela de fim de jogo.
+  (`onHeroDefeated`) em vez de chamar a tela de fim de jogo. Onda 3d entregue:
+  itens, missões, progressão, talentos e reputação em `game/*`, com o save por
+  classe modelado (`ClassSave`) e `QuestStep`/`QuestReward` unificados.
   Próximas ondas: extrair `render/`, `world/`, `combat/`, `ai/` e `ui/` de
   `src/client/game/runtime.ts` até zerar `@ts-nocheck`.
   Primeira rodada do pente fino entregue (lobby em tela cheia, teclado com

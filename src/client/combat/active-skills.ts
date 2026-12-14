@@ -2,12 +2,6 @@
 
 import type { Enemy } from '../game/legacy-types';
 
-/** Skills the class owns and the three hotbar slots. */
-export interface SkillLoadout {
-  own: string[];
-  eq: (string | null)[];
-}
-
 import { ACTIVE_SKILLS_BY_CLASS, findActiveSkill } from '../data/abilities';
 import { getClassSave } from '../game/character-save';
 import { currentRun } from '../game/current-run';
@@ -19,6 +13,12 @@ import { showBanner } from '../ui/run-hud';
 import { explodeAt, damageEnemy } from './damage';
 import { currentEpisode } from './enemy-spawning';
 import { TAU } from '@shared/math';
+
+/** Skills the class owns and the three hotbar slots. */
+export interface SkillLoadout {
+  own: string[];
+  eq: (string | null)[];
+}
 
 export function getSkillLoadout(c?: string): SkillLoadout{const o=getClassSave(c||session.heroClass);if(!o.sk){const f=ACTIVE_SKILLS_BY_CLASS[c||session.heroClass][0][0];o.sk={own:[f],eq:[f,null,null]}}while(o.sk.eq.length<3)o.sk.eq.push(null);return o.sk}
 

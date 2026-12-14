@@ -14,6 +14,26 @@ export interface HeroCombatStats {
   spd: number;
   xpMul: number;
   coinMul?: number;
+  hp: number;
+  critMul: number;
+  dashMul: number;
+  magnet: number;
+  /** Life steal: fraction of damage dealt healed back. */
+  ls: number;
+  /** Extra projectiles per cast. */
+  proj: number;
+  /** Extra enemies a projectile passes through. */
+  pierce: number;
+  /** Card stacks, absent until the first pick. */
+  burn?: number;
+  chill?: number;
+  exe?: number;
+  giant?: number;
+  combo?: number;
+  echo?: number;
+  minExtra?: number;
+  minDur?: number;
+  minMul?: number;
   [otherStat: string]: unknown;
 }
 

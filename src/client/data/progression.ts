@@ -20,6 +20,21 @@ export interface QuestReward {
   k?: readonly number[];
   /** Diamonds. */
   d?: number;
+  /** Bonus talent points. */
+  tal?: number;
+}
+
+/** One quest of an NPC or zone quest line. */
+export interface QuestStep {
+  t: string;
+  /** Current progress. */
+  v: () => number;
+  /** Target progress. */
+  n: number;
+  r: QuestReward;
+  /** Phase the quest expects the player to have reached. */
+  prog?: number;
+  w?: number;
 }
 
 /** Starting stats per class: [max HP, speed, armor, crit chance, signature ability, regen]. */

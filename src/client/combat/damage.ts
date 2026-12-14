@@ -2,9 +2,6 @@
 
 import type { Enemy, MapFeature } from '../game/legacy-types';
 
-/** Set while a corpse explosion resolves, so its kills cannot chain into more corpse explosions. */
-let isCorpseExplosionChaining = false;
-
 import { ENEMY_PARTICLE_COLORS } from '../data/enemies';
 import { SLOTS } from '../data/items';
 import { addChestKeys } from '../game/character-save';
@@ -22,6 +19,9 @@ import { worldCounterSuffix } from '../world/open-world';
 import { baseEnemyLevel, spawnEnemy } from './enemy-spawning';
 import { notifyHeroDefeated } from './hero-defeat';
 import { distanceBetween, TAU } from '@shared/math';
+
+/** Set while a corpse explosion resolves, so its kills cannot chain into more corpse explosions. */
+let isCorpseExplosionChaining = false;
 
 export function damageHero(d: number){if(session.screen!=='play'||currentRun.player.dashT>0||currentRun.player.skInv>0)return;d*=(1-currentRun.player.armor);if(currentRun.player.shield>0){const a=Math.min(currentRun.player.shield,d);currentRun.player.shield-=a;d-=a;if(d<=0)return}currentRun.player.hp-=d;currentRun.player.hurt=.3;currentRun.player.hurtK=.18;view.shake=Math.min(12,view.shake+5);if(currentRun.damageNumbers.length<80)currentRun.damageNumbers.push({x:currentRun.player.x+(randomUnit()-.5)*16,y:currentRun.player.y-46,t:.9,v:'-'+Math.max(1,Math.round(d)),pd:1,dx:(randomUnit()-.5)});for(let i=0;i<10&&currentRun.particles.length<450;i++){const a=randomUnit()*TAU,v=60+randomUnit()*120;currentRun.particles.push({x:currentRun.player.x,y:currentRun.player.y-18,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,t:.45,m:.45,c:i%2?'#ff4a4a':'#ffd0d0',s:3})}if(currentRun.player.hp<=0){if(currentRun.player.revive&&!currentRun.player.revived){currentRun.player.revived=1;currentRun.player.hp=currentRun.player.maxHp*.3;showBanner('Segunda chance!','');spawnParticleBurst(currentRun.player.x,currentRun.player.y,'#fff3a0',30);for(const e of currentRun.enemies)if(!e.dead&&distanceBetween(e,currentRun.player)<200){e.stun=1.5}return}currentRun.player.hp=0;notifyHeroDefeated()}}
 
