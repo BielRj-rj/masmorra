@@ -1,0 +1,228 @@
+/** Wires combat controls, keyboard shortcuts, virtual joystick, pause menu, overlays and lifecycle saves. */
+
+import { castActiveSkill } from '../combat/active-skills';
+import { startHeroDash } from '../combat/hero-dash';
+import { gameCanvas } from '../render/game-canvas';
+import { view } from '../render/view';
+import { getElement, requireElement } from '../ui/dom';
+import { showGameOverScreen } from '../ui/game-over';
+import { chooseUpgradeCard } from '../ui/level-up';
+import { refreshMainMenu, returnToMainMenu } from '../ui/menu';
+import { menuState } from '../ui/menu-state';
+import { showOverlay } from '../ui/overlays';
+import { renderPauseStatsPanel, togglePause } from '../ui/pause-menu';
+import { currentRun } from './current-run';
+import { attackInput, pressedKeys, releaseJoystick, resetInput, syncAttackButton, virtualJoystick } from './input-state';
+import { continueRun, nextPhase, startRun } from './run-flow';
+import { clearSavedRun, persistRun } from './save-storage';
+import { session } from './session';
+
+export function wireCombatInput(): void {
+  // Level-up upgrade cards
+  requireElement('cards').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement | null)?.closest<HTMLElement>('.card');
+    if (b) chooseUpgradeCard(Number(b.dataset.i));
+  });
+
+  // Keyboard movement, level-up hotkeys and pause
+  addEventListener('keydown', (e) => {
+    pressedKeys[e.key.toLowerCase()] = true;
+    if (session.screen === 'levelup' && '123'.includes(e.key)) chooseUpgradeCard(Number(e.key) - 1);
+    if ((e.key === 'Escape' || e.key === 'p') && (session.screen === 'play' || session.screen === 'pause')) togglePause();
+  });
+  addEventListener('keyup', (e) => {
+    pressedKeys[e.key.toLowerCase()] = false;
+  });
+
+  // Escape closes open panels/modals outside combat
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || session.screen === 'play' || session.screen === 'pause') return;
+    const on = (id: string) => {
+      const el = getElement(id);
+      return Boolean(el && el.classList.contains('on'));
+    };
+    const press = (id: string) => {
+      const el = getElement(id);
+      if (el && el.getClientRects().length) {
+        el.click();
+        return true;
+      }
+      return false;
+    };
+    if (on('chatp')) {
+      requireElement('chatp').classList.remove('on');
+      return;
+    }
+    if (on('socp')) {
+      requireElement('socp').classList.remove('on');
+      return;
+    }
+    if (on('tdlg') && press('tdclose')) return;
+    if (on('psheet') && press('psclose')) return;
+    press('tabback');
+  });
+
+  // Dash
+  addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Shift') {
+      e.preventDefault();
+      startHeroDash();
+    }
+  });
+  requireElement('dash').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    startHeroDash();
+  });
+
+  // Hold-to-attack button & keys
+  const ab = requireElement('atkb');
+  ab.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      ab.setPointerCapture(e.pointerId);
+    } catch (_) {
+      // ignore unsupported capture
+    }
+    attackInput.ids.add(e.pointerId);
+    syncAttackButton();
+  });
+  const onAttackUp = (e: PointerEvent) => {
+    attackInput.ids.delete(e.pointerId);
+    syncAttackButton();
+  };
+  ab.addEventListener('pointerup', onAttackUp);
+  ab.addEventListener('pointercancel', onAttackUp);
+  ab.addEventListener('lostpointercapture', onAttackUp);
+  ab.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'j' || k === 'k' || (k === 'enter' && session.screen === 'play')) {
+      attackInput.k = true;
+      syncAttackButton();
+    }
+  });
+  addEventListener('keyup', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'j' || k === 'k' || k === 'enter') {
+      attackInput.k = false;
+      syncAttackButton();
+    }
+  });
+
+  // Active skills Q / E / R
+  (['sk1', 'sk2', 'sk3'] as const).forEach((id, i) => {
+    const el = requireElement(id);
+    el.dataset.key = 'QER'[i];
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      castActiveSkill(i);
+    });
+  });
+  addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'q') castActiveSkill(0);
+    if (k === 'e' && session.screen === 'play') castActiveSkill(1);
+    if (k === 'r' && session.screen === 'play') castActiveSkill(2);
+  });
+
+  // Canvas virtual joystick + minimap toggle
+  gameCanvas.addEventListener('pointerdown', (e) => {
+    if (session.screen === 'map') {
+      session.screen = 'play';
+      return;
+    }
+    if (session.screen !== 'play') return;
+    if (currentRun.isExploration && view.minimapBounds) {
+      const r = gameCanvas.getBoundingClientRect();
+      const x = e.clientX - r.left;
+      const y = e.clientY - r.top;
+      if (
+        x > view.minimapBounds.x &&
+        x < view.minimapBounds.x + view.minimapBounds.w &&
+        y > view.minimapBounds.y &&
+        y < view.minimapBounds.y + view.minimapBounds.h
+      ) {
+        session.screen = 'map';
+        resetInput();
+        return;
+      }
+    }
+    virtualJoystick.on = true;
+    virtualJoystick.id = e.pointerId;
+    virtualJoystick.ox = virtualJoystick.x = e.clientX;
+    virtualJoystick.oy = virtualJoystick.y = e.clientY;
+    try {
+      gameCanvas.setPointerCapture(e.pointerId);
+    } catch (_) {
+      // ignore unsupported capture
+    }
+  });
+  gameCanvas.addEventListener('pointermove', (e) => {
+    if (virtualJoystick.on && e.pointerId === virtualJoystick.id) {
+      virtualJoystick.x = e.clientX;
+      virtualJoystick.y = e.clientY;
+    }
+  });
+  gameCanvas.addEventListener('pointerup', releaseJoystick);
+  gameCanvas.addEventListener('pointercancel', releaseJoystick);
+  gameCanvas.addEventListener('lostpointercapture', releaseJoystick);
+  addEventListener('pointerup', releaseJoystick);
+  addEventListener('pointercancel', releaseJoystick);
+  addEventListener('blur', resetInput);
+
+  // Pause overlay & run flow buttons
+  document.querySelectorAll<HTMLButtonElement>('.ptabs button').forEach((b) => {
+    b.onclick = () => {
+      menuState.pauseStatsTab = b.dataset.p || 'st';
+      renderPauseStatsPanel();
+    };
+  });
+  setInterval(() => {
+    try {
+      if (session.screen === 'play' && requireElement('pause').classList.contains('show') && currentRun.player && menuState.pauseStatsTab === 'st') {
+        renderPauseStatsPanel();
+      }
+    } catch (_) {
+      // ignore transient render state
+    }
+  }, 700);
+
+  requireElement('pbtn').onclick = togglePause;
+  requireElement('resume').onclick = togglePause;
+  requireElement('quit').onclick = () => {
+    session.screen = 'play';
+    showGameOverScreen();
+  };
+  requireElement('lobby').onclick = () => {
+    clearSavedRun();
+    currentRun.player = null;
+    session.screen = 'menu';
+    requireElement('hud').style.display = 'none';
+    currentRun.enemies = [];
+    currentRun.projectiles = [];
+    currentRun.enemyProjectiles = [];
+    currentRun.pickups = [];
+    showOverlay('menu');
+    refreshMainMenu();
+  };
+  requireElement('next').onclick = nextPhase;
+  requireElement('again').onclick = () => startRun();
+  requireElement('tomenu').onclick = returnToMainMenu;
+  requireElement('tomenu2').onclick = returnToMainMenu;
+  requireElement('cont').onclick = continueRun;
+
+  // Save run on background / tab close
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      resetInput();
+      if (session.screen === 'play' || session.screen === 'levelup' || session.screen === 'pause') persistRun();
+    }
+  });
+  addEventListener('pagehide', () => {
+    if (session.screen === 'play' || session.screen === 'levelup' || session.screen === 'pause') persistRun();
+  });
+}

@@ -14,6 +14,10 @@ declare global {
   interface Window {
     /** Debug hook: force the hour of day from the browser console. */
     __hour?: number;
+    /** Total number of LPC sprite sheets queued during initial asset preload. */
+    __ldT?: number;
+    /** Online post-boot hook called when the user dismisses the title screen. */
+    netAfterBoot?: () => Promise<void>;
   }
 }
 

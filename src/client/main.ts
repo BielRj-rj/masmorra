@@ -1,3 +1,3 @@
-import { startGame } from './game/runtime';
+import { startGame } from './game/bootstrap';
 
 startGame();

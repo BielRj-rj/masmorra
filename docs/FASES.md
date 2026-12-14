@@ -81,7 +81,7 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
   - Formas ainda não modeladas ficam como aliases em `game/legacy-types.ts` (`RunHero`, `Enemy`, `LevelMap`…), a dívida de tipagem num lugar só
   - Feito por script com o *checker* do TypeScript (respeita escopo) e verificado: desfazendo a troca, o arquivo volta idêntico ao original, fora declarações e imports
   - Resultado: código extraível do `runtime.ts` subiu de 91 para 309 blocos (23 KB → ~206 KB)
-- [ ] Onda 3: mover funções para módulos de domínio, já tipadas e com nomes descritivos, um domínio por vez:
+- [x] Onda 3: mover funções para módulos de domínio, já tipadas e com nomes descritivos, um domínio por vez:
   - [x] 3a — Cidade (2026-12-14): 70 blocos saíram do `runtime.ts` para `world/town-render.ts` (prédios, lago, portais, luzes, vida ambiente), `world/town-state.ts` (`townHero`, `townCamera`, `townWalkers`…), `world/town-collision.ts` (`isDecorationBlocked`, `isOnPavement`, `isInSea`), `render/sprites.ts`, `render/canvas-shapes.ts`, `render/lighting.ts` e `game/world-progress.ts`. Sem `any` implícito; tipos novos `TownWalker` (moradores × patrulhas), `TownHouse`, `WorldPortal`, `LightSource`. 6 funções mortas apagadas (`*_old`, `drawPortal0`). Comparado lado a lado com a versão anterior (dia, noite forçada, praça, centro): idêntico
   - [x] 3b — Mundo Aberto e masmorras (2026-12-14): 91 blocos saíram do `runtime.ts` para 22 módulos:
     - Mundo Aberto: `world/open-world.ts` (`buildOpenWorld`, `populateOpenWorld`), `world/open-world-render.ts` e `world/sub-areas.ts` (`enterSubArea`/`exitSubArea`, minas e masmorras laterais).
@@ -112,7 +112,7 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
     - `HeroCombatStats` lista os atributos que as cartas alteram; `ABILITY_EVOLUTIONS` ganhou tipo.
     - Imports que tinham ficado abaixo de declarações voltaram ao topo dos módulos.
     - Comparado com a 3c chamando as mesmas funções no mesmo save: 514 valores idênticos (herói inicial, 50 etapas de missão de 8 NPCs, 28 cartas, nomes e preços de 15 itens, diárias, reputação, pontos, chaves). Painéis de Herói e Equipamento idênticos.
-  - [ ] 3e — UI e rede:
+  - [x] 3e — UI e rede:
     - [x] 3e-1 — Blocos livres de UI e rede (2026-12-14): 84 blocos saíram do `runtime.ts` (314 KB → 268 KB) para 23 módulos:
       - Rede: `net/server-api.ts` (`callServerApi`, `pingServer`, `pushSaveToServer`, `reloadForNewVersion`) e `net/socket.ts` (`sendSocketMessage`). O `netSession` ganhou tipo (`NetSession`, `RemotePlayer`, `ChatMessage`, `ClanInfo`).
       - Chat e social: `ui/chat.ts` (`receiveChatMessage`, `renderChatLog`, `sendChatInput`, `showPartyInvite`), `ui/social-panel.ts` (`renderSocialPanel`, `refreshClanList`), `ui/escape.ts` (`escapeHtml`, `escapeUserText`) e `ui/login.ts`.
@@ -151,14 +151,18 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
     - Também tipado `ENEMY_NAMES: Record<string, string>` em `data/enemies.ts`; 23 renomes via TypeScript Language Service.
     - **0 declarações nomeadas restam no `runtime.ts`** — sobraram apenas os 193 blocos de listeners e boot para a onda final 3i.
     - Comparado com a 3g (`59c89f3`): aba Herói (`renderMenuPortraits`), Mundo Aberto (`drawOpenWorldFloor` + `drawCombatScene` + `drawEnemy`), História (`Mundo 1 · Fase 1`) e Modo Infinito (`Andar 1`) equivalentes, com 0 erros no console.
-  - [ ] 3i — Blocos sem nome (listeners e inicialização) viram funções `wire*`; sai o `startGame` e o `@ts-nocheck`
-- [ ] Separar módulos restantes por domínio:
-  - [ ] `src/client/render/` (sprites LPC, equipamentos na mão, FX, câmera, chunks)
-  - [ ] `src/client/world/` (Reino, Zona Aberta, Masmorra/Exploração, Interiores)
-  - [ ] `src/client/combat/` (ataques, skills ativas Q/E/R, projéteis, dano, cartas)
-  - [ ] `src/client/ai/` (estados de monstros, telegrafia de golpe, cerco, chefes)
-  - [ ] `src/client/ui/` (HUD, menus, inventário, diálogos, criação de personagem, chat/online)
-- [ ] Remover `src/client/game/runtime.ts` legado e garantir `tsc --noEmit` estrito em 100% do cliente
+  - [x] 3i — Fim do `runtime.ts` e 0 `@ts-nocheck` (2026-12-14): os últimos 74 KB (listeners, inicialização da cidade/subclasses e tela de abertura) viraram 10 módulos estritamente tipados:
+    - Bootstrap e registro: `game/bootstrap.ts` (`startGame`, substituindo `runtime.ts`), `combat/subclass-abilities.ts` (`registerSubclassAbilities`) e `world/town-bootstrap.ts` (`initTownWorld`).
+    - Wiring de eventos por domínio: `game/wire-combat-input.ts`, `ui/wire-menu-events.ts`, `world/wire-town-input.ts`, `ui/wire-dialogue-events.ts`, `ui/wire-character-events.ts`, `net/wire-online-events.ts` e `ui/boot-screen.ts` (`startBootScreen`).
+    - `src/client/game/runtime.ts` removido; `src/client/main.ts` chama `bootstrap.ts`; **zero `@ts-nocheck`** em todo `src/`.
+    - Comparado ponta a ponta com a 3h (`13e8801`): tela de boot, login, seleção, cidade + andar por teclado, chat WebSocket real, painel social, abas Herói/Equipamento/Talentos, Mundo Aberto via `#qplay`, dash/skill Q/pausa (`Escape`) e retorno ao reino — tudo idêntico e com 0 erros no console.
+- [x] Separar módulos restantes por domínio:
+  - [x] `src/client/render/` (sprites LPC, equipamentos na mão, FX, câmera, chunks)
+  - [x] `src/client/world/` (Reino, Zona Aberta, Masmorra/Exploração, Interiores)
+  - [x] `src/client/combat/` (ataques, skills ativas Q/E/R, projéteis, dano, cartas)
+  - [x] `src/client/ai/` (estados de monstros, telegrafia de golpe, cerco, chefes)
+  - [x] `src/client/ui/` (HUD, menus, inventário, diálogos, criação de personagem, chat/online)
+- [x] Remover `src/client/game/runtime.ts` legado e garantir `tsc --noEmit` estrito em 100% do cliente
 
 ---
 

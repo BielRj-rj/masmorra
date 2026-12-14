@@ -1,6 +1,14 @@
 /** Enemy stats, names, ranged behaviour, spawn tables per phase and accent colours. */
 
-export const ENEMY_STATS = {
+export interface EnemyBaseStats {
+  r: number;
+  hp: number;
+  spd: number;
+  dmg: number;
+  xp: number;
+}
+
+export const ENEMY_STATS: Record<string, EnemyBaseStats> = {
   esq: { r: 12, hp: 12, spd: 78, dmg: 8, xp: 1 },
   bat: { r: 9, hp: 8, spd: 105, dmg: 3, xp: 1 },
   ogro: { r: 20, hp: 75, spd: 50, dmg: 15, xp: 4 },

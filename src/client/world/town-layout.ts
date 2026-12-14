@@ -209,7 +209,7 @@ export interface WorldPortal {
   y: number;
 }
 
-export const WORLD_PORTALS: readonly WorldPortal[] = Array.from({ length: 10 }, (_, i) => ({
+export const WORLD_PORTALS: WorldPortal[] = Array.from({ length: 10 }, (_, i) => ({
   w: i + 1,
   x: 130 + (i % 5) * 175,
   y: i < 5 ? 1210 : 1440,

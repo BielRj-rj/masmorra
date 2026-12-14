@@ -31,7 +31,7 @@ export interface OrbitingAbility {
   ed: number;
 }
 
-export type ActiveSkillDef = readonly [
+export type ActiveSkillDef = [
   id: string,
   name: string,
   icon: string,

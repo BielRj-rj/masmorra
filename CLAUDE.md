@@ -56,15 +56,14 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   menus, mapa, seleção de personagem, tutorial, auth e fluxo de run (60 blocos,
   17 módulos). Onda 3h entregue: núcleo de simulação, renderização de combate,
   retratos e loop principal (`simulation-step.ts`, `combat-scene.ts`,
-  `enemy-render.ts`, `open-world-floor.ts`, `portraits.ts`, `frame-loop.ts`;
-  `runtime.ts` caiu para 74 KB com 0 declarações nomeadas, restando apenas
-  listeners/boot para a onda 3i).
-  Próximas ondas: extrair `render/`, `world/`, `combat/`, `ai/` e `ui/` de
-  `src/client/game/runtime.ts` até zerar `@ts-nocheck`.
-  Primeira rodada do pente fino entregue (lobby em tela cheia, teclado com
-  diagonais na cidade, `Esc`, nome obrigatório, HUD sem escrita redundante,
-  convites/chat endurecidos no WebSocket). Pendências em
-  [docs/FASES.md](docs/FASES.md).
+  `enemy-render.ts`, `open-world-floor.ts`, `portraits.ts`, `frame-loop.ts`).
+  Onda 3i entregue: listeners e boot extraídos em `game/bootstrap.ts`,
+  `combat/subclass-abilities.ts`, `world/town-bootstrap.ts`, `ui/boot-screen.ts`
+  e módulos `wire-*`; **`src/client/game/runtime.ts` removido** e **zero
+  `@ts-nocheck`** em todo `src/` (100% TypeScript estrito).
+  Restam apenas itens opcionais da Fase 2 (renomear exports legados da Fase 1
+  em `classes.ts`/`items.ts`/`assets.ts` e pendências do pente fino em
+  [docs/FASES.md](docs/FASES.md)) antes de iniciar a Fase 3.
 - **Fase 3 (Sistema de Mapas estilo Drakantos + Movimento Livre 360°) — planejada:**
   migrar mapas hardcoded para formato editável (LDtk/Tiled compilado em chunks),
   colisores geométricos precisos com *corner sliding*, Y-sorting limpo e
