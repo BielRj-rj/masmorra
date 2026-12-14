@@ -219,7 +219,7 @@ de produção.
 
 ## Como Sincronizar Trabalho Entre os Sócios
 
-1. Antes de começar a mexer: `git pull` e leia `CLAUDE.md` + a fase ativa aqui em `docs/FASES.md`.
-2. Para features maiores dentro de uma fase, crie tickets em `.scratch/<feature>/issues/01-<slug>.md` (ver [docs/agents/issue-tracker.md](agents/issue-tracker.md)).
+1. Antes de começar a mexer: `git pull`, consulte `gh issue list --state open` e leia `CLAUDE.md` + a fase ativa aqui em `docs/FASES.md`.
+2. **Centralização de quem faz o quê:** toda tarefa/ticket vive nas **GitHub Issues** de `BielRj-rj/masmorra` (ver [docs/agents/issue-tracker.md](agents/issue-tracker.md)). Antes de codar, faça *claim* (`gh issue edit <n> --add-assignee @me --add-label in-progress`) para os dois sócios (e agentes) nunca pegarem o mesmo ticket.
 3. Antes de subir código: `npm run typecheck && npm test && npm run build`.
-4. Atualize o checkbox correspondente neste arquivo e o resumo em `CLAUDE.md` no mesmo commit.
+4. Ao concluir: comente o commit/PR e feche a issue no GitHub, marque o checkbox neste arquivo e atualize o resumo em `CLAUDE.md` no mesmo commit.

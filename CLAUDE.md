@@ -142,7 +142,7 @@ npm start              # roda node server.js (modo produção/local)
 
 | Momento / Tipo de Tarefa | Skills Obrigatórias (`.agents/skills/`) |
 |---|---|
-| **Planejar nova fase, feature grande ou decisão aberta** | `grilling` (`grill-me`) → `codebase-design` + `domain-modeling` → `to-spec` → `to-tickets` (entrevista por *design tree*, definição de *seams*, spec formal e tickets *tracer-bullet* verticais em `.scratch/<feature>/issues/` ou `docs/fases/`) |
+| **Planejar nova fase, feature grande ou decisão aberta** | `grilling` (`grill-me`) → `codebase-design` + `domain-modeling` → `to-spec` → `to-tickets` (entrevista por *design tree*, definição de *seams*, spec formal e tickets *tracer-bullet* publicados nas **GitHub Issues** de `BielRj-rj/masmorra`) |
 | **Implementar ticket / feature com qualidade** | `tdd` (red-green-refactor), `implement` / `implement-spec`, `codebase-design` (*deep modules*) |
 | **Investigar bug ou regressão** | `diagnosing-bugs` (antes de sair chutando correção) |
 | **Revisão de código / PR / arquitetura** | `code-review`, `improve-codebase-architecture`, `security-review` |
@@ -184,10 +184,19 @@ funcionar igualmente no Windows e no Linux).
   `frontend-design`, `interface-design`, `web-design-guidelines`,
   `vercel-react-best-practices`.
 
-Workflows auxiliares de agentes (padrão GVI):
-- [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md)
-- [docs/agents/triage-labels.md](docs/agents/triage-labels.md)
-- [docs/agents/domain.md](docs/agents/domain.md)
+## Agent skills
+
+### Issue tracker
+
+**GitHub Issues (`BielRj-rj/masmorra`)** é a centralização oficial de **quem faz o quê** entre os sócios e os agentes de IA (via `gh` CLI). Antes de começar qualquer tarefa, sempre checar issues abertas, fazer *claim* (`gh issue edit <n> --add-assignee @me --add-label in-progress`) para evitar trabalho duplicado, respeitar `Blocked by` e comentar/fechar ao concluir. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Labels oficiais no GitHub: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix` e `in-progress`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Layout single-context (`CONTEXT.md` + `docs/adr/`). See `docs/agents/domain.md`.
 
 ## Convenções
 
