@@ -42,8 +42,13 @@ if exist ngrok.exe set NGX=ngrok.exe
 if not defined NGX for /f "delims=" %%i in ('where ngrok 2^>nul') do if not defined NGX set NGX=%%i
 if not defined NGX goto semngrok
 "%NGX%" config add-authtoken %NGT% >nul
+if exist dados\ngrok.log del dados\ngrok.log
+start "Link publico ngrok (nao feche)" /min cmd /c ""%NGX%" http --url=%NGD% 8080 --log=stdout > dados\ngrok.log 2>&1"
+echo  Conectando o ngrok...
+timeout /t 8 /nobreak >nul
+curl -s http://127.0.0.1:4040/api/tunnels | find "public_url" >nul
+if errorlevel 1 goto ngrokfalhou
 > LINK-DO-JOGO.txt echo https://%NGD%
-start "Link publico ngrok (nao feche)" /min "%NGX%" http --url=%NGD% 8080
 echo.
 echo  #############################################
 echo    LINK FIXO PRA MANDAR PRA QUEM VAI JOGAR:
@@ -52,6 +57,13 @@ echo  #############################################
 echo.
 
 goto servidor
+
+:ngrokfalhou
+echo.
+echo  O ngrok nao conseguiu conectar ^(detalhes em dados\ngrok.log^).
+echo  Vou usar um link temporario do Cloudflare.
+echo.
+goto cloudflare
 
 :semngrok
 echo.
