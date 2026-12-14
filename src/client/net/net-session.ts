@@ -30,6 +30,8 @@ export interface ChatMessage {
   msg: string;
   from?: string;
   user?: string;
+  to?: string;
+  toName?: string;
   ts?: number;
 }
 

@@ -13,6 +13,7 @@ import { session } from '../game/session';
 import { isTutorialActive } from '../game/tutorial';
 import { heroDrawers } from '../render/procedural-sprites';
 import { view } from '../render/view';
+import { closeContextMenu } from './context-menu';
 import { getElement, requireElement } from './dom';
 import { renderEquipmentPanel } from './equipment-panel';
 import { renderGameModesPanel } from './game-modes-panel';
@@ -28,7 +29,7 @@ import { renderSelectedPhaseInfo } from './world-map-info';
 
 export function returnToMainMenu(){session.screen='menu';currentRun.player=null;requireElement('hud').style.display='none';refreshMainMenu();showOverlay('menu')}
 
-export function setTab(t: string){menuState.tab=t;try{requireElement('hub').classList.toggle('town',t==='mapa')}catch(e){}try{requireElement('psheet').classList.remove('on');requireElement('tdlg').classList.remove('on');if(t==='mapa')setTimeout(renderTownHud,0)}catch(e){}if(t==='mapa')setTimeout(renderWorldMap,30);document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t));document.querySelectorAll<HTMLElement>('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));requireElement('tabs').scrollTop=0}
+export function setTab(t: string){closeContextMenu();menuState.tab=t;try{requireElement('hub').classList.toggle('town',t==='mapa')}catch(e){}try{requireElement('psheet').classList.remove('on');requireElement('tdlg').classList.remove('on');if(t==='mapa')setTimeout(renderTownHud,0)}catch(e){}if(t==='mapa')setTimeout(renderWorldMap,30);document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t));document.querySelectorAll<HTMLElement>('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));requireElement('tabs').scrollTop=0}
 
 export function navigateSidebar(g: string){if(g==='tal'){setTab('heroi');selectHeroSubTab('tal')}else if(g==='equip'){setTab('heroi');selectHeroSubTab('equip')}else if(g==='map'){requireElement('mapmodal').classList.add('on');requestAnimationFrame(()=>{const el=document.querySelector('.node.here'),w=getElement('mapwrap');if(el&&w){const r1=el.getBoundingClientRect(),r2=w.getBoundingClientRect();w.scrollTop+=r1.top-r2.top-w.clientHeight/2}})}else setTab(g)}
 

@@ -6,7 +6,8 @@ import { session } from '../game/session';
 import { isTutorialActive } from '../game/tutorial';
 import { bestPhaseReached } from '../game/world-progress';
 import type { ViewportCanvas } from '../render/lighting';
-import { requireElement } from '../ui/dom';
+import { getElement, requireElement } from '../ui/dom';
+import { closeContextMenu, isContextMenuOpen } from '../ui/context-menu';
 import { selectHeroSubTab } from '../ui/hero-tabs';
 import { setTab } from '../ui/menu';
 import { menuState } from '../ui/menu-state';
@@ -16,6 +17,7 @@ import { renderTownHud, walkToNpc } from '../ui/town-hud';
 import { hubLocation } from './hub-location';
 import { handleRoomPointerDown, handleZonePointerDown } from './hub-pointer';
 import { runRoomAction } from './room-scene';
+import { openTownContextMenu } from './town-context-menu';
 import { TOWN_DOORS, TOWN_QUICK_TRAVEL_SPOT, WORLD_PORTALS } from './town-layout';
 import { isTownBlocked, TOWN_NPCS } from './town-npcs';
 import { runTownAction } from './town-scene';
@@ -96,7 +98,7 @@ export function wireTownInput(): void {
 
   // Town canvas pointer / touch joystick
   const c = requireElement<ViewportCanvas>('town');
-  const w2 = (e: PointerEvent): { x: number; y: number } | null => {
+  const w2 = (e: { clientX: number; clientY: number }): { x: number; y: number } | null => {
     const r = c.getBoundingClientRect();
     const v = c._v;
     if (!v) return null;
@@ -192,6 +194,8 @@ export function wireTownInput(): void {
   }
 
   c.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch' && e.button === 2) return;
+    closeContextMenu();
     if (e.pointerType === 'touch') {
       const p2 = w2(e);
       TJ.on = true;
@@ -213,6 +217,19 @@ export function wireTownInput(): void {
       return;
     }
     tapAt(e, w2(e), true);
+  });
+  c.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (session.screen !== 'menu' || menuState.tab !== 'mapa') return;
+    const blocked =
+      getElement('tdlg')?.classList.contains('on') ||
+      getElement('psheet')?.classList.contains('on') ||
+      getElement('cc')?.classList.contains('on') ||
+      getElement('atov')?.classList.contains('show');
+    if (blocked) return;
+    const p2 = w2(e);
+    if (!p2) return;
+    openTownContextMenu(e.clientX, e.clientY, p2);
   });
   c.addEventListener('pointermove', (e) => {
     if (!TJ.on || e.pointerId !== TJ.id) return;
@@ -270,6 +287,7 @@ export function wireTownInput(): void {
     arrowright: [1, 0],
   };
   addEventListener('keydown', (e) => {
+    if (isContextMenuOpen()) return;
     if (session.screen !== 'menu' || menuState.tab !== 'mapa' || requireElement('tdlg').classList.contains('on')) return;
     const k = e.key.toLowerCase();
     if (moveKeys[k]) {

@@ -118,9 +118,11 @@ export const townScene = {
 
 /** What the player is reaching for or pressing in the town. */
 export interface TownPendingAction {
-  /** 'npc', 'door', 'por' (world portal), 'gate', 'cave', 'rn' (resident), 'sc', 'back', 'quick'. */
+  /** 'npc', 'door', 'por' (world portal), 'gate', 'cave', 'rn' (resident), 'sc', 'back', 'quick', 'out', 'bed', 'tro'. */
   k: string;
   id?: string;
+  /** Optional NPC service tab to open directly upon arrival (e.g. 'sell', 'forja', 'sub'). */
+  tab?: string;
   d?: string;
   w?: number;
   n?: number;

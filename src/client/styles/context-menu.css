@@ -1,0 +1,178 @@
+/* ===== Menu contextual do botão direito ===== */
+.ctxmenu {
+  position: fixed;
+  z-index: 120;
+  min-width: 204px;
+  max-width: min(272px, calc(100vw - 16px));
+  padding: 6px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #271e72 0%, #161144 100%);
+  border: 3px solid #0c0a2e;
+  box-shadow:
+    inset 0 0 0 2px rgba(139, 126, 245, 0.35),
+    0 12px 28px rgba(6, 4, 24, 0.65),
+    0 4px 0 #0c0a2e;
+  color: #fff;
+  font-family: Nunito, sans-serif;
+  user-select: none;
+  opacity: 0;
+  transform: scale(0.95);
+  transform-origin: var(--ctx-origin, left top);
+  transition:
+    opacity 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+  pointer-events: none;
+}
+
+.ctxmenu.open {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+.ctxmenu[hidden] {
+  display: none;
+}
+
+.ctxmenu:focus {
+  outline: none;
+}
+
+.ctx-head {
+  padding: 6px 9px 7px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid rgba(139, 126, 245, 0.28);
+}
+
+.ctx-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ctx-title {
+  font-family: Fredoka, sans-serif;
+  font-size: 15px;
+  line-height: 1.2;
+  color: #ffd76b;
+  text-shadow: 0 2px 0 #0c0a2e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ctx-badge {
+  flex: none;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: rgba(12, 10, 46, 0.72);
+  border: 1px solid rgba(255, 215, 107, 0.4);
+  color: #7dffb0;
+}
+
+.ctx-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #cfc8ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ctx-list {
+  display: grid;
+  gap: 2px;
+}
+
+.ctx-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: rgba(139, 126, 245, 0.26);
+}
+
+.ctx-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+  font-family: Nunito, sans-serif;
+  font-size: 13.5px;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 110ms ease,
+    color 110ms ease,
+    transform 110ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ctx-item:not(:disabled):hover {
+    background: rgba(125, 111, 240, 0.34);
+    color: #fff6d6;
+  }
+}
+
+.ctx-item:not(:disabled):focus-visible {
+  outline: 2px solid #ffd76b;
+  outline-offset: -2px;
+  background: rgba(125, 111, 240, 0.34);
+}
+
+.ctx-item:not(:disabled):active {
+  transform: scale(0.98);
+  background: rgba(255, 215, 107, 0.24);
+}
+
+.ctx-item:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+.ctx-ico {
+  width: 19px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1;
+  flex: none;
+}
+
+.ctx-lbl {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ctx-hint {
+  flex: none;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 7px;
+  background: rgba(255, 215, 107, 0.16);
+  color: #ffd76b;
+}
+
+.ctx-item:disabled .ctx-hint {
+  background: rgba(255, 255, 255, 0.08);
+  color: #cfc8ff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ctxmenu,
+  .ctx-item {
+    transition: none;
+  }
+}

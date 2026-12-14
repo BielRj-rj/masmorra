@@ -55,7 +55,12 @@ export type ClientWsMessage =
     }
   | {
       t: 'chat';
-      ch?: Exclude<ChatChannel, 'sys'>;
+      ch?: Exclude<ChatChannel, 'sys' | 'whisper'>;
+      msg: string;
+    }
+  | {
+      t: 'whisper';
+      to: string;
       msg: string;
     }
   | {
@@ -80,6 +85,8 @@ export type ServerWsMessage =
       ch: ChatChannel;
       from?: string;
       user?: string;
+      to?: string;
+      toName?: string;
       msg: string;
       ts?: number;
     }

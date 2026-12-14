@@ -24,8 +24,8 @@ export function closeDialogue(): void {
   renderTownHud();
 }
 
-/** Walks the hero straight to the given town NPC and opens their dialogue upon arrival. */
-export function walkToNpc(id: string): void {
+/** Walks the hero straight to the given town NPC and opens their dialogue (optionally on a specific tab) upon arrival. */
+export function walkToNpc(id: string, tab?: string): void {
   const N = TOWN_NPCS[id];
   if (!N) return;
   let tx = N.x;
@@ -38,7 +38,7 @@ export function walkToNpc(id: string): void {
   townHero.gm = false;
   townHero.tx = tx;
   townHero.ty = ty;
-  townInput.pendingAction = { k: 'npc', id };
+  townInput.pendingAction = tab ? { k: 'npc', id, tab } : { k: 'npc', id };
 }
 
 function rewardNoticeHtml(readyIds: string[]): string {

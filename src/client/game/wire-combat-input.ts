@@ -4,6 +4,7 @@ import { castActiveSkill } from '../combat/active-skills';
 import { startHeroDash } from '../combat/hero-dash';
 import { gameCanvas } from '../render/game-canvas';
 import { view } from '../render/view';
+import { closeContextMenu, isContextMenuOpen } from '../ui/context-menu';
 import { getElement, requireElement } from '../ui/dom';
 import { showGameOverScreen } from '../ui/game-over';
 import { chooseUpgradeCard } from '../ui/level-up';
@@ -37,6 +38,10 @@ export function wireCombatInput(): void {
   // Escape closes open panels/modals outside combat
   addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || session.screen === 'play' || session.screen === 'pause') return;
+    if (isContextMenuOpen()) {
+      closeContextMenu();
+      return;
+    }
     const on = (id: string) => {
       const el = getElement(id);
       return Boolean(el && el.classList.contains('on'));

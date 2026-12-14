@@ -959,6 +959,35 @@ Sec-WebSocket-Accept: ${accept}\r
         }
         return;
       }
+      case "whisper": {
+        if (typeof msg.to !== "string") return;
+        const targetName = cleanPlayerText(msg.to, 24);
+        const text = cleanPlayerText(msg.msg, 160);
+        if (!targetName || !text) return;
+        if (!this.allowChatAction(client)) return;
+        const target = this.findByUsername(targetName) || [...this.clients].find((c) => c.user.toLowerCase() === targetName.toLowerCase());
+        if (!target) {
+          this.send(client, { t: "chat", ch: "sys", msg: `${targetName} n\xE3o est\xE1 online.` });
+          return;
+        }
+        if (target === client) {
+          this.send(client, { t: "chat", ch: "sys", msg: "Voc\xEA n\xE3o pode sussurrar pra si mesmo." });
+          return;
+        }
+        const out = {
+          t: "chat",
+          ch: "whisper",
+          from: client.name || client.user,
+          user: client.user,
+          to: target.user,
+          toName: target.name || target.user,
+          msg: text,
+          ts: Date.now()
+        };
+        this.send(client, out);
+        this.send(target, out);
+        return;
+      }
       case "pinv": {
         if (typeof msg.to !== "string") return;
         const target = this.findByUsername(msg.to);

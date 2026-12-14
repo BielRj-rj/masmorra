@@ -76,7 +76,7 @@ export interface OnlinePlayerSnapshot {
   pt: string;
 }
 
-export type ChatChannel = 'all' | 'clan' | 'party' | 'sys';
+export type ChatChannel = 'all' | 'clan' | 'party' | 'whisper' | 'sys';
 
 export const HERO_CLASS_NAMES: Record<HeroClassId, string> = {
   mago: 'Mago',

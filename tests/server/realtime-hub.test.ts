@@ -186,6 +186,37 @@ describe('RealtimeHub chat', () => {
     const chat = listener.received.find((m) => m.t === 'chat' && m.ch === 'all') as { from: string };
     expect(chat.from).toBe('talker');
   });
+
+  it('delivers private whispers only to sender and recipient and warns on offline targets', () => {
+    const { hub, connect } = createHarness();
+    const alice = connect('alice');
+    const bob = connect('bob');
+    const eve = connect('eve');
+
+    hub.receive(alice.client, { t: 'pos', name: 'Alicia' });
+    hub.receive(bob.client, { t: 'pos', name: 'Roberto' });
+    hub.receive(alice.client, { t: 'whisper', to: 'bob', msg: 'segredo\u0007 aqui' });
+
+    const aliceWhispers = alice.received.filter((m) => m.t === 'chat' && m.ch === 'whisper');
+    const bobWhispers = bob.received.filter((m) => m.t === 'chat' && m.ch === 'whisper');
+    const eveWhispers = eve.received.filter((m) => m.t === 'chat' && m.ch === 'whisper');
+
+    expect(aliceWhispers).toHaveLength(1);
+    expect(bobWhispers).toHaveLength(1);
+    expect(eveWhispers).toHaveLength(0);
+    expect(bobWhispers[0]).toMatchObject({
+      t: 'chat',
+      ch: 'whisper',
+      from: 'Alicia',
+      user: 'alice',
+      to: 'bob',
+      toName: 'Roberto',
+      msg: 'segredo aqui',
+    });
+
+    hub.receive(alice.client, { t: 'whisper', to: 'ghost', msg: 'alo' });
+    expect(systemMessages(alice)).toContain('ghost não está online.');
+  });
 });
 
 describe('SlidingWindowRateLimiter', () => {
