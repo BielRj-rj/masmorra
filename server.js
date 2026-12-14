@@ -49,7 +49,7 @@ async function api(req, res, url) {
   const me = userByToken(auth);
   const p = url.pathname;
   try {
-    if (p === '/api/ping') return send(res, 200, { ok: true, game: 'masmorra' });
+    if (p === '/api/ping') return send(res, 200, { ok: true, game: 'masmorra', ver: VER });
     if (p === '/api/register' && req.method === 'POST') {
       if (limited(req.socket.remoteAddress)) return send(res, 429, { erro: 'Muitas tentativas. Espere um minuto.' });
       const b = await body(req, 4096), u = norm(b.user);
@@ -126,6 +126,9 @@ const server = http.createServer((req, res) => {
 
 /* ---------- WebSocket (tempo real) ---------- */
 const SOCK = new Set();
+let VER = '';
+function calcVer() { try { VER = crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, 'index.html'))).digest('hex').slice(0, 12); } catch (e) { VER = ''; } }
+calcVer();
 let PARTY = {}, partyN = 0; // id -> [nomes]
 function wsSend(s, obj) {
   if (s.dead) return;
@@ -250,6 +253,7 @@ async function checkUpdate(first) {
       if (f.path === 'server.js') selfChanged = true;
     }
     lastTree = tree;
+    if (n) { const old = VER; calcVer(); if (VER !== old) for (const so of SOCK) wsSend(so, { t: 'reload', ver: VER }); }
     if (n) console.log(`\n>>> Jogo atualizado pelo GitHub (${n} arquivo${n > 1 ? 's' : ''}). Peça pra recarregar a página.`);
     else if (first) console.log('Jogo já está na versão mais nova.');
     if (selfChanged) { console.log('>>> O servidor foi atualizado. Reiniciando...'); setTimeout(() => process.exit(42), 800); }

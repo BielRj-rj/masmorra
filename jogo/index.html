@@ -587,6 +587,8 @@ body{font-family:'Nunito',system-ui,sans-serif}
 #tdq .tq2 .rc{display:inline-flex!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;padding:2px 7px 2px 4px!important;margin:0!important;border-radius:8px!important;font:800 11px Nunito,system-ui,sans-serif!important;flex:none!important;box-shadow:none!important;background:#0c0a2ecc!important;border:1.5px solid #ffffff22!important;position:static!important}
 #tdq .tq2 .tqr{display:flex!important;flex-wrap:wrap!important;gap:4px!important}#tdq .tq2 .tqbar span{display:block!important;position:absolute!important;inset:0!important;background:none!important;border:0!important;padding:0!important;width:auto!important;height:auto!important}
 #tdq .tq2 .tqb{display:flex!important;flex-direction:column!important}#tdq{overflow-x:hidden!important}#tdq .tq2 .tqi{display:grid!important}
+.updov{position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(ellipse at 50% 40%,#3a2a9aee,#0c0a2eee);color:#fff;font-family:Fredoka,sans-serif}.updov b{font-weight:400;font-size:26px;color:#ffd76b;text-shadow:0 3px 0 #1a0838}.updov span{font-size:16px;opacity:.85}
+.updpill{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 8px);z-index:2000;background:linear-gradient(#ffe36b,#f5b100);color:#3a1a04;border:3px solid #0c0a2e;border-radius:14px;padding:6px 12px;font:400 13px Fredoka,sans-serif;box-shadow:0 3px 0 #0c0a2e;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -2925,7 +2927,10 @@ function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
 requestAnimationFrame(loop);
 /* ===== modo online (só quando o jogo roda pelo servidor do PC) ===== */
 const NET={on:false,token:null,user:null,ws:null,P:{},chat:[],party:[],clan:null,ch:'all',st:0,bub:{}};
-async function netPing(){if(!/^https?:$/.test(location.protocol))return false;try{const c=new AbortController();setTimeout(()=>c.abort(),2500);const r=await fetch('/api/ping',{signal:c.signal,cache:'no-store'});const j=await r.json();return!!(j&&j.game==='masmorra')}catch(e){return false}}
+async function netPing(){if(!/^https?:$/.test(location.protocol))return false;try{const c=new AbortController();setTimeout(()=>c.abort(),2500);const r=await fetch('/api/ping',{signal:c.signal,cache:'no-store'});const j=await r.json();if(j&&j.game==='masmorra'){if(j.ver){if(NET.ver&&j.ver!==NET.ver)netReload();NET.ver=NET.ver||j.ver}return true}return false}catch(e){return false}}
+function netReload(){if(NET.rl)return;NET.rl=1;const go=()=>{try{save();netPush()}catch(e){}const t=document.createElement('div');t.className='updov';t.innerHTML='<b>✨ Versão nova do jogo!</b><span>Atualizando…</span>';document.body.appendChild(t);setTimeout(()=>location.reload(),1600)};
+ if(typeof st!=='undefined'&&(st==='play'||st==='atpause')){const t=document.createElement('div');t.className='updpill';t.textContent='✨ Versão nova: atualiza quando você voltar pro reino';document.body.appendChild(t);const iv=setInterval(()=>{if(st!=='play'&&st!=='atpause'){clearInterval(iv);t.remove();go()}},1500)}else go()}
+setInterval(()=>{if(NET.on)netPing()},60000);
 async function netApi(path,method,data){let r;try{r=await fetch(path,{method:method||'GET',headers:Object.assign({'Content-Type':'application/json'},NET.token?{Authorization:'Bearer '+NET.token}:{}),body:data?JSON.stringify(data):undefined,cache:'no-store'})}catch(e){throw new Error('Sem conexão com o servidor.')}const j=await r.json().catch(()=>({erro:'Resposta inválida do servidor.'}));if(!r.ok)throw new Error(j.erro||'Erro');return j}
 const netEsc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function netApply(sv){const base={coins:0,up:{vida:0,dano:0,vel:0,ima:0},mundo:1,cl:{}};S=Object.assign(base,sv||{});S.cl=S.cl||{};S.up=Object.assign({vida:0,dano:0,vel:0,ima:0},S.up||{});try{localStorage.setItem('masmorra.v1',JSON.stringify(S))}catch(e){}try{clearRun()}catch(e){}charsInit();try{giftTest()}catch(e){}if(S.lastCls&&S.chars.some(h=>h.cls===S.lastCls))cls=S.lastCls;else if(S.chars[0])cls=S.chars[0].cls;try{buildMenu()}catch(e){}if(!S.chars.length)ccOpen('create');else ccOpen('select')}
@@ -2947,8 +2952,8 @@ netPing().then(ok=>{NET.on=ok;if(ok)document.body.classList.add('online')});
 function netWS(){if(!NET.token||NET.ws)return;const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?token='+encodeURIComponent(NET.token));NET.ws=ws;
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}
   if(m.t==='players'){const seen={};for(const q of m.list){seen[q.u]=1;const o=NET.P[q.u]||(NET.P[q.u]={x:q.x,y:q.y,wt:0});Object.assign(o,q);if(Math.hypot(o.x-q.x,o.y-q.y)>300){o.x=q.x;o.y=q.y}}for(const k in NET.P)if(!seen[k])delete NET.P[k];$('nbOn').textContent=m.list.length;if($('socp').classList.contains('on'))socRender(true)}
-  else if(m.t==='chat')netChat(m);else if(m.t==='pinv')netInvite(m);else if(m.t==='party'){NET.party=m.members||[];socRender()}};
- ws.onclose=()=>{NET.ws=null;setTimeout(()=>{if(NET.token)netWS()},3000)};ws.onerror=()=>{}}
+  else if(m.t==='reload'){if(m.ver!==NET.ver)netReload()}else if(m.t==='chat')netChat(m);else if(m.t==='pinv')netInvite(m);else if(m.t==='party'){NET.party=m.members||[];socRender()}};
+ ws.onopen=()=>{netPing()};ws.onclose=()=>{NET.ws=null;setTimeout(()=>{if(NET.token)netWS()},3000)};ws.onerror=()=>{}}
 const netSend=o=>{if(NET.ws&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(o))};
 setInterval(()=>{if(!NET.ws||NET.ws.readyState!==1||!cls||!S.chars||!S.chars.length)return;const town=st!=='play'&&tab==='mapa'&&!ROOM&&!ZONE&&!$('cc').classList.contains('on');const h=curChar();netSend({t:'pos',x:Math.round(TP.x),y:Math.round(TP.y),dir:TP.dir|0,mv:!!(town&&TP.mv),cls,name:h?h.name:NAMES[cls],lv:charLvl(cls),where:st==='play'?'run':town?'town':'menu',w:world})},200);
 function netDrawTown(O,g){if(!NET.ws)return;const now=performance.now()/1000;for(const u in NET.P){const q=NET.P[u];if(u===NET.user||q.wh!=='town'||!q.c)continue;const k=.18;q.lx=q.lx==null?q.x:q.lx+(q.x-q.lx)*k;q.ly=q.ly==null?q.y:q.ly+(q.y-q.ly)*k;const x=q.lx,y=q.ly,mv=q.m||Math.hypot(q.x-x,q.y-y)>2;
