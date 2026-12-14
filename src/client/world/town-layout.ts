@@ -32,7 +32,7 @@ export const TOWN_LAKE = { x: 1160, y: 530, rx: 150, ry: 70 };
 
 export const TOWN_GUILD_HALL = { x: 1255, y: 965 },
   TOWN_PET_SHOP = { x: 1255, y: 1235 },
-  TOWN_EAST_HOUSES = [
+  TOWN_EAST_HOUSES: TownHouse[] = [
     { x: 1020, y: 965, w: 120, h: 60, roof: '#8a4a8a', wall: '#c2a07a' },
     { x: 1020, y: 1235, w: 120, h: 60, roof: '#a8602f', wall: '#b98b5a' },
   ];
@@ -55,7 +55,16 @@ export const TOWN_ELLIPSE_COLLIDERS = [
   [480, 2500, 650, 380],
 ];
 
-export const TOWN_HOUSES = [
+export interface TownHouse {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  roof: string;
+  wall: string;
+}
+
+export const TOWN_HOUSES: TownHouse[] = [
   { x: 175, y: 522, w: 130, h: 66, roof: '#2f5fa8', wall: '#c9a273' },
   { x: 790, y: 522, w: 130, h: 66, roof: '#3f8a4a', wall: '#b98b5a' },
 ];
@@ -82,7 +91,8 @@ export const TOWN_STREET_LAMPS = [
 
 export const TOWN_BANNER_XS = [120, 300, 660, 840];
 
-export const TOWN_WAYPOINT_GRAPH = {
+/** Town walkers wander between waypoints: index -> neighbour indexes. */
+export const TOWN_WAYPOINT_GRAPH: Record<number, number[]> = {
   0: [1, 2],
   1: [0, 12],
   2: [0, 13],
@@ -190,3 +200,17 @@ export const TOWN_DOORS = {
   taverna: { x: 175, y: 530, n: 'Taverna do Javali' },
   casa: { x: 790, y: 530, n: 'Sua casa' },
 };
+
+/** Portal to each world in the portal plaza. */
+export interface WorldPortal {
+  /** World number (1-10). */
+  w: number;
+  x: number;
+  y: number;
+}
+
+export const WORLD_PORTALS: readonly WorldPortal[] = Array.from({ length: 10 }, (_, i) => ({
+  w: i + 1,
+  x: 130 + (i % 5) * 175,
+  y: i < 5 ? 1210 : 1440,
+}));

@@ -36,7 +36,8 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   Reino/Mundo Aberto e helpers de DOM em módulos tipados com nomes em inglês
   descritivo (`ABILITY_CARDS`, `ENEMY_STATS`, `TOWN_WIDTH`, `getElement`…).
   Onda 2 entregue: estado compartilhado em objetos tipados por responsabilidade
-  (`view`, `clock`, `session`, `currentRun`, `hubLocation`).
+  (`view`, `clock`, `session`, `currentRun`, `hubLocation`). Onda 3a entregue:
+  desenho, estado e colisão da cidade em `world/town-*.ts` e `render/*`.
   Próximas ondas: extrair `render/`, `world/`, `combat/`, `ai/` e `ui/` de
   `src/client/game/runtime.ts` até zerar `@ts-nocheck`.
   Primeira rodada do pente fino entregue (lobby em tela cheia, teclado com

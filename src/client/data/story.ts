@@ -1,6 +1,10 @@
 /** World themes, story chapters and tutorial steps. */
 
-export const WORLD_THEMES = {
+/** Per world: [name, floor tint, wall colour, accent colour]. */
+export const WORLD_THEMES: Record<
+  number,
+  readonly [name: string, tint: string, wall: string, accent: string]
+> = {
   1: ['Castelo do Rei Lich', 'rgba(60,30,10,.18)', '#8a5a2a', '#f5b83d'],
   2: ['Cripta Gelada', 'rgba(90,150,230,.35)', '#4a7ab0', '#9be7ff'],
   3: ['Pântano Venenoso', 'rgba(70,140,40,.35)', '#3a7a2a', '#9dff6a'],

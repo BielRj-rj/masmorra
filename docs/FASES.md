@@ -81,7 +81,12 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
   - Formas ainda não modeladas ficam como aliases em `game/legacy-types.ts` (`RunHero`, `Enemy`, `LevelMap`…), a dívida de tipagem num lugar só
   - Feito por script com o *checker* do TypeScript (respeita escopo) e verificado: desfazendo a troca, o arquivo volta idêntico ao original, fora declarações e imports
   - Resultado: código extraível do `runtime.ts` subiu de 91 para 309 blocos (23 KB → ~206 KB)
-- [ ] Onda 3: mover funções para `render/`, `combat/`, `ai/`, `ui/` e `world/`. Estado privado de UI (`tab`, `dlgId`, `selNode`, `ccSel`…) e da cidade (`tPend`, `tNear`, `TP`) vai junto com o módulo dono
+- [ ] Onda 3: mover funções para módulos de domínio, já tipadas e com nomes descritivos, um domínio por vez:
+  - [x] 3a — Cidade (2026-12-14): 70 blocos saíram do `runtime.ts` para `world/town-render.ts` (prédios, lago, portais, luzes, vida ambiente), `world/town-state.ts` (`townHero`, `townCamera`, `townWalkers`…), `world/town-collision.ts` (`isDecorationBlocked`, `isOnPavement`, `isInSea`), `render/sprites.ts`, `render/canvas-shapes.ts`, `render/lighting.ts` e `game/world-progress.ts`. Sem `any` implícito; tipos novos `TownWalker` (moradores × patrulhas), `TownHouse`, `WorldPortal`, `LightSource`. 6 funções mortas apagadas (`*_old`, `drawPortal0`). Comparado lado a lado com a versão anterior (dia, noite forçada, praça, centro): idêntico
+  - [ ] 3b — Mundo Aberto e masmorras (`buildOpen`, `populate`, `drawLair`, `zoneBuild`…)
+  - [ ] 3c — Combate e IA (`hit`, `kill`, `FIRE`, `skCast`, `idleAI`, `spawnEnemy`…)
+  - [ ] 3d — Itens, missões e progressão (`mkItem`, `QDEF`, `giveRw`, `newPlayer`, `CLS`…)
+  - [ ] 3e — UI e rede (`buildHero`, `buildShop`, `socRender`, `netApi`, `chatRender`…). Estado privado de UI (`tab`, `dlgId`, `selNode`, `ccSel`…) vai junto com o módulo dono
 - [ ] Separar módulos restantes por domínio:
   - [ ] `src/client/render/` (sprites LPC, equipamentos na mão, FX, câmera, chunks)
   - [ ] `src/client/world/` (Reino, Zona Aberta, Masmorra/Exploração, Interiores)
