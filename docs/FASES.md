@@ -130,9 +130,16 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
       - Código morto removido: `bigMap`, `MAPI`, `spawned` e `OPENBACK` eram só escritos, nunca lidos.
       - Resultado: os 105 blocos nomeados que restam no runtime (191 KB) ficaram livres para mover. Ainda presos: 197 blocos sem nome (62 KB de listeners e inicialização).
       - Comparado com a 3e-1 jogando: mapa do mundo, início da run, pausa e suas abas, toque no minimapa, autosave da run, morte, volta ao menu, diálogo com o Borin e suas abas, andar pelo teclado, painéis de Herói, Equipamento e Talentos. Tudo equivalente, sem erros no console. A fala de entrada dos NPCs é sorteada, por isso difere entre execuções.
-  - [ ] 3f — Cidade, diálogos, interiores, zonas, seleção de personagem e tutorial
-  - [ ] 3g — Menus e painéis (`buildMenu`, `buildMap`, `buildEq`, `statsPanel`, `hud`) e rede (`netWS`, `netApply`)
-  - [ ] 3h — Fluxo da run (`startRun`, `startPhase`, `update`, `draw`, `drawEnemy`) e loop
+  - [x] 3f — Camada de baixo do runtime (2026-12-14). As funções restantes dependem umas das outras em cadeia (a cidade chama `startRun`, que chama `buildMenu`…), então a extração segue por camadas de dependência, não por domínio. Esta onda levou os 38 blocos cujo fecho de dependências cabe em 3 KB (runtime 272 KB → 235 KB), para 22 módulos:
+    - Cidade e mundo: `world/town-background.ts` (`buildTownBackground`, `townBackgroundChunk`), `world/town-scenery.ts` (`queueTownScenery`), `world/open-world-ground.ts` (`openWorldGroundChunk`, `drawOpenWorldEntity`) e `world/hub-pointer.ts`.
+    - Diálogo: `ui/dialogue-box.ts` (`typeDialogueLine`, `finishTypingLine`, `showStoryPage`, `showDialoguePortrait`).
+    - Painéis: `ui/equipment-panel.ts`, `ui/game-modes-panel.ts`, `ui/subclass-trainer.ts`, `ui/zara-shop.ts`, `ui/character-create.ts`, `ui/level-up.ts`, `ui/game-over.ts`, `ui/overlays.ts` (`showOverlay`), `ui/skill-buttons.ts`, `ui/hero-tabs.ts` e `ui/world-map-info.ts`.
+    - Também `render/lpc-sprites.ts` (`drawLpcSprite`), `render/remote-players.ts`, `render/viewport.ts`, `net/online-mode.ts` (`connectRealtime`, `enterOnlineMode`), `game/phase-start.ts` e `game/open-world-run-end.ts`.
+    - Tipos novos: `DepthSortedDraw` (fila de desenho ordenada por y), `ZaraOffer`/`ZaraDailyStock`, `TownDecorations` corrigido. `ICON_PATHS`, `FURNITURE_CATALOG` e `characterSelect` ganharam tipo.
+    - Achado no caminho: o runtime reatribuía 4 funções no boot (`openDlg`, `fillDlg`, `storyDlg`, `storyPage`). A versão nova substituía a antiga, e um módulo ES não aceita isso. A versão nova foi dobrada na declaração, porque a antiga nunca rodava. `fillDlg` era um decorador (`const fillDlg0=fillDlg`): a primeira dobra causou recursão infinita ao abrir o diálogo de um NPC, e o A/B pegou. A versão antiga virou a função `fillDlg0`, e a ferramenta de dobra agora recusa funções capturadas como valor.
+    - Comparado com a 3e-2: 13 saídas idênticas (painéis de equipamento, Zara, subclasse e modos, fundo da cidade, banners, custos de melhoria). Também jogado: criação de personagem, mochila, diálogos da Zara e do Mestre Orin com suas abas, Mundo Aberto, level-up, volta ao acampamento, morte e redimensionar. Tudo equivalente, sem erros no console.
+  - [ ] 3g — Próxima camada: cidade, diálogos, interiores, zonas, tutorial, menus (`buildMenu`, `buildMap`) e fluxo da run (`startRun`, `clearPhase`)
+  - [ ] 3h — `update`, `draw`, `drawEnemy` e loop
   - [ ] 3i — Blocos sem nome (listeners e inicialização) viram funções `wire*`; sai o `startGame` e o `@ts-nocheck`
 - [ ] Separar módulos restantes por domínio:
   - [ ] `src/client/render/` (sprites LPC, equipamentos na mão, FX, câmera, chunks)

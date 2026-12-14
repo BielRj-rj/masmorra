@@ -50,6 +50,9 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   `requireElement` para elementos obrigatórios do `index.html`. Onda 3e-2
   entregue: nenhuma variável `let` solta no runtime; estado de menus, diálogo,
   cidade e loop em objetos tipados (`menuState`, `dialogueState`, `townScene`…).
+  Onda 3f entregue: camada de baixo do runtime (38 blocos, 22 módulos de
+  `world/*`, `ui/*`, `render/*` e `net/*`); a extração agora segue camadas de
+  dependência.
   Próximas ondas: extrair `render/`, `world/`, `combat/`, `ai/` e `ui/` de
   `src/client/game/runtime.ts` até zerar `@ts-nocheck`.
   Primeira rodada do pente fino entregue (lobby em tela cheia, teclado com

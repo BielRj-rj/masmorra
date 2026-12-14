@@ -15,6 +15,12 @@ export interface RemotePlayer {
   tag?: string;
   x: number;
   y: number;
+  /** Smoothed draw position, eased toward x/y every frame. */
+  lx?: number;
+  ly?: number;
+  /** Facing (sheet row) and walking flag sent by the server. */
+  d?: number;
+  m?: boolean;
   wt: number;
   [serverField: string]: unknown;
 }

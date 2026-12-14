@@ -156,7 +156,7 @@ export const questRewardXp = (reward: QuestReward) =>
 
 export const RARITY_PRICES = [270, 660, 1650, 3900, 9600];
 
-export const FURNITURE_CATALOG = [
+export const FURNITURE_CATALOG: readonly (readonly [id: string, name: string, price: number, icon: string])[] = [
   ['cama2', 'Cama real com dossel', 900, '🛏'],
   ['tapete', 'Tapete persa', 300, '🟥'],
   ['lareira', 'Lareira de pedra', 1200, '🔥'],

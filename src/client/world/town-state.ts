@@ -44,6 +44,8 @@ export interface PatrolWalker extends WalkerBase {
   /** Guard flag: carries a lantern and walks slower. */
   g?: number;
   SAY?: undefined;
+  /** Short line shown while sayT runs. */
+  say?: string;
 }
 
 export type TownWalker = WaypointWalker | PatrolWalker;
@@ -66,12 +68,12 @@ export const driftingClouds = Array.from({ length: 8 }, () => ({
 
 /** Scattered ground details baked into the town background. */
 export interface TownDecorations {
-  /** Flowers: [x, y, sprite index]. */
-  fl: number[][];
+  /** Flowers: [x, y, source rect in the flowers sheet]. */
+  fl: [x: number, y: number, sprite: number[]][];
   /** Rocks: [x, y]. */
-  rk: number[][];
+  rk: [x: number, y: number][];
   /** Grass tufts: [x, y, variant]. */
-  tf: number[][];
+  tf: [x: number, y: number, variant: number][];
   /** Darker grass blobs: [x, y, radius, flipped]. */
   bl: [number, number, number, boolean][];
 }

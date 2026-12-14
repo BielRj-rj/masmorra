@@ -58,7 +58,7 @@ export interface Subclass {
   qd: string;
 }
 
-export const ICON_PATHS = {
+export const ICON_PATHS: Record<string, string> = {
   bolt: 'M13 2 5 13h6l-1 9 8-12h-6z',
   flame: 'M12 3c3 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3-1-5 0-7z',
   snow: 'M12 2v20M3.5 7l17 10M3.5 17l17-10',
