@@ -174,16 +174,19 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
 ---
 
 ## Fase 3 — Estilo Drakantos: Movimento 360°, Mapas LDtk & Combate Tátil
-**Status:** 📋 Planejada — plano detalhado em [docs/fases/fase-3-drakantos-mapas-combate.md](fases/fase-3-drakantos-mapas-combate.md)
+**Status:** 📋 Planejada — spec formal em [docs/fases/fase-3/spec.md](fases/fase-3/spec.md) · tickets *tracer-bullet* em [docs/fases/fase-3/issues/](fases/fase-3/issues/)
 
-**Objetivo:** Consolidar a identidade de ARPG de ação estilo *Drakantos* — movimento livre 360° com *corner sliding*, mapas editáveis no **LDtk** (usando *Tiny Tileset*), renderização em 6 camadas com lightmap 2D, combate tátil (input buffer, hitstop, Trauma² shake, Web Audio) e IA com Combat Director + telegraphs de AoE.
+**Objetivo:** Consolidar a identidade de ARPG de ação estilo *Drakantos* — movimento livre 360° com *corner sliding*, mapas editáveis no **LDtk** (usando *Tiny Tileset*), renderização em 6 camadas com lightmap 2D, combate tátil (mira dual desktop/mobile, input buffer, hitstop seletivo, Trauma² shake, Web Audio), IA com Combat Director + telegraphs de AoE e paridade mobile/tablet.
 
-- [ ] **Onda 3.1 — Física Livre 360°, Corner Sliding & Spatial Hash Zero-Allocation** (`src/shared/spatial-hash.ts`, `world/free-movement.ts`, `world/town-colliders.ts`, debug overlay `F3`, fim dos travamentos em árvores do Mundo Aberto e arco da Praça dos Portais)
-- [ ] **Onda 3.2 — Pipeline de Mapas LDtk** (`src/shared/map-schema.ts`, `scripts/compile-maps.ts`, `render/tilemap-chunks.ts`, piloto em `maps/taverna.ldtk` / `maps/casa.ldtk` e migração do Reino `maps/valdoria.ldtk`)
-- [ ] **Onda 3.3 — Renderização em 6 Camadas, Câmera Sem Pixel Swimming & Lightmap 2D** (`ground → decals → ySort → overhead → lightmap → emissive`, snap inteiro de câmera, zero `shadowBlur` no hot path)
-- [ ] **Onda 3.4 — Combate Tátil & Engine Web Audio** (`combat/input-buffer.ts` 120 ms + dodge-cancel, `combat/hit-feedback.ts` com hitstop visual local e `Trauma²` shake, `game/pools.ts` zero-GC e `audio/sound-engine.ts` com pitch variation e voice limiting)
-- [ ] **Onda 3.5 — IA Tática, Combat Director & Telegraphs de Chefes** (`ai/combat-director.ts` com tokens/slots, separation steering via Spatial Hash, FSM com `LEASH_RETURN`, `render/telegraphs.ts` com preenchimento progressivo 0→100% e HFSM de chefes)
-- [ ] **Onda 3.6 — Auditoria de Performance, Toque Longo Mobile & Gate da Fase 4** (benchmark 200 mobs < 4 ms/update, ADR-0004 Canvas 2D vs PixiJS v8, toque longo no menu contextual mobile/tablet e checagem de `100dvh`/safe-areas)
+- [ ] [01 — Movimento Livre 360° com Corner Sliding no Reino, Interiores e Zonas](fases/fase-3/issues/01-movimento-360-reino-e-spatial-hash.md) *(frontier — sem bloqueadores)*
+- [ ] [02 — Movimento 360° em Combate + Mira Dual + Dash Direcional](fases/fase-3/issues/02-combate-360-mira-dual-e-dash.md) *(blocked by 01)*
+- [ ] [03 — Tracer Bullet LDtk: Compilador + Interiores Editáveis (Taverna e Casa)](fases/fase-3/issues/03-pipeline-ldtk-e-interiores.md) *(blocked by 01)*
+- [ ] [04 — Reino de Valdoria Editável no LDtk (Tiles + Entidades Animadas)](fases/fase-3/issues/04-reino-valdoria-ldtk.md) *(blocked by 03)*
+- [ ] [05 — Renderização em 6 Camadas, Câmera Sem Pixel Swimming & Lightmap 2D](fases/fase-3/issues/05-render-6-camadas-e-lightmap.md) *(blocked by 03)*
+- [ ] [06 — Combate Tátil: Input Buffer (120 ms), Dodge-Cancel, Hitstop Seletivo, Trauma² Shake & Pools Zero-GC](fases/fase-3/issues/06-combate-tatil-buffer-hitstop-pools.md) *(blocked by 02)*
+- [ ] [07 — Engine de Áudio Web Audio (SFX Procedurais + Controles no Menu de Pausa)](fases/fase-3/issues/07-engine-web-audio-sfx.md) *(frontier — sem bloqueadores)*
+- [ ] [08 — IA Tática: Combat Director (Tokens), Separação via Spatial Hash, Leashing & Telegraphs de Chefes](fases/fase-3/issues/08-ia-tatica-combat-director-e-telegraphs.md) *(blocked by 01, 05)*
+- [ ] [09 — Paridade Mobile/Tablet, Benchmark (200 Mobs) & ADR Canvas 2D vs PixiJS v8](fases/fase-3/issues/09-paridade-mobile-benchmark-e-adr-render.md) *(blocked by 04, 05, 06, 07, 08)*
 
 ---
 

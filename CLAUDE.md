@@ -70,13 +70,13 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   sussurro privado (`/w`) no servidor e cliente (`111fae7`). Pronto para iniciar
   a **Fase 3**.
 - **Fase 3 (Estilo Drakantos: Movimento 360°, Mapas LDtk & Combate Tátil) — planejada:**
-  dividida em 6 ondas ([docs/fases/fase-3-drakantos-mapas-combate.md](docs/fases/fase-3-drakantos-mapas-combate.md)):
-  3.1 Física livre 360° com *corner sliding* + Spatial Hash zero-allocation;
-  3.2 Pipeline **LDtk** → mapa compilado compartilhado (chunks + `MapCollider[]` + entidades);
-  3.3 Renderização em 6 camadas + câmera sem *pixel swimming* + lightmap 2D;
-  3.4 Combate tátil (input buffer 120 ms, hitstop local, `Trauma²` shake, object pools, Web Audio);
-  3.5 IA com Combat Director (tokens/slots), separation steering, leashing e telegraphs progressivos de chefes;
-  3.6 Auditoria de performance (ADR Canvas 2D vs PixiJS v8) + toque longo mobile.
+  spec formal em [docs/fases/fase-3/spec.md](docs/fases/fase-3/spec.md) (gerada via `grilling` → `codebase-design` → `to-spec`; tickets *tracer-bullet* verticais em `docs/fases/fase-3/issues/`):
+  movimento livre 360° com *corner sliding* + `SpatialHashGrid` zero-allocation,
+  pipeline **LDtk** (Interiores + Reino de Valdoria com prédios animados como entidades),
+  renderização Canvas 2D em 6 camadas + lightmap 2D sem *pixel swimming*,
+  combate tátil (mira no cursor desktop + auto-mira mobile, input buffer 120 ms + dodge-cancel, hitstop seletivo, `Trauma²` shake, object pools, Web Audio),
+  IA com Combat Director (tokens/slots + separation + leashing + telegraphs progressivos de chefes)
+  e paridade mobile/tablet (toque longo no menu contextual + `100dvh`/safe-areas).
 - **Fase 4 (Multiplayer Autoritativo + Combate Sincronizado) — planejada:**
   evoluir o WebSocket para simulação compartilhada (`src/shared/`), predição no
   cliente, reconciliação no servidor, interpolação de entidades remotas e AoI.
