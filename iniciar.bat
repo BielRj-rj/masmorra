@@ -13,6 +13,15 @@ if errorlevel 1 (
   exit /b
 )
 if not exist dados mkdir dados
+set NGT=
+set NGD=
+if exist ngrok-token.txt set /p NGT=<ngrok-token.txt
+if exist ngrok-token.txt.txt set /p NGT=<ngrok-token.txt.txt
+if exist ngrok-dominio.txt set /p NGD=<ngrok-dominio.txt
+if exist ngrok-dominio.txt.txt set /p NGD=<ngrok-dominio.txt.txt
+if defined NGT if defined NGD goto ngrok
+
+:cloudflare
 if not exist cloudflared.exe (
   echo  Baixando o Cloudflare Tunnel ^(so na primeira vez^)...
   curl -L -o cloudflared.exe https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe
@@ -21,6 +30,29 @@ if exist dados\tunel.log del dados\tunel.log
 start "Link publico (nao feche)" /min cmd /c "cloudflared.exe tunnel --url http://localhost:8080 --no-autoupdate 2> dados\tunel.log"
 echo.
 echo  Ligando o servidor... o link publico aparece aqui em uns 10 segundos.
+goto servidor
+
+:ngrok
+set NGD=%NGD:https://=%
+set NGD=%NGD:http://=%
+set NGD=%NGD:/=%
+if not exist ngrok.exe (
+  echo  Baixando o ngrok ^(so na primeira vez^)...
+  curl -L -o dados\ngrok.zip https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-windows-amd64.zip
+  tar -xf dados\ngrok.zip
+  del dados\ngrok.zip
+)
+ngrok.exe config add-authtoken %NGT% >nul
+> LINK-DO-JOGO.txt echo https://%NGD%
+start "Link publico ngrok (nao feche)" /min ngrok.exe http --url=%NGD% 8080
+echo.
+echo  #############################################
+echo    LINK FIXO PRA MANDAR PRA QUEM VAI JOGAR:
+echo    https://%NGD%
+echo  #############################################
+echo.
+
+:servidor
 echo  Para desligar, feche esta janela.
 echo.
 :inicio

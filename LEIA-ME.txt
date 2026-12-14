@@ -15,6 +15,15 @@ COMO LIGAR O JOGO NO SEU PC
    - Se o Windows perguntar sobre o firewall, clique em "Permitir".
 4) Em uns 10 segundos aparece o LINK PRA MANDAR PRA QUEM VAI JOGAR (também fica em LINK-DO-JOGO.txt).
 
+LINK FIXO COM NGROK (opcional, recomendado)
+- No site do ngrok (dashboard.ngrok.com):
+  * "Your Authtoken": copie o código e salve num arquivo ngrok-token.txt nesta pasta.
+  * "Domains": pegue (ou crie) seu domínio grátis, tipo algo.ngrok-free.app,
+    e salve só o endereço num arquivo ngrok-dominio.txt nesta pasta.
+- Abra o iniciar.bat. O link passa a ser sempre https://SEU-DOMINIO e não muda mais.
+- Na primeira vez, cada pessoa vê uma tela de aviso do ngrok: é só tocar em "Visit Site".
+- Sem esses dois arquivos, o servidor usa o Cloudflare (link muda a cada vez).
+
 ATUALIZAÇÕES
 - Com o token-github.txt, o servidor confere o GitHub ao ligar e a cada 3 minutos.
   Quando tiver versão nova, ele baixa sozinho. É só recarregar a página do jogo.
