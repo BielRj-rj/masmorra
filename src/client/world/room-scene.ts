@@ -14,6 +14,7 @@ import { persistSave } from '../game/save-storage';
 import { session } from '../game/session';
 import { bestPhaseReached, phasesInWorld } from '../game/world-progress';
 import { drawGroundShadow, drawOutlinedLabel, drawSpeechBubble, fillRadialGlow, hexToRgb } from '../render/canvas-shapes';
+import { drawHubDebugOverlay } from '../render/debug-overlay';
 import { dirOfA } from '../render/glow';
 import { drawTownHero } from '../render/hero-sprites';
 import { nightDarkness, type ViewportCanvas } from '../render/lighting';
@@ -26,10 +27,11 @@ import { requireElement } from '../ui/dom';
 import { refreshMainMenu } from '../ui/menu';
 import { showTownToast } from '../ui/notifications';
 import { renderTownHud } from '../ui/town-hud';
-import { stepTownHeroGrid } from './grid-movement';
+import { HUB_HERO_RADIUS, stepHubHeroMovement } from './free-movement';
 import { hubLocation } from './hub-location';
 import { drawBed, drawRoomFloorAndWalls, drawTavernTable } from './room-render';
-import { buildInteriorRoom, getResidentQuestState, hasResidentQuestReady, isRoomBlocked } from './rooms';
+import { buildInteriorRoom, getResidentQuestState, hasResidentQuestReady } from './rooms';
+import { getRoomColliderSpace } from './town-colliders';
 import { TOWN_DOORS } from './town-layout';
 import { townCamera, townHero, townInput, type TownPendingAction } from './town-state';
 import { showZoneTitle } from './zone-map';
@@ -40,7 +42,8 @@ export function enterRoom(k: string){hubLocation.room=buildInteriorRoom(k);townH
 export function exitRoom(){const d=TOWN_DOORS[hubLocation.room!.k];hubLocation.room=null;townHero.x=townHero.tx=d.x;townHero.y=townHero.ty=d.y+30;townCamera.x=townHero.x;townCamera.y=townHero.y;townInput.promptKey=null;townInput.pendingAction=null;renderTownHud()}
 
 export function drawRoom(_t: number, c: ViewportCanvas, dt: number){const R=hubLocation.room!,dpr=Math.min(2,devicePixelRatio||1),cw=c.width,ch=c.height;
- if(stepTownHeroGrid(dt,isRoomBlocked)){}else if(!requireElement('tdlg').classList.contains('on')){const dx=townHero.tx-townHero.x,dy=townHero.ty-townHero.y,d=Math.hypot(dx,dy);if(d>3){const sp=Math.min(d,140*dt),nx=townHero.x+dx/d*sp,ny=townHero.y+dy/d*sp;let mv=false;if(!isRoomBlocked(nx,ny)){townHero.x=nx;townHero.y=ny;mv=true}else if(!isRoomBlocked(nx,townHero.y)){townHero.x=nx;mv=true}else if(!isRoomBlocked(townHero.x,ny)){townHero.y=ny;mv=true}if(!mv){townHero.tx=townHero.x;townHero.ty=townHero.y}townHero.dir=dirOfA(Math.atan2(dy,dx));townHero.wt+=dt;townHero.mv=mv}else townHero.mv=false}else townHero.mv=false;
+ const roomSpace = getRoomColliderSpace(R);
+ stepHubHeroMovement(dt, roomSpace, 140);
  let near: TownPendingAction | null=null,bd=1e9;for(const n of R.npc){const d=Math.hypot(townHero.x-n.x,townHero.y-n.y);if(d<70&&d<bd){bd=d;near={k:'rn',id:n.id}}}if(Math.hypot(townHero.x-R.door.x,townHero.y-R.door.y)<50)near={k:'out'};if(R.k==='casa'){if(Math.hypot(townHero.x-90,townHero.y-230)<70)near={k:'bed'};if(townHero.y<200&&townHero.x>150&&townHero.x<300)near={k:'tro'}}
  const key=near?near.k+(near.id||''):'';if(key!==townInput.promptKey){townInput.promptKey=key;const b=requireElement('tprompt');if(!near)b.hidden=true;else{b.hidden=false;b.textContent=near.k==='rn'?`💬 Falar com ${INTERIOR_RESIDENTS[near.id!].n}`:near.k==='out'?'🚪 Sair':near.k==='bed'?(nightDarkness()>.2?'🛏 Dormir até de manhã':'🛏 Cochilar até a noite'):'🏆 Ver troféus';b.dataset.k=JSON.stringify(near)}}
  if(townInput.pendingAction&&!townHero.mv&&near&&JSON.stringify(near)===JSON.stringify(townInput.pendingAction)){const q=townInput.pendingAction;townInput.pendingAction=null;runRoomAction(q)}else if(townInput.pendingAction&&!townHero.mv&&Math.hypot(townHero.x-townHero.tx,townHero.y-townHero.ty)<4)townInput.pendingAction=null;
@@ -53,7 +56,7 @@ export function drawRoom(_t: number, c: ViewportCanvas, dt: number){const R=hubL
  else{ // casa do herói
   queueHouseInterior(g,O)}
  const N2=R.npc.map((n: { id: string; x: number; y: number; dir: number })=>({...n,...INTERIOR_RESIDENTS[n.id]}));for(const n of N2)O.push([n.y,()=>{drawGroundShadow(g,n.x,n.y,15,6);g.save();g.translate(n.x,n.y);const o=view.ctx;view.ctx=g;drawLpcSprite(n.spr,Math.hypot(townHero.x-n.x,townHero.y-n.y)<110?dirOfA(Math.atan2(townHero.y-n.y,townHero.x-n.x)):n.dir,false,0,1);view.ctx=o;g.restore();drawOutlinedLabel(g,n.x,n.y-60,n.n,'#fff',10);if(hasResidentQuestReady(n.id)){g.fillStyle='#ffd76b';g.strokeStyle='#0c0a2e';g.lineWidth=3;g.font='900 22px Fredoka,sans-serif';g.textAlign='center';const b=Math.sin(clock.time*5)*3;g.strokeText('!',n.x,n.y-70+b);g.fillText('!',n.x,n.y-70+b)}}]);
- O.push([townHero.y,()=>drawTownHero(g,townHero.x,townHero.y,townHero.dir,townHero.mv,townHero.wt)]);O.sort((a,b)=>a[0]-b[0]);for(const o of O)o&&o[1]&&o[1]();g.save();g.globalAlpha=.38;drawTownHero(g,townHero.x,townHero.y,townHero.dir,townHero.mv,townHero.wt);g.restore();flushTopLayer();
+ O.push([townHero.y,()=>drawTownHero(g,townHero.x,townHero.y,townHero.dir,townHero.mv,townHero.wt)]);O.sort((a,b)=>a[0]-b[0]);for(const o of O)o&&o[1]&&o[1]();g.save();g.globalAlpha=.38;drawTownHero(g,townHero.x,townHero.y,townHero.dir,townHero.mv,townHero.wt);g.restore();flushTopLayer();drawHubDebugOverlay(g,roomSpace,HUB_HERO_RADIUS);
  if(R.k==='taverna'){const fx=340;g.fillStyle='#4a4652';g.fillRect(fx-34,30,68,66);g.fillStyle='#120e18';g.fillRect(fx-22,56,44,40);drawEffectFrameOn(g,'fire',((clock.time*10)|0)%(EFFECT_FRAME_COUNTS.fire||4),fx,86,1);g.save();g.globalCompositeOperation='lighter';fillRadialGlow(g,fx,80,110,'255,150,50',.32+Math.sin(clock.time*9)*.05);for(const tb of R.tables)fillRadialGlow(g,tb[0],tb[1]-30,50,'255,200,110',.2);g.restore()}
  g.setTransform(1,0,0,1,0,0);const vg=g.createRadialGradient(cw/2,ch/2,Math.min(cw,ch)*.3,cw/2,ch/2,Math.max(cw,ch)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(5,4,20,.55)');g.fillStyle=vg;g.fillRect(0,0,cw,ch)}
 

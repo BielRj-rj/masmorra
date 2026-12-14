@@ -69,14 +69,10 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   Também entregue menu contextual do botão direito no Reino/Zonas/Interiores +
   sussurro privado (`/w`) no servidor e cliente (`111fae7`). Pronto para iniciar
   a **Fase 3**.
-- **Fase 3 (Estilo Drakantos: Movimento 360°, Mapas LDtk & Combate Tátil) — planejada:**
-  spec pai no GitHub [#1](https://github.com/BielRj-rj/masmorra/issues/1) ([docs/fases/fase-3/spec.md](docs/fases/fase-3/spec.md)) e 9 sub-issues (`#2`–`#10`, *frontier* em `#2` e `#8`, com dependências nativas `Blocked by`):
-  movimento livre 360° com *corner sliding* + `SpatialHashGrid` zero-allocation,
-  pipeline **LDtk** (Interiores + Reino de Valdoria com prédios animados como entidades),
-  renderização Canvas 2D em 6 camadas + lightmap 2D sem *pixel swimming*,
-  combate tátil (mira no cursor desktop + auto-mira mobile, input buffer 120 ms + dodge-cancel, hitstop seletivo, `Trauma²` shake, object pools, Web Audio),
-  IA com Combat Director (tokens/slots + separation + leashing + telegraphs progressivos de chefes)
-  e paridade mobile/tablet (toque longo no menu contextual + `100dvh`/safe-areas).
+- **Fase 3 (Estilo Drakantos: Movimento 360°, Mapas LDtk & Combate Tátil) — em andamento:**
+  spec pai no GitHub [#1](https://github.com/BielRj-rj/masmorra/issues/1) ([docs/fases/fase-3/spec.md](docs/fases/fase-3/spec.md)) e 9 sub-issues (`#2`–`#10`).
+  Entregues: [#2](https://github.com/BielRj-rj/masmorra/issues/2) (movimento livre 360° + `SpatialHashGrid` zero-allocation + overlay `F3`) e [#8](https://github.com/BielRj-rj/masmorra/issues/8) (engine Web Audio procedural + controles na pausa).
+  Próxima *frontier* desbloqueada: [#3](https://github.com/BielRj-rj/masmorra/issues/3) (combate 360° + mira dual) e [#4](https://github.com/BielRj-rj/masmorra/issues/4) (pipeline LDtk + interiores).
 - **Fase 4 (Multiplayer Autoritativo + Combate Sincronizado) — planejada:**
   evoluir o WebSocket para simulação compartilhada (`src/shared/`), predição no
   cliente, reconciliação no servidor, interpolação de entidades remotas e AoI.

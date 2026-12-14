@@ -23,6 +23,7 @@ import { OPEN_WORLD_COLUMNS, OPEN_WORLD_ROWS, OPEN_ZONE_HEIGHT, OPEN_ZONE_WIDTH 
 import { drawSoftExplorationFog, drawWorldLamp, drawWorldLighting } from '../world/open-world-lighting';
 import { drawFallenLog, drawMinimapObjectives, drawRuinColumns } from '../world/open-world-render';
 import { drawEnemy } from './enemy-render';
+import { drawCombatDebugOverlay } from './debug-overlay';
 import { gameContext } from './game-canvas';
 import { dirOfA } from './glow';
 import { drawHero } from './hero-sprites';
@@ -114,6 +115,7 @@ export function drawCombatScene(now: number){view.ctx=gameContext;view.ctx.setTr
  for(const q of currentRun.particles){view.ctx.globalAlpha=Math.max(0,q.t/q.m);view.ctx.fillStyle=q.c;view.ctx.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s)}view.ctx.globalAlpha=1;
  view.ctx.textAlign='center';view.ctx.lineWidth=3;view.ctx.strokeStyle='#000';
  for(const n of currentRun.damageNumbers){if(n.m==null)n.m=n.t;const age=n.m-n.t,pop=1+.7*Math.max(0,1-age/.14);view.ctx.globalAlpha=Math.min(1,n.t*2.5);view.ctx.save();view.ctx.translate(n.x+(n.dx||0)*age*60,n.y);view.ctx.scale(pop,pop);view.ctx.font=`${n.pd?'22px':n.c?'21px':'15px'} 'Fredoka',sans-serif`;view.ctx.lineWidth=n.pd?5:3;view.ctx.strokeStyle=n.pd?'#3a0006':'#000';view.ctx.strokeText(n.v,0,0);view.ctx.fillStyle=n.pd?'#ff4a4a':n.h?'#7dff8a':n.c?'#ffd23f':'#fff';view.ctx.fillText(n.v,0,0);view.ctx.restore()}view.ctx.globalAlpha=1;
+ drawCombatDebugOverlay(view.ctx);
  // screen space
  view.ctx.setTransform(view.pixelRatio,0,0,view.pixelRatio,0,0);
  if(currentRun.isExploration&&currentRun.player&&(session.screen==='play'||session.screen==='pause'||session.screen==='map')){let mx0=1e9,my0=1e9,mx1=-1e9,my1=-1e9;for(const m of currentRun.levelMap.rooms){mx0=Math.min(mx0,m.x);my0=Math.min(my0,m.y);mx1=Math.max(mx1,m.x+m.w);my1=Math.max(my1,m.y+m.h)}

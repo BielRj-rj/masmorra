@@ -1,6 +1,7 @@
 /** Pause overlay toggle and live hero stats summary panel. */
 
 
+import { playSfx, soundEngine } from '../audio/sound-engine';
 import { getSkillLoadout } from '../combat/active-skills';
 import { ABILITY_CARDS, ACTIVE_SKILLS_BY_CLASS, findActiveSkill } from '../data/abilities';
 import { CLASS_NAMES, xpRequiredForLevel } from '../data/classes';
@@ -32,4 +33,41 @@ export function renderPauseStatsPanel(){const pc=(v: number)=>(v>=0?'+':'')+Math
  else{const tot=Object.values(currentRun.damageBySource).reduce((a,b)=>a+b,0)||1,ks=Object.keys(currentRun.damageBySource).sort((a,b)=>currentRun.damageBySource[b]-currentRun.damageBySource[a]),nm=(k: string)=>ABILITY_CARDS[k]?ABILITY_CARDS[k].n:k==='brasas'?'Brasas':k==='outros'?'Outros':k;h=`<div class="dl">${ks.map(k=>`<div><span>${nm(k)}</span><i style="width:${Math.round(currentRun.damageBySource[k]/tot*100)}%"></i><b>${Math.round(currentRun.damageBySource[k]/tot*100)}%</b></div>`).join('')||'<p>Nenhum dano ainda.</p>'}</div><p class="dps">Dano por segundo: <b>${Math.round(tot/Math.max(1,currentRun.damageLogSeconds))}</b></p><button class="pcopy" id="pcopy">Copiar registro pra mandar pro Claude</button>`}
  requireElement('pstats').innerHTML=h;{const ap=getElement('psap');if(ap)ap.onclick=()=>openAttributePanel();requireElement('pstats').querySelectorAll<HTMLElement>('[data-pk]').forEach(b=>b.onclick=()=>{const so=getSkillLoadout(),k=b.dataset.k!;if(b.dataset.pk==='un'){const i=so.eq.indexOf(k);if(i>=0)so.eq[i]=null}else{let i=so.eq.indexOf(null);if(i<0)i=2;so.eq[i]=k}persistSave();try{updateSkillButtons()}catch(e){}renderPauseStatsPanel()})}document.querySelectorAll<HTMLElement>('.ptabs button').forEach(b=>b.classList.toggle('on',b.dataset.p===menuState.pauseStatsTab));const cp=getElement('pcopy');if(cp)cp.onclick=()=>{const txt=exportDamageLog();(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{cp.textContent='Copiado! Cola no chat'},()=>{cp.textContent='Não deu pra copiar';const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='width:100%;height:120px;font-size:11px';cp.after(ta);ta.select()})}}
 
-export function togglePause(){if(session.screen==='pause'){session.screen='play';menuState.isPauseMenuOpen=false;showOverlay(null)}else if(session.screen==='play'){menuState.isPauseMenuOpen=!requireElement('pause').classList.contains('show');if(menuState.isPauseMenuOpen){persistRun();renderPauseStatsPanel();showOverlay('pause')}else showOverlay(null)}try{updateSkillButtons()}catch(e){}}
+let audioControlsWired = false;
+
+function syncPauseAudioControls(): void {
+  const muteBtn = getElement<HTMLButtonElement>('paMute');
+  const volInput = getElement<HTMLInputElement>('paVol');
+  const pctEl = getElement('paPct');
+  if (!muteBtn || !volInput || !pctEl) return;
+
+  const muted = soundEngine.isMuted();
+  const pct = Math.round(soundEngine.getVolume() * 100);
+  muteBtn.textContent = muted || pct === 0 ? '🔇' : '🔊';
+  muteBtn.setAttribute('aria-pressed', String(muted));
+  muteBtn.classList.toggle('muted', muted || pct === 0);
+  volInput.value = String(pct);
+  pctEl.textContent = muted || pct === 0 ? 'Mudo' : `${pct}%`;
+
+  if (!audioControlsWired) {
+    audioControlsWired = true;
+    muteBtn.onclick = () => {
+      soundEngine.unlock();
+      soundEngine.setMuted(!soundEngine.isMuted());
+      syncPauseAudioControls();
+      if (!soundEngine.isMuted()) playSfx('ui_click');
+    };
+    volInput.oninput = () => {
+      soundEngine.unlock();
+      const next = Number(volInput.value) / 100;
+      soundEngine.setVolume(next);
+      if (next > 0 && soundEngine.isMuted()) soundEngine.setMuted(false);
+      syncPauseAudioControls();
+    };
+    volInput.onchange = () => {
+      playSfx('ui_click');
+    };
+  }
+}
+
+export function togglePause(){if(session.screen==='pause'){session.screen='play';menuState.isPauseMenuOpen=false;showOverlay(null)}else if(session.screen==='play'){menuState.isPauseMenuOpen=!requireElement('pause').classList.contains('show');if(menuState.isPauseMenuOpen){persistRun();syncPauseAudioControls();renderPauseStatsPanel();showOverlay('pause')}else showOverlay(null)}try{updateSkillButtons()}catch(e){}}

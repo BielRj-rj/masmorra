@@ -1,6 +1,7 @@
 /** Client application entry point: preloads assets, restores local save, builds world data, wires UI/input/online and starts the loop. */
 
 import type { HeroClassId } from '@shared/types';
+import { initSoundEngineLifecycle } from '../audio/sound-engine';
 import { onHeroDefeated } from '../combat/hero-defeat';
 import { registerSubclassAbilities } from '../combat/subclass-abilities';
 import { LPC_MANIFEST } from '../data/assets';
@@ -108,6 +109,7 @@ function registerHeroSpriteDrawers(): void {
 
 export function startGame(): void {
   view.ctx = gameContext;
+  initSoundEngineLifecycle();
   onHeroDefeated(showGameOverScreen);
 
   preloadLpcSprites();

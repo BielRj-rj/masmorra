@@ -4,11 +4,11 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] No Reino, Interiores e Zonas, andar na diagonal tem exatamente a mesma velocidade das direções cardinais (validado por teste headless no seam de física compartilhada)
-- [ ] Pressionar diagonal contra o pilar do arco da Praça dos Portais, paredes, mesas, árvores e bordas do lago desliza suavemente ao redor do obstáculo sem travar nem vibrar
-- [ ] Clique-para-andar, interação com NPCs/portais/portas, menu contextual do botão direito e joystick virtual mobile continuam funcionando sem regressão
-- [ ] A grade espacial zero-allocation (chave inteira e buffer scratch reutilizável) resolve consultas de colisores e passa em testes headless cobrindo `Circle vs AABB`, `Circle vs Circle`, corredores em L e múltiplas entidades
-- [ ] Pressionar `F3` alterna o debug overlay desenhando colisores de mapa, hurtboxes e hitboxes sem impactar a performance quando desligado
-- [ ] `npm run typecheck && npm test && npm run build` verdes e verificação visual no navegador com 0 erros no console
+- [x] No Reino, Interiores e Zonas, andar na diagonal tem exatamente a mesma velocidade das direções cardinais (validado por teste headless no seam de física compartilhada)
+- [x] Pressionar diagonal contra o pilar do arco da Praça dos Portais, paredes, mesas, árvores e bordas do lago desliza suavemente ao redor do obstáculo sem travar nem vibrar
+- [x] Clique-para-andar, interação com NPCs/portais/portas, menu contextual do botão direito e joystick virtual mobile continuam funcionando sem regressão
+- [x] A grade espacial zero-allocation (chave inteira e buffer scratch reutilizável) resolve consultas de colisores e passa em testes headless cobrindo `Circle vs AABB`, `Circle vs Circle`, corredores em L e múltiplas entidades
+- [x] Pressionar `F3` alterna o debug overlay desenhando colisores de mapa, hurtboxes e hitboxes sem impactar a performance quando desligado
+- [x] `npm run typecheck && npm test && npm run build` verdes e verificação visual no navegador com 0 erros no console

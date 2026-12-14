@@ -2,6 +2,7 @@
 
 import type { Enemy } from '../game/legacy-types';
 
+import { playSfx } from '../audio/sound-engine';
 import { ACTIVE_SKILLS_BY_CLASS, findActiveSkill } from '../data/abilities';
 import { getClassSave } from '../game/character-save';
 import { currentRun } from '../game/current-run';
@@ -51,7 +52,7 @@ export function castActiveSkill(i: number){if(session.screen!=='play'||!currentR
   case'luz':currentRun.player.hp=Math.min(currentRun.player.maxHp,currentRun.player.hp+currentRun.player.maxHp*.4);ring(160,18*k,'#fff3a0');break;
   case'julgamento':near(5,320).forEach((e,j)=>setTimeout(()=>{if(!currentRun.player||e.dead)return;explodeAt(e.x,e.y,50,38*k,'#fff3a0')},j*110));break;
   case'bencao':currentRun.player.regenSk=6;spawnParticleBurst(currentRun.player.x,currentRun.player.y,'#ff9ad5',20);break}
- currentRun.damageSource=null;currentRun.player.skc[i]=d[4]*(currentRun.player.cd||1);spawnSpriteEffect('circle',currentRun.player.x,currentRun.player.y,2,.4)}
+ currentRun.damageSource=null;currentRun.player.skc[i]=d[4]*(currentRun.player.cd||1);spawnSpriteEffect('circle',currentRun.player.x,currentRun.player.y,2,.4);playSfx('skill')}
 
 export function updateActiveSkillEffects(dt: number){if(!currentRun.player)return;currentRun.player.skc=currentRun.player.skc||[0,0,0];if(currentRun.player.skc.length<3)currentRun.player.skc.push(0,0);if(currentRun.player.skInv>0&&randomUnit()<dt*14)currentRun.effects.push({k:'ring',x:currentRun.player.x+(randomUnit()-.5)*30,y:currentRun.player.y-10-randomUnit()*30,R:10+randomUnit()*10,t:.5,m:.5,c:'#3a2a5a',fill:true});for(let i=0;i<3;i++)if(currentRun.player.skc[i]>0)currentRun.player.skc[i]-=dt;
  for(const k of['bDmg','bCrit','skInv','spinSk','regenSk'])if(currentRun.player[k]>0)currentRun.player[k]-=dt;

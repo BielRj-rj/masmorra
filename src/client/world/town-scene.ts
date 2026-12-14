@@ -6,7 +6,7 @@ import { mountSpeedMultiplier } from '../game/mount';
 import { startRun } from '../game/run-flow';
 import { session } from '../game/session';
 import { drawTutorialIndicator, completeTutorialAtPortal, tryTutorialTalk } from '../game/tutorial-flow';
-import { dirOfA } from '../render/glow';
+import { drawHubDebugOverlay } from '../render/debug-overlay';
 import { drawTownHero } from '../render/hero-sprites';
 import { drawNightOverlay, type ViewportCanvas } from '../render/lighting';
 import { queueRemotePlayersInTown } from '../render/remote-players';
@@ -14,12 +14,13 @@ import { flushTopLayer, topLayerQueue, type DepthSortedDraw } from '../render/to
 import { showLockedWorldDialogue, openNpcDialogue } from '../ui/dialogue';
 import { getElement, requireElement } from '../ui/dom';
 import { renderTownHud } from '../ui/town-hud';
-import { stepTownHeroGrid } from './grid-movement';
+import { HUB_HERO_RADIUS, stepHubHeroMovement } from './free-movement';
 import { hubLocation } from './hub-location';
 import { drawRoom, enterRoom } from './room-scene';
 import { buildTownBackground, townBackgroundChunk } from './town-background';
+import { getTownColliderSpace } from './town-colliders';
 import { relocationOffset, type RelocatedBuildingId, TOWN_ARCH, TOWN_BARN, TOWN_DOORS, TOWN_GUARD_POST, TOWN_HEIGHT, TOWN_MIN_X, TOWN_OBELISK, TOWN_QUICK_TRAVEL_SPOT, TOWN_WELL, TOWN_WIDTH, TOWN_WINDMILL, WORLD_PORTALS } from './town-layout';
-import { drawTownNpc, TOWN_NPCS, isTownBlocked } from './town-npcs';
+import { drawTownNpc, TOWN_NPCS } from './town-npcs';
 import { drawAmbientLife, drawArcaneTower, drawArcaneTowerFront, drawArenaFloor, drawArenaWall, drawArenaWallFront, drawBarn, drawCastle, drawDockFront, drawForge, drawForgeFront, drawFountain, drawGuardPost, drawKiroCamp, drawKiroFront, drawMarketStall, drawMarketStallFront, drawObelisk, drawPlazaArch, drawPlazaFloor, drawQuestBoard, drawScarecrow, drawShip, drawTree, drawWell, drawWindmill, drawWorkshop, drawWorkshopFront, drawWorldPortal, townLightSources } from './town-render';
 import { queueTownScenery } from './town-scenery';
 import { townCamera, townHero, townInput, townScene, type TownPendingAction } from './town-state';
@@ -28,8 +29,9 @@ import { TAU } from '@shared/math';
 
 export function drawTown(t: number){const c=getElement<ViewportCanvas>('town');if(!c||!c.clientWidth)return;const dpr=Math.min(2,devicePixelRatio||1),cw=Math.round(c.clientWidth*dpr),ch=Math.round(c.clientHeight*dpr);if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}
  if(!townScene.isBackgroundBuilt){townScene.isBackgroundBuilt=buildTownBackground();if(!townScene.isBackgroundBuilt)return;renderTownHud()}const dt=Math.min(.05,t-(townScene.lastFrameTime||t));townScene.lastFrameTime=t;clock.time=t;if(hubLocation.room){drawRoom(t,c,dt);return}if(hubLocation.zone){drawZone(t,c,dt);return}
- // movimento
- if(stepTownHeroGrid(dt,isTownBlocked)){}else if(!requireElement('tdlg').classList.contains('on')&&!requireElement('psheet').classList.contains('on')){const dx=townHero.tx-townHero.x,dy=townHero.ty-townHero.y,d=Math.hypot(dx,dy);if(d>3){const sp=Math.min(d,175*mountSpeedMultiplier()*dt),nx=townHero.x+dx/d*sp,ny=townHero.y+dy/d*sp;let moved=false;if(!isTownBlocked(nx,ny)){townHero.x=nx;townHero.y=ny;moved=true}else if(!isTownBlocked(nx,townHero.y)){townHero.x=nx;moved=true}else if(!isTownBlocked(townHero.x,ny)){townHero.y=ny;moved=true}if(!moved){const a0=Math.atan2(dy,dx);for(const da of[.6,-.6,1.2,-1.2,1.6,-1.6]){const ax=townHero.x+Math.cos(a0+da)*sp,ay=townHero.y+Math.sin(a0+da)*sp;if(!isTownBlocked(ax,ay)){townHero.x=ax;townHero.y=ay;moved=true;break}}}if(!moved){townHero.tx=townHero.x;townHero.ty=townHero.y}townHero.dir=dirOfA(Math.atan2(dy,dx));townHero.wt+=dt;townHero.mv=moved}else townHero.mv=false}else townHero.mv=false;
+ // Circular corner sliding prevents snagging on arch pillars and trees
+ const townSpace = getTownColliderSpace();
+ stepHubHeroMovement(dt, townSpace, 175 * mountSpeedMultiplier());
  // proximidade
  let near: TownPendingAction | null=null,bd=1e9;for(const id in TOWN_NPCS){const N=TOWN_NPCS[id],d=Math.hypot(townHero.x-N.x,townHero.y-N.y);if(d<78&&d<bd){bd=d;near={k:'npc',id}}}for(const P of WORLD_PORTALS){const d=Math.hypot(townHero.x-P.x,townHero.y-(P.y+30));if(d<75&&d<bd){bd=d;near={k:'por',w:P.w}}}{const d=Math.hypot(townHero.x-TOWN_QUICK_TRAVEL_SPOT.x,townHero.y-TOWN_QUICK_TRAVEL_SPOT.y);if(d<60&&d<bd){near={k:'quick'}}}for(const k in TOWN_DOORS){const D=TOWN_DOORS[k];if(Math.hypot(townHero.x-D.x,townHero.y-D.y-14)<44)near={k:'door',d:k}}
  const key=near?near.k+(near.id||near.w||near.d||''):'';if(key!==townInput.promptKey){townInput.promptKey=key;const b=requireElement('tprompt');if(!near)b.hidden=true;else{b.hidden=false;const mx=Math.max(1,session.save.mundo||1);b.textContent=near.k==='door'?`🚪 Entrar: ${TOWN_DOORS[near.d!].n}`:near.k==='npc'?`💬 Falar com ${TOWN_NPCS[near.id!].n}`:near.k==='quick'?`⚡ Atalho: Mundo ${Math.min(10,mx)}`:(near.w||0)>mx?`🔒 Mundo ${near.w} selado`:`🌀 Entrar no Mundo ${near.w}`;b.dataset.k=JSON.stringify(near)}}
@@ -46,7 +48,7 @@ export function drawTown(t: number){const c=getElement<ViewportCanvas>('town');i
  for(const tr of townScene.trees)if(tr[1]>y0&&tr[1]-100<y1&&tr[0]>x0&&tr[0]<x1)O.push([tr[1],()=>drawTree(g,tr[0],tr[1],tr[2])]);
  for(const id in TOWN_NPCS)O.push([TOWN_NPCS[id].y,()=>drawTownNpc(g,id)]);queueTownScenery(O,g,dt,y0,y1);try{queueRemotePlayersInTown(O,g)}catch(e){}
  O.push([townHero.y,()=>drawTownHero(g,townHero.x,townHero.y,townHero.dir,townHero.mv,townHero.wt)]);
- O.sort((a,b)=>a[0]-b[0]);for(const o of O)o[1]();g.save();g.globalAlpha=.38;drawTownHero(g,townHero.x,townHero.y,townHero.dir,townHero.mv,townHero.wt);g.restore();drawAmbientLife(g,dt,x0,y0,x1,y1);try{drawNightOverlay(g,c,townLightSources())}catch(e){}try{const v=c._v;g.setTransform(v.Z,0,0,v.Z,-(v.camX-v.vw/2)*v.Z,-(v.camY-v.vh/2)*v.Z);flushTopLayer()}catch(e){topLayerQueue.length=0}try{drawTutorialIndicator(g,c)}catch(e){}
+ O.sort((a,b)=>a[0]-b[0]);for(const o of O)o[1]();g.save();g.globalAlpha=.38;drawTownHero(g,townHero.x,townHero.y,townHero.dir,townHero.mv,townHero.wt);g.restore();drawAmbientLife(g,dt,x0,y0,x1,y1);try{drawNightOverlay(g,c,townLightSources())}catch(e){}try{const v=c._v;g.setTransform(v.Z,0,0,v.Z,-(v.camX-v.vw/2)*v.Z,-(v.camY-v.vh/2)*v.Z);flushTopLayer();drawHubDebugOverlay(g,townSpace,HUB_HERO_RADIUS)}catch(e){topLayerQueue.length=0}try{drawTutorialIndicator(g,c)}catch(e){}
  // vinheta
  g.setTransform(1,0,0,1,0,0);const vg=g.createRadialGradient(cw/2,ch/2,Math.min(cw,ch)*.35,cw/2,ch/2,Math.max(cw,ch)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(10,8,40,.45)');g.fillStyle=vg;g.fillRect(0,0,cw,ch)}
 

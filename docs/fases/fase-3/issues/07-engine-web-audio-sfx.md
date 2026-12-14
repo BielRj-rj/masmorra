@@ -4,12 +4,12 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A engine destrava o contexto de áudio no primeiro gesto do usuário (`pointerdown`/`keydown`) sem gerar erros nem avisos de autoplay no console
-- [ ] Acertos em área simultâneos (ex.: explosão em 10+ inimigos) respeitam o limite de vozes (16) e o cooldown por `sfxId` (40 ms) com variação de pitch, sem distorção ou *machine-gun effect*
-- [ ] Trocar de aba suspende o áudio automaticamente (`visibilitychange`) e retoma ao voltar se não estiver silenciado
-- [ ] O menu de pausa oferece controles persistidos de volume e mute que funcionam imediatamente no desktop e no mobile
-- [ ] Qualquer `sfxId` pode receber uma URL `.ogg`/`.mp3` no futuro sem alterar os chamadores no código do jogo
-- [ ] O seam de áudio é coberto por testes headless em Vitest (usando driver injetável) validando voice limit, throttling por `sfxId`, mute/volume e suspend/resume
-- [ ] `npm run typecheck && npm test && npm run build` verdes
+- [x] A engine destrava o contexto de áudio no primeiro gesto do usuário (`pointerdown`/`keydown`) sem gerar erros nem avisos de autoplay no console
+- [x] Acertos em área simultâneos (ex.: explosão em 10+ inimigos) respeitam o limite de vozes (16) e o cooldown por `sfxId` (40 ms) com variação de pitch, sem distorção ou *machine-gun effect*
+- [x] Trocar de aba suspende o áudio automaticamente (`visibilitychange`) e retoma ao voltar se não estiver silenciado
+- [x] O menu de pausa oferece controles persistidos de volume e mute que funcionam imediatamente no desktop e no mobile
+- [x] Qualquer `sfxId` pode receber uma URL `.ogg`/`.mp3` no futuro sem alterar os chamadores no código do jogo
+- [x] O seam de áudio é coberto por testes headless em Vitest (usando driver injetável) validando voice limit, throttling por `sfxId`, mute/volume e suspend/resume
+- [x] `npm run typecheck && npm test && npm run build` verdes

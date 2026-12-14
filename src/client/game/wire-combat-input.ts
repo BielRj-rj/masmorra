@@ -3,6 +3,7 @@
 import { castActiveSkill } from '../combat/active-skills';
 import { startHeroDash } from '../combat/hero-dash';
 import { gameCanvas } from '../render/game-canvas';
+import { toggleDebugOverlay } from '../render/debug-overlay';
 import { view } from '../render/view';
 import { closeContextMenu, isContextMenuOpen } from '../ui/context-menu';
 import { getElement, requireElement } from '../ui/dom';
@@ -25,8 +26,13 @@ export function wireCombatInput(): void {
     if (b) chooseUpgradeCard(Number(b.dataset.i));
   });
 
-  // Keyboard movement, level-up hotkeys and pause
+  // Keyboard movement, level-up hotkeys, F3 debug overlay and pause
   addEventListener('keydown', (e) => {
+    if (e.key === 'F3') {
+      e.preventDefault();
+      toggleDebugOverlay();
+      return;
+    }
     pressedKeys[e.key.toLowerCase()] = true;
     if (session.screen === 'levelup' && '123'.includes(e.key)) chooseUpgradeCard(Number(e.key) - 1);
     if ((e.key === 'Escape' || e.key === 'p') && (session.screen === 'play' || session.screen === 'pause')) togglePause();

@@ -2,6 +2,7 @@
 
 import type { Enemy, LevelCorridor, LevelRoom, MapFeature } from '../game/legacy-types';
 
+import { playSfx } from '../audio/sound-engine';
 import { baseEnemyLevel, currentEpisode, pickEnemyType, spawnEnemy } from '../combat/enemy-spawning';
 import { PROP_SPRITE_RECTS } from '../data/assets';
 import { EQUIP_SLOTS } from '../data/items';
@@ -86,7 +87,7 @@ export function decorateRoom(m: LevelRoom){const P2=currentRun.levelMap.props,bl
  const nI=5+(randomUnit()*4|0);for(let i=0;i<nI;i++){const n=['rockbig','rocks','rocks2','rockpile','vase','bowl','barrel','table','chair','rocks'][randomUnit()*10|0];add(n,m.x+70+randomUnit()*(m.w-140),m.y+90+randomUnit()*(m.h-130),1.35,['rockbig','barrel','table','vase','rockpile'].includes(n))}}
 
 export function updatePacksAndCamps(dt: number){for(const pk of currentRun.levelMap.packs){if(!pk.alive){}const alive=currentRun.enemies.some(e=>!e.dead&&e.pack===pk.pk);if(alive){pk.t=0;continue}if(!pk.t){pk.t=45;continue}pk.t-=dt;const m=currentRun.levelMap.rooms[pk.room];if(pk.t<=0&&!isInsideRoom(m,currentRun.player.x,currentRun.player.y,-200)){pk.t=0;const old=pk.pk,L=pk.list.map((q: PackMember)=>({...q}));currentRun.levelMap.packs=currentRun.levelMap.packs.filter((x: MapFeature)=>x!==pk);spawnEnemyPack(m,L,pk.o);break}}
- for(const c of currentRun.levelMap.camps){if(c.open)continue;if(!currentRun.enemies.some(e=>!e.dead&&e.pack===c.pk)&&Math.hypot(currentRun.player.x-c.x,currentRun.player.y-c.y+10)<46){c.open=true;incrementQuestCounter('camp');incrementQuestCounter('chest');currentRun.pickups.push({x:c.x+30,y:c.y+20,v:1,k:'chest'},{x:c.x,y:c.y+40,k:'item',it:createItem(EQUIP_SLOTS[randomUnit()*3|0],rollItemRarity(2))});for(let i=0;i<20;i++)currentRun.pickups.push({x:c.x+(randomUnit()-.5)*80,y:c.y+20+(randomUnit()-.5)*50,v:1,k:'coin'});spawnParticleBurst(c.x,c.y,'#f5b83d',20);spawnSpriteEffect('spark',c.x,c.y-20,2.5,.4);addChestKeys(0,1);if(randomUnit()<.3)addChestKeys(1,1);showBanner('Baú aberto!','+chave de baú, itens e moedas')}}}
+ for(const c of currentRun.levelMap.camps){if(c.open)continue;if(!currentRun.enemies.some(e=>!e.dead&&e.pack===c.pk)&&Math.hypot(currentRun.player.x-c.x,currentRun.player.y-c.y+10)<46){c.open=true;incrementQuestCounter('camp');incrementQuestCounter('chest');currentRun.pickups.push({x:c.x+30,y:c.y+20,v:1,k:'chest'},{x:c.x,y:c.y+40,k:'item',it:createItem(EQUIP_SLOTS[randomUnit()*3|0],rollItemRarity(2))});for(let i=0;i<20;i++)currentRun.pickups.push({x:c.x+(randomUnit()-.5)*80,y:c.y+20+(randomUnit()-.5)*50,v:1,k:'coin'});spawnParticleBurst(c.x,c.y,'#f5b83d',20);spawnSpriteEffect('spark',c.x,c.y-20,2.5,.4);addChestKeys(0,1);if(randomUnit()<.3)addChestKeys(1,1);showBanner('Baú aberto!','+chave de baú, itens e moedas');playSfx('chest')}}}
 
 export function buildCorridorLevel(){const r=mulberry32((session.world*1000+currentRun.phase*37+(Date.now()&1023))|0),rooms=[],cors=[],n=currentRun.isBossPhase?1:3;let cx=0,cy=0;
  for(let i=0;i<n;i++){const w=currentRun.isBossPhase?1100:620+r()*260,h=currentRun.isBossPhase?900:520+r()*180,x=cx-w/2,y=cy-h;rooms.push({x,y,w,h,q:0,k:0});
