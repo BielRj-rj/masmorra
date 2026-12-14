@@ -1,0 +1,718 @@
+Arte usada neste teste
+
+Personagens e esqueleto/zumbi: Universal LPC Spritesheet Character Generator
+https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator
+Licencas: CC-BY-SA 3.0 / GPL 3.0 (e outras compativeis). Lista completa de autores por camada no CREDITS.csv do repositorio.
+
+Grama, terra, arvores (treetop), pedra: Lanea Zimmerman (Sharm), LPC base assets, CC-BY-SA 3.0 / GPL 3.0
+Arvore grande: Barbara Rivera, CC-BY-SA 3.0 / GPL 3.0
+Slime, morcego, olho: bagzie, [LPC] Monsters, CC-BY-SA 3.0 / GPL 3.0
+(arquivos obtidos de https://github.com/sanojian/lpc_sorc_garden)
+
+Fumaca, moeda, bola de fogo, flecha: Ninja Adventure, Pixel-boy, CC0
+
+
+Creditos por camada (do CREDITS.csv do gerador):
+body/bodies/male/1h_backslash.png | see details at https://opengameart.org/content/lpc-character-bases; 'Thick' Male Revised Run/Climb by JaidynReiman (based on ElizaWy's LPC Revised)  | bluecarrot16,JaidynReiman,Benjamin K. Smith (BenCreating),Evert,Eliza Wyatt (ElizaWy),TheraHedwig,MuffinElZangano,Durrani,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/male/1h_halfslash.png | see details at https://opengameart.org/content/lpc-character-bases; 'Thick' Male Revised Run/Climb by JaidynReiman (based on ElizaWy's LPC Revised)  | bluecarrot16,JaidynReiman,Benjamin K. Smith (BenCreating),Evert,Eliza Wyatt (ElizaWy),TheraHedwig,MuffinElZangano,Durrani,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/male/climb.png | see details at https://opengameart.org/content/lpc-character-bases; 'Thick' Male Revised Run/Climb by JaidynReiman (based on ElizaWy's LPC Revised)  | bluecarrot16,JaidynReiman,Benjamin K. Smith (BenCreating),Evert,Eliza Wyatt (ElizaWy),TheraHedwig,MuffinElZangano,Durrani,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/male/combat.png | see details at https://opengameart.org/content/lpc-character-bases; 'Thick' Male Revised Run/Climb by JaidynReiman (based on ElizaWy's LPC Revised)  | bluecarrot16,JaidynReiman,Benjamin K. Smith (BenCreating),Evert,Eliza Wyatt (ElizaWy),TheraHedwig,MuffinElZangano,Durrani,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/male/emote.png | see details at https://opengameart.org/content/lpc-character-bases; 'Thick' Male Revised Run/Climb by JaidynReiman (based on ElizaWy's LPC Revised)  | bluecarrot16,JaidynReiman,Benjamin K. Smith (BenCreating),Evert,Eliza Wyatt (ElizaWy),TheraHedwig,MuffinElZangano,Durrani,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/male/hurt.png | see details at https://opengameart.org/content/lpc-character-bases; 'Thick' Male Revised Run/Climb by JaidynReiman (based on ElizaWy's LPC Revised)  | bluecarrot16,JaidynReiman,Benjamin K. Smith (BenCreating),Evert,Eliza Wyatt (ElizaWy),TheraHedwig,MuffinElZangano,Durrani,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/male/idle.png | see details at https://opengameart.org/content/lpc-character-bases; 'Thick' Male Revised Run/Climb by JaidynReiman (based on ElizaWy's LPC Revised)  | bluecarrot16,JaidynReiman,Benjamin K. Smith (BenCreating),Evert,Eliza Wyatt (ElizaWy),TheraHedwig,MuffinElZangano,Durrani,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/male/jump.png | see details at https://opengameart.org/content/lpc-character-bases; 'Thick' Male Revised Run/Climb by JaidynReiman (based on ElizaWy's LPC Revised)  | bluecarrot16,JaidynReiman,Benjamin K. Smith (BenCreating),Evert,Eliza Wyatt (ElizaWy),TheraHedwig,MuffinElZangano,Durrani,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/male/run.png | see details at https://opengameart.org/content/lpc-character-bases; 'Thick' Male Revised Run/Climb by JaidynReiman (based on ElizaWy's LPC Revised)  | bluecarrot16,JaidynReiman,Benjamin K. Smith (BenCreating),Evert,Eliza Wyatt (ElizaWy),TheraHedwig,MuffinElZangano,Durrani,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/male/shoot.png | see details at https://opengameart.org/content/lpc-character-bases; 'Thick' Male Revised Run/Climb by JaidynReiman (based on ElizaWy's LPC Revised)  | bluecarrot16,JaidynReiman,Benjamin K. Smith (BenCreating),Evert,Eliza Wyatt (ElizaWy),TheraHedwig,MuffinElZangano,Durrani,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/male/sit.png | see details at https://opengameart.org/content/lpc-character-bases; 'Thick' Male Revised Run/Climb by JaidynReiman (based on ElizaWy's LPC Revised)  | bluecarrot16,JaidynReiman,Benjamin K. Smith (BenCreating),Evert,Eliza Wyatt (ElizaWy),TheraHedwig,MuffinElZangano,Durrani,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/male/slash.png | see details at https://opengameart.org/content/lpc-character-bases; 'Thick' Male Revised Run/Climb by JaidynReiman (based on ElizaWy's LPC Revised)  | bluecarrot16,JaidynReiman,Benjamin K. Smith (BenCreating),Evert,Eliza Wyatt (ElizaWy),TheraHedwig,MuffinElZangano,Durrani,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/male/spellcast.png | see details at https://opengameart.org/content/lpc-character-bases; 'Thick' Male Revised Run/Climb by JaidynReiman (based on ElizaWy's LPC Revised)  | bluecarrot16,JaidynReiman,Benjamin K. Smith (BenCreating),Evert,Eliza Wyatt (ElizaWy),TheraHedwig,MuffinElZangano,Durrani,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/male/thrust.png | see details at https://opengameart.org/content/lpc-character-bases; 'Thick' Male Revised Run/Climb by JaidynReiman (based on ElizaWy's LPC Revised)  | bluecarrot16,JaidynReiman,Benjamin K. Smith (BenCreating),Evert,Eliza Wyatt (ElizaWy),TheraHedwig,MuffinElZangano,Durrani,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/male/walk.png | see details at https://opengameart.org/content/lpc-character-bases; 'Thick' Male Revised Run/Climb by JaidynReiman (based on ElizaWy's LPC Revised)  | bluecarrot16,JaidynReiman,Benjamin K. Smith (BenCreating),Evert,Eliza Wyatt (ElizaWy),TheraHedwig,MuffinElZangano,Durrani,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/skeleton/hurt.png |   | bluecarrot16,Napsio,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/skeleton/idle.png |   | bluecarrot16,Napsio,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/skeleton/shoot.png |   | bluecarrot16,Napsio,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/skeleton/slash.png |   | bluecarrot16,Napsio,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/skeleton/spellcast.png |   | bluecarrot16,Napsio,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/skeleton/thrust.png |   | bluecarrot16,Napsio,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/skeleton/walk.png |   | bluecarrot16,Napsio,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/zombie/hurt.png |   | Stephen Challener (Redshrike),Johannes Sjölund (wulax),Sander Frenken (castelonia),Benjamin K. Smith (BenCreating),bluecarrot16  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/zombie/shoot.png |   | Stephen Challener (Redshrike),Johannes Sjölund (wulax),Sander Frenken (castelonia),Benjamin K. Smith (BenCreating),bluecarrot16  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/zombie/slash.png |   | Stephen Challener (Redshrike),Johannes Sjölund (wulax),Sander Frenken (castelonia),Benjamin K. Smith (BenCreating),bluecarrot16  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/zombie/spellcast.png |   | Stephen Challener (Redshrike),Johannes Sjölund (wulax),Sander Frenken (castelonia),Benjamin K. Smith (BenCreating),bluecarrot16  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/zombie/thrust.png |   | Stephen Challener (Redshrike),Johannes Sjölund (wulax),Sander Frenken (castelonia),Benjamin K. Smith (BenCreating),bluecarrot16  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+body/bodies/zombie/walk.png |   | Stephen Challener (Redshrike),Johannes Sjölund (wulax),Sander Frenken (castelonia),Benjamin K. Smith (BenCreating),bluecarrot16  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+cape/solid/bg/climb.png |   | Nila122,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+cape/solid/bg/hurt.png |   | Nila122,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+cape/solid/bg/idle.png |   | Nila122,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+cape/solid/bg/shoot.png |   | Nila122,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+cape/solid/bg/slash.png |   | Nila122,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+cape/solid/bg/spellcast.png |   | Nila122,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+cape/solid/bg/thrust.png |   | Nila122,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+cape/solid/bg/walk.png |   | Nila122,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+cape/solid/fg/climb.png |   | bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+cape/solid/fg/hurt.png |   | bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+cape/solid/fg/idle.png |   | bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+cape/solid/fg/shoot.png |   | bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+cape/solid/fg/slash.png |   | bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+cape/solid/fg/spellcast.png |   | bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+cape/solid/fg/thrust.png |   | bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+cape/solid/fg/walk.png |   | bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/male/climb.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/male/emote.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/male/hurt.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/male/idle.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/male/jump.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/male/run.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/male/shoot.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/male/sit.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/male/slash.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/male/spellcast.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/male/thrust.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/male/walk.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/thin/climb.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/thin/emote.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/thin/hurt.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/thin/idle.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/thin/jump.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/thin/run.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/thin/shoot.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/thin/sit.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/thin/slash.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/thin/spellcast.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/thin/thrust.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/armour/plate/thin/walk.png | original by wulax, recolors by bigbeargames, edits for v3 base and recolors by bluecarrot16  | Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+feet/boots/basic/male/1h_backslash.png | original by Nila122, edited for male and v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/male/1h_halfslash.png | original by Nila122, edited for male and v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/male/climb.png | original by Nila122, edited for male and v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/male/combat.png | original by Nila122, edited for male and v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/male/emote.png | original by Nila122, edited for male and v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/male/hurt.png | original by Nila122, edited for male and v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/male/idle.png | original by Nila122, edited for male and v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/male/jump.png | original by Nila122, edited for male and v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/male/run.png | original by Nila122, edited for male and v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/male/shoot.png | original by Nila122, edited for male and v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/male/sit.png | original by Nila122, edited for male and v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/male/slash.png | original by Nila122, edited for male and v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/male/spellcast.png | original by Nila122, edited for male and v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/male/thrust.png | original by Nila122, edited for male and v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/male/walk.png | original by Nila122, edited for male and v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/thin/1h_backslash.png | original by Nila122, edited for v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/thin/1h_halfslash.png | original by Nila122, edited for v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/thin/climb.png | original by Nila122, edited for v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/thin/combat.png | original by Nila122, edited for v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/thin/emote.png | original by Nila122, edited for v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/thin/hurt.png | original by Nila122, edited for v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/thin/idle.png | original by Nila122, edited for v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/thin/jump.png | original by Nila122, edited for v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/thin/run.png | original by Nila122, edited for v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/thin/shoot.png | original by Nila122, edited for v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/thin/sit.png | original by Nila122, edited for v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/thin/slash.png | original by Nila122, edited for v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/thin/spellcast.png | original by Nila122, edited for v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/thin/thrust.png | original by Nila122, edited for v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+feet/boots/basic/thin/walk.png | original by Nila122, edited for v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman  | JaidynReiman,bluecarrot16,Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hair/long/adult/1h_backslash.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/long/adult/1h_halfslash.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/long/adult/climb.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/long/adult/combat.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/long/adult/emote.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/long/adult/hurt.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/long/adult/idle.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/long/adult/jump.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/long/adult/run.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/long/adult/shoot.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/long/adult/sit.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/long/adult/slash.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/long/adult/spellcast.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/long/adult/thrust.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/long/adult/walk.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/long_band/adult/bg/1h_backslash.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/bg/1h_halfslash.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/bg/climb.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/bg/combat.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/bg/emote.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/bg/hurt.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/bg/idle.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/bg/jump.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/bg/run.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/bg/shoot.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/bg/sit.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/bg/slash.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/bg/spellcast.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/bg/thrust.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/bg/walk.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/fg/1h_backslash.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/fg/1h_halfslash.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/fg/climb.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/fg/combat.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/fg/emote.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/fg/hurt.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/fg/idle.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/fg/jump.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/fg/run.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/fg/shoot.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/fg/sit.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/fg/slash.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/fg/spellcast.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/fg/thrust.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_band/adult/fg/walk.png |   | Mandi Paugh,bluecarrot16  | CC-BY-SA 3.0 
+hair/long_center_part/adult/bg/1h_backslash.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/bg/1h_halfslash.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/bg/climb.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/bg/combat.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/bg/emote.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/bg/hurt.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/bg/idle.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/bg/jump.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/bg/run.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/bg/shoot.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/bg/sit.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/bg/slash.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/bg/spellcast.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/bg/thrust.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/bg/walk.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/fg/1h_backslash.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/fg/1h_halfslash.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/fg/climb.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/fg/combat.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/fg/emote.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/fg/hurt.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/fg/idle.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/fg/jump.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/fg/run.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/fg/shoot.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/fg/sit.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/fg/slash.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/fg/spellcast.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/fg/thrust.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_center_part/adult/fg/walk.png |   | thecilekli,bluecarrot16  | CC0 
+hair/long_messy/adult/1h_backslash.png | (puck)  | Mandi Paugh,bluecarrot16  | GPL 2.0,GPL 3.0,CC-BY 3.0 
+hair/long_messy/adult/1h_halfslash.png | (puck)  | Mandi Paugh,bluecarrot16  | GPL 2.0,GPL 3.0,CC-BY 3.0 
+hair/long_messy/adult/climb.png | (puck)  | Mandi Paugh,bluecarrot16  | GPL 2.0,GPL 3.0,CC-BY 3.0 
+hair/long_messy/adult/combat.png | (puck)  | Mandi Paugh,bluecarrot16  | GPL 2.0,GPL 3.0,CC-BY 3.0 
+hair/long_messy/adult/emote.png | (puck)  | Mandi Paugh,bluecarrot16  | GPL 2.0,GPL 3.0,CC-BY 3.0 
+hair/long_messy/adult/hurt.png | (puck)  | Mandi Paugh,bluecarrot16  | GPL 2.0,GPL 3.0,CC-BY 3.0 
+hair/long_messy/adult/idle.png | (puck)  | Mandi Paugh,bluecarrot16  | GPL 2.0,GPL 3.0,CC-BY 3.0 
+hair/long_messy/adult/jump.png | (puck)  | Mandi Paugh,bluecarrot16  | GPL 2.0,GPL 3.0,CC-BY 3.0 
+hair/long_messy/adult/run.png | (puck)  | Mandi Paugh,bluecarrot16  | GPL 2.0,GPL 3.0,CC-BY 3.0 
+hair/long_messy/adult/shoot.png | (puck)  | Mandi Paugh,bluecarrot16  | GPL 2.0,GPL 3.0,CC-BY 3.0 
+hair/long_messy/adult/sit.png | (puck)  | Mandi Paugh,bluecarrot16  | GPL 2.0,GPL 3.0,CC-BY 3.0 
+hair/long_messy/adult/slash.png | (puck)  | Mandi Paugh,bluecarrot16  | GPL 2.0,GPL 3.0,CC-BY 3.0 
+hair/long_messy/adult/spellcast.png | (puck)  | Mandi Paugh,bluecarrot16  | GPL 2.0,GPL 3.0,CC-BY 3.0 
+hair/long_messy/adult/thrust.png | (puck)  | Mandi Paugh,bluecarrot16  | GPL 2.0,GPL 3.0,CC-BY 3.0 
+hair/long_messy/adult/walk.png | (puck)  | Mandi Paugh,bluecarrot16  | GPL 2.0,GPL 3.0,CC-BY 3.0 
+hair/long_messy2/adult/1h_backslash.png | (shura)  | Yamilian,bluecarrot16  | CC-BY-SA 3.0,GPL 3.0 
+hair/long_messy2/adult/1h_halfslash.png | (shura)  | Yamilian,bluecarrot16  | CC-BY-SA 3.0,GPL 3.0 
+hair/long_messy2/adult/climb.png | (shura)  | Yamilian,bluecarrot16  | CC-BY-SA 3.0,GPL 3.0 
+hair/long_messy2/adult/combat.png | (shura)  | Yamilian,bluecarrot16  | CC-BY-SA 3.0,GPL 3.0 
+hair/long_messy2/adult/emote.png | (shura)  | Yamilian,bluecarrot16  | CC-BY-SA 3.0,GPL 3.0 
+hair/long_messy2/adult/hurt.png | (shura)  | Yamilian,bluecarrot16  | CC-BY-SA 3.0,GPL 3.0 
+hair/long_messy2/adult/idle.png | (shura)  | Yamilian,bluecarrot16  | CC-BY-SA 3.0,GPL 3.0 
+hair/long_messy2/adult/jump.png | (shura)  | Yamilian,bluecarrot16  | CC-BY-SA 3.0,GPL 3.0 
+hair/long_messy2/adult/run.png | (shura)  | Yamilian,bluecarrot16  | CC-BY-SA 3.0,GPL 3.0 
+hair/long_messy2/adult/shoot.png | (shura)  | Yamilian,bluecarrot16  | CC-BY-SA 3.0,GPL 3.0 
+hair/long_messy2/adult/sit.png | (shura)  | Yamilian,bluecarrot16  | CC-BY-SA 3.0,GPL 3.0 
+hair/long_messy2/adult/slash.png | (shura)  | Yamilian,bluecarrot16  | CC-BY-SA 3.0,GPL 3.0 
+hair/long_messy2/adult/spellcast.png | (shura)  | Yamilian,bluecarrot16  | CC-BY-SA 3.0,GPL 3.0 
+hair/long_messy2/adult/thrust.png | (shura)  | Yamilian,bluecarrot16  | CC-BY-SA 3.0,GPL 3.0 
+hair/long_messy2/adult/walk.png | (shura)  | Yamilian,bluecarrot16  | CC-BY-SA 3.0,GPL 3.0 
+hair/long_straight/adult/1h_backslash.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_straight/adult/1h_halfslash.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_straight/adult/climb.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_straight/adult/combat.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_straight/adult/emote.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_straight/adult/hurt.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_straight/adult/idle.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_straight/adult/jump.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_straight/adult/run.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_straight/adult/shoot.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_straight/adult/sit.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_straight/adult/slash.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_straight/adult/spellcast.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_straight/adult/thrust.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_straight/adult/walk.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/bg/1h_backslash.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/bg/1h_halfslash.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/bg/climb.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/bg/combat.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/bg/emote.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/bg/hurt.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/bg/idle.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/bg/jump.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/bg/run.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/bg/shoot.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/bg/sit.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/bg/slash.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/bg/spellcast.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/bg/thrust.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/bg/walk.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/fg/1h_backslash.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/fg/1h_halfslash.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/fg/climb.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/fg/combat.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/fg/emote.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/fg/hurt.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/fg/idle.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/fg/jump.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/fg/run.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/fg/shoot.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/fg/sit.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/fg/slash.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/fg/spellcast.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/fg/thrust.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/long_tied/adult/fg/walk.png |   | JaidynReiman,thecilekli,bluecarrot16  | CC0 
+hair/longhawk/adult/1h_backslash.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/longhawk/adult/1h_halfslash.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/longhawk/adult/climb.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/longhawk/adult/combat.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/longhawk/adult/emote.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/longhawk/adult/hurt.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/longhawk/adult/idle.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/longhawk/adult/jump.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/longhawk/adult/run.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/longhawk/adult/shoot.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/longhawk/adult/sit.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/longhawk/adult/slash.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/longhawk/adult/spellcast.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/longhawk/adult/thrust.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/longhawk/adult/walk.png |   | JaidynReiman,Manuel Riecke (MrBeast)  | CC-BY-SA 3.0,GPL 3.0 
+hair/plain/adult/1h_backslash.png |   | JaidynReiman,Manuel Riecke (MrBeast),Joe White  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hair/plain/adult/1h_halfslash.png |   | JaidynReiman,Manuel Riecke (MrBeast),Joe White  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hair/plain/adult/climb.png |   | JaidynReiman,Manuel Riecke (MrBeast),Joe White  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hair/plain/adult/combat.png |   | JaidynReiman,Manuel Riecke (MrBeast),Joe White  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hair/plain/adult/emote.png |   | JaidynReiman,Manuel Riecke (MrBeast),Joe White  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hair/plain/adult/hurt.png |   | JaidynReiman,Manuel Riecke (MrBeast),Joe White  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hair/plain/adult/idle.png |   | JaidynReiman,Manuel Riecke (MrBeast),Joe White  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hair/plain/adult/jump.png |   | JaidynReiman,Manuel Riecke (MrBeast),Joe White  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hair/plain/adult/run.png |   | JaidynReiman,Manuel Riecke (MrBeast),Joe White  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hair/plain/adult/shoot.png |   | JaidynReiman,Manuel Riecke (MrBeast),Joe White  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hair/plain/adult/sit.png |   | JaidynReiman,Manuel Riecke (MrBeast),Joe White  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hair/plain/adult/slash.png |   | JaidynReiman,Manuel Riecke (MrBeast),Joe White  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hair/plain/adult/spellcast.png |   | JaidynReiman,Manuel Riecke (MrBeast),Joe White  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hair/plain/adult/thrust.png |   | JaidynReiman,Manuel Riecke (MrBeast),Joe White  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hair/plain/adult/walk.png |   | JaidynReiman,Manuel Riecke (MrBeast),Joe White  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hat/helmet/armet_simple/adult/1h_backslash.png | original version by Johannes Sjölund (wulax), adjustments by bluecarrot16, color reduction by JaidynReiman  | bluecarrot16,Johannes Sjölund (wulax),JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hat/helmet/armet_simple/adult/1h_halfslash.png | original version by Johannes Sjölund (wulax), adjustments by bluecarrot16, color reduction by JaidynReiman  | bluecarrot16,Johannes Sjölund (wulax),JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hat/helmet/armet_simple/adult/climb.png | original version by Johannes Sjölund (wulax), adjustments by bluecarrot16, color reduction by JaidynReiman  | bluecarrot16,Johannes Sjölund (wulax),JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hat/helmet/armet_simple/adult/combat.png | original version by Johannes Sjölund (wulax), adjustments by bluecarrot16, color reduction by JaidynReiman  | bluecarrot16,Johannes Sjölund (wulax),JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hat/helmet/armet_simple/adult/emote.png | original version by Johannes Sjölund (wulax), adjustments by bluecarrot16, color reduction by JaidynReiman  | bluecarrot16,Johannes Sjölund (wulax),JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hat/helmet/armet_simple/adult/hurt.png | original version by Johannes Sjölund (wulax), adjustments by bluecarrot16, color reduction by JaidynReiman  | bluecarrot16,Johannes Sjölund (wulax),JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hat/helmet/armet_simple/adult/idle.png | original version by Johannes Sjölund (wulax), adjustments by bluecarrot16, color reduction by JaidynReiman  | bluecarrot16,Johannes Sjölund (wulax),JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hat/helmet/armet_simple/adult/jump.png | original version by Johannes Sjölund (wulax), adjustments by bluecarrot16, color reduction by JaidynReiman  | bluecarrot16,Johannes Sjölund (wulax),JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hat/helmet/armet_simple/adult/run.png | original version by Johannes Sjölund (wulax), adjustments by bluecarrot16, color reduction by JaidynReiman  | bluecarrot16,Johannes Sjölund (wulax),JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hat/helmet/armet_simple/adult/shoot.png | original version by Johannes Sjölund (wulax), adjustments by bluecarrot16, color reduction by JaidynReiman  | bluecarrot16,Johannes Sjölund (wulax),JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hat/helmet/armet_simple/adult/sit.png | original version by Johannes Sjölund (wulax), adjustments by bluecarrot16, color reduction by JaidynReiman  | bluecarrot16,Johannes Sjölund (wulax),JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hat/helmet/armet_simple/adult/slash.png | original version by Johannes Sjölund (wulax), adjustments by bluecarrot16, color reduction by JaidynReiman  | bluecarrot16,Johannes Sjölund (wulax),JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hat/helmet/armet_simple/adult/spellcast.png | original version by Johannes Sjölund (wulax), adjustments by bluecarrot16, color reduction by JaidynReiman  | bluecarrot16,Johannes Sjölund (wulax),JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hat/helmet/armet_simple/adult/thrust.png | original version by Johannes Sjölund (wulax), adjustments by bluecarrot16, color reduction by JaidynReiman  | bluecarrot16,Johannes Sjölund (wulax),JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hat/helmet/armet_simple/adult/walk.png | original version by Johannes Sjölund (wulax), adjustments by bluecarrot16, color reduction by JaidynReiman  | bluecarrot16,Johannes Sjölund (wulax),JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+hat/magic/wizard/base/adult/1h_backslash.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/base/adult/1h_halfslash.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/base/adult/climb.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/base/adult/combat.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/base/adult/emote.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/base/adult/hurt.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/base/adult/idle.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/base/adult/jump.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/base/adult/run.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/base/adult/shoot.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/base/adult/sit.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/base/adult/slash.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/base/adult/spellcast.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/base/adult/thrust.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/base/adult/walk.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/belt/adult/1h_backslash.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/belt/adult/1h_halfslash.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/belt/adult/climb.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/belt/adult/combat.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/belt/adult/emote.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/belt/adult/hurt.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/belt/adult/idle.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/belt/adult/jump.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/belt/adult/run.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/belt/adult/shoot.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/belt/adult/sit.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/belt/adult/slash.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/belt/adult/spellcast.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/belt/adult/thrust.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/belt/adult/walk.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/buckle/adult/1h_backslash.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/buckle/adult/1h_halfslash.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/buckle/adult/climb.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/buckle/adult/combat.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/buckle/adult/emote.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/buckle/adult/hurt.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/buckle/adult/idle.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/buckle/adult/jump.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/buckle/adult/run.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/buckle/adult/shoot.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/buckle/adult/sit.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/buckle/adult/slash.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/buckle/adult/spellcast.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/buckle/adult/thrust.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+hat/magic/wizard/buckle/adult/walk.png | Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman  | Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman  | CC-BY-SA 3.0,GPL 2.0,GPL 3.0 
+head/heads/human/male/1h_backslash.png | original head by Redshrike, tweaks by BenCreating, modular version by bluecarrot16  | bluecarrot16,Benjamin K. Smith (BenCreating),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male/1h_halfslash.png | original head by Redshrike, tweaks by BenCreating, modular version by bluecarrot16  | bluecarrot16,Benjamin K. Smith (BenCreating),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male/climb.png | original head by Redshrike, tweaks by BenCreating, modular version by bluecarrot16  | bluecarrot16,Benjamin K. Smith (BenCreating),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male/combat.png | original head by Redshrike, tweaks by BenCreating, modular version by bluecarrot16  | bluecarrot16,Benjamin K. Smith (BenCreating),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male/emote.png | original head by Redshrike, tweaks by BenCreating, modular version by bluecarrot16  | bluecarrot16,Benjamin K. Smith (BenCreating),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male/hurt.png | original head by Redshrike, tweaks by BenCreating, modular version by bluecarrot16  | bluecarrot16,Benjamin K. Smith (BenCreating),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male/idle.png | original head by Redshrike, tweaks by BenCreating, modular version by bluecarrot16  | bluecarrot16,Benjamin K. Smith (BenCreating),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male/jump.png | original head by Redshrike, tweaks by BenCreating, modular version by bluecarrot16  | bluecarrot16,Benjamin K. Smith (BenCreating),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male/run.png | original head by Redshrike, tweaks by BenCreating, modular version by bluecarrot16  | bluecarrot16,Benjamin K. Smith (BenCreating),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male/shoot.png | original head by Redshrike, tweaks by BenCreating, modular version by bluecarrot16  | bluecarrot16,Benjamin K. Smith (BenCreating),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male/sit.png | original head by Redshrike, tweaks by BenCreating, modular version by bluecarrot16  | bluecarrot16,Benjamin K. Smith (BenCreating),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male/slash.png | original head by Redshrike, tweaks by BenCreating, modular version by bluecarrot16  | bluecarrot16,Benjamin K. Smith (BenCreating),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male/spellcast.png | original head by Redshrike, tweaks by BenCreating, modular version by bluecarrot16  | bluecarrot16,Benjamin K. Smith (BenCreating),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male/thrust.png | original head by Redshrike, tweaks by BenCreating, modular version by bluecarrot16  | bluecarrot16,Benjamin K. Smith (BenCreating),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male/walk.png | original head by Redshrike, tweaks by BenCreating, modular version by bluecarrot16  | bluecarrot16,Benjamin K. Smith (BenCreating),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_elderly/1h_backslash.png |   | Benjamin K. Smith (BenCreating),Eliza Wyatt (ElizaWy),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 3.0 
+head/heads/human/male_elderly/1h_halfslash.png |   | Benjamin K. Smith (BenCreating),Eliza Wyatt (ElizaWy),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 3.0 
+head/heads/human/male_elderly/climb.png |   | Benjamin K. Smith (BenCreating),Eliza Wyatt (ElizaWy),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 3.0 
+head/heads/human/male_elderly/combat.png |   | Benjamin K. Smith (BenCreating),Eliza Wyatt (ElizaWy),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 3.0 
+head/heads/human/male_elderly/emote.png |   | Benjamin K. Smith (BenCreating),Eliza Wyatt (ElizaWy),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 3.0 
+head/heads/human/male_elderly/hurt.png |   | Benjamin K. Smith (BenCreating),Eliza Wyatt (ElizaWy),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 3.0 
+head/heads/human/male_elderly/idle.png |   | Benjamin K. Smith (BenCreating),Eliza Wyatt (ElizaWy),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 3.0 
+head/heads/human/male_elderly/jump.png |   | Benjamin K. Smith (BenCreating),Eliza Wyatt (ElizaWy),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 3.0 
+head/heads/human/male_elderly/run.png |   | Benjamin K. Smith (BenCreating),Eliza Wyatt (ElizaWy),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 3.0 
+head/heads/human/male_elderly/shoot.png |   | Benjamin K. Smith (BenCreating),Eliza Wyatt (ElizaWy),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 3.0 
+head/heads/human/male_elderly/sit.png |   | Benjamin K. Smith (BenCreating),Eliza Wyatt (ElizaWy),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 3.0 
+head/heads/human/male_elderly/slash.png |   | Benjamin K. Smith (BenCreating),Eliza Wyatt (ElizaWy),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 3.0 
+head/heads/human/male_elderly/spellcast.png |   | Benjamin K. Smith (BenCreating),Eliza Wyatt (ElizaWy),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 3.0 
+head/heads/human/male_elderly/thrust.png |   | Benjamin K. Smith (BenCreating),Eliza Wyatt (ElizaWy),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 3.0 
+head/heads/human/male_elderly/walk.png |   | Benjamin K. Smith (BenCreating),Eliza Wyatt (ElizaWy),Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 3.0 
+head/heads/human/male_gaunt/1h_backslash.png | original head by Redshrike, gaunt version by bluecarrot16  | Stephen Challener (Redshrike),bluecarrot16  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_gaunt/1h_halfslash.png | original head by Redshrike, gaunt version by bluecarrot16  | Stephen Challener (Redshrike),bluecarrot16  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_gaunt/climb.png | original head by Redshrike, gaunt version by bluecarrot16  | Stephen Challener (Redshrike),bluecarrot16  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_gaunt/combat.png | original head by Redshrike, gaunt version by bluecarrot16  | Stephen Challener (Redshrike),bluecarrot16  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_gaunt/emote.png | original head by Redshrike, gaunt version by bluecarrot16  | Stephen Challener (Redshrike),bluecarrot16  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_gaunt/hurt.png | original head by Redshrike, gaunt version by bluecarrot16  | Stephen Challener (Redshrike),bluecarrot16  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_gaunt/idle.png | original head by Redshrike, gaunt version by bluecarrot16  | Stephen Challener (Redshrike),bluecarrot16  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_gaunt/jump.png | original head by Redshrike, gaunt version by bluecarrot16  | Stephen Challener (Redshrike),bluecarrot16  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_gaunt/run.png | original head by Redshrike, gaunt version by bluecarrot16  | Stephen Challener (Redshrike),bluecarrot16  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_gaunt/shoot.png | original head by Redshrike, gaunt version by bluecarrot16  | Stephen Challener (Redshrike),bluecarrot16  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_gaunt/sit.png | original head by Redshrike, gaunt version by bluecarrot16  | Stephen Challener (Redshrike),bluecarrot16  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_gaunt/slash.png | original head by Redshrike, gaunt version by bluecarrot16  | Stephen Challener (Redshrike),bluecarrot16  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_gaunt/spellcast.png | original head by Redshrike, gaunt version by bluecarrot16  | Stephen Challener (Redshrike),bluecarrot16  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_gaunt/thrust.png | original head by Redshrike, gaunt version by bluecarrot16  | Stephen Challener (Redshrike),bluecarrot16  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_gaunt/walk.png | original head by Redshrike, gaunt version by bluecarrot16  | Stephen Challener (Redshrike),bluecarrot16  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_plump/1h_backslash.png | original head by Redshrike, plump version by ??  | Stephen Challener (Redshrike),??  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_plump/1h_halfslash.png | original head by Redshrike, plump version by ??  | Stephen Challener (Redshrike),??  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_plump/climb.png | original head by Redshrike, plump version by ??  | Stephen Challener (Redshrike),??  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_plump/combat.png | original head by Redshrike, plump version by ??  | Stephen Challener (Redshrike),??  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_plump/emote.png | original head by Redshrike, plump version by ??  | Stephen Challener (Redshrike),??  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_plump/hurt.png | original head by Redshrike, plump version by ??  | Stephen Challener (Redshrike),??  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_plump/idle.png | original head by Redshrike, plump version by ??  | Stephen Challener (Redshrike),??  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_plump/jump.png | original head by Redshrike, plump version by ??  | Stephen Challener (Redshrike),??  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_plump/run.png | original head by Redshrike, plump version by ??  | Stephen Challener (Redshrike),??  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_plump/shoot.png | original head by Redshrike, plump version by ??  | Stephen Challener (Redshrike),??  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_plump/sit.png | original head by Redshrike, plump version by ??  | Stephen Challener (Redshrike),??  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_plump/slash.png | original head by Redshrike, plump version by ??  | Stephen Challener (Redshrike),??  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_plump/spellcast.png | original head by Redshrike, plump version by ??  | Stephen Challener (Redshrike),??  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_plump/thrust.png | original head by Redshrike, plump version by ??  | Stephen Challener (Redshrike),??  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_plump/walk.png | original head by Redshrike, plump version by ??  | Stephen Challener (Redshrike),??  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/human/male_small/1h_backslash.png | original head by Redshrike, reduced size head by ElizaWy  | ElizaWy,Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 
+head/heads/human/male_small/1h_halfslash.png | original head by Redshrike, reduced size head by ElizaWy  | ElizaWy,Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 
+head/heads/human/male_small/climb.png | original head by Redshrike, reduced size head by ElizaWy  | ElizaWy,Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 
+head/heads/human/male_small/combat.png | original head by Redshrike, reduced size head by ElizaWy  | ElizaWy,Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 
+head/heads/human/male_small/emote.png | original head by Redshrike, reduced size head by ElizaWy  | ElizaWy,Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 
+head/heads/human/male_small/hurt.png | original head by Redshrike, reduced size head by ElizaWy  | ElizaWy,Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 
+head/heads/human/male_small/idle.png | original head by Redshrike, reduced size head by ElizaWy  | ElizaWy,Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 
+head/heads/human/male_small/jump.png | original head by Redshrike, reduced size head by ElizaWy  | ElizaWy,Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 
+head/heads/human/male_small/run.png | original head by Redshrike, reduced size head by ElizaWy  | ElizaWy,Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 
+head/heads/human/male_small/shoot.png | original head by Redshrike, reduced size head by ElizaWy  | ElizaWy,Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 
+head/heads/human/male_small/sit.png | original head by Redshrike, reduced size head by ElizaWy  | ElizaWy,Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 
+head/heads/human/male_small/slash.png | original head by Redshrike, reduced size head by ElizaWy  | ElizaWy,Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 
+head/heads/human/male_small/spellcast.png | original head by Redshrike, reduced size head by ElizaWy  | ElizaWy,Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 
+head/heads/human/male_small/thrust.png | original head by Redshrike, reduced size head by ElizaWy  | ElizaWy,Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 
+head/heads/human/male_small/walk.png | original head by Redshrike, reduced size head by ElizaWy  | ElizaWy,Stephen Challener (Redshrike)  | OGA-BY 3.0,CC-BY 
+head/heads/zombie/adult/1h_backslash.png |   | bluecarrot16,Benjamin K. Smith (BenCreating),Sander Frenken (castelonia),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/zombie/adult/1h_halfslash.png |   | bluecarrot16,Benjamin K. Smith (BenCreating),Sander Frenken (castelonia),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/zombie/adult/climb.png |   | bluecarrot16,Benjamin K. Smith (BenCreating),Sander Frenken (castelonia),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/zombie/adult/combat.png |   | bluecarrot16,Benjamin K. Smith (BenCreating),Sander Frenken (castelonia),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/zombie/adult/emote.png |   | bluecarrot16,Benjamin K. Smith (BenCreating),Sander Frenken (castelonia),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/zombie/adult/hurt.png |   | bluecarrot16,Benjamin K. Smith (BenCreating),Sander Frenken (castelonia),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/zombie/adult/idle.png |   | bluecarrot16,Benjamin K. Smith (BenCreating),Sander Frenken (castelonia),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/zombie/adult/jump.png |   | bluecarrot16,Benjamin K. Smith (BenCreating),Sander Frenken (castelonia),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/zombie/adult/run.png |   | bluecarrot16,Benjamin K. Smith (BenCreating),Sander Frenken (castelonia),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/zombie/adult/shoot.png |   | bluecarrot16,Benjamin K. Smith (BenCreating),Sander Frenken (castelonia),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/zombie/adult/sit.png |   | bluecarrot16,Benjamin K. Smith (BenCreating),Sander Frenken (castelonia),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/zombie/adult/slash.png |   | bluecarrot16,Benjamin K. Smith (BenCreating),Sander Frenken (castelonia),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/zombie/adult/spellcast.png |   | bluecarrot16,Benjamin K. Smith (BenCreating),Sander Frenken (castelonia),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/zombie/adult/thrust.png |   | bluecarrot16,Benjamin K. Smith (BenCreating),Sander Frenken (castelonia),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+head/heads/zombie/adult/walk.png |   | bluecarrot16,Benjamin K. Smith (BenCreating),Sander Frenken (castelonia),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/male/climb.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/male/emote.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/male/hurt.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/male/idle.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/male/jump.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/male/run.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/male/shoot.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/male/sit.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/male/slash.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/male/spellcast.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/male/thrust.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/male/walk.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/thin/climb.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/thin/emote.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/thin/hurt.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/thin/idle.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/thin/jump.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/thin/run.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/thin/shoot.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/thin/sit.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/thin/slash.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/thin/spellcast.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/thin/thrust.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/armour/plate/thin/walk.png | reduced to 7 colors an adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run by JaidynReiman  | bluecarrot16,JaidynReiman,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/pants/child/walk.png |   | Nila122  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+legs/pants/male/1h_backslash.png | original male pants by wulax, recolors and edits to v3 base by bluecarrot16, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/male/1h_halfslash.png | original male pants by wulax, recolors and edits to v3 base by bluecarrot16, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/male/climb.png | original male pants by wulax, recolors and edits to v3 base by bluecarrot16, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/male/combat.png | original male pants by wulax, recolors and edits to v3 base by bluecarrot16, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/male/emote.png | original male pants by wulax, recolors and edits to v3 base by bluecarrot16, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/male/hurt.png | original male pants by wulax, recolors and edits to v3 base by bluecarrot16, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/male/idle.png | original male pants by wulax, recolors and edits to v3 base by bluecarrot16, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/male/jump.png | original male pants by wulax, recolors and edits to v3 base by bluecarrot16, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/male/run.png | original male pants by wulax, recolors and edits to v3 base by bluecarrot16, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/male/shoot.png | original male pants by wulax, recolors and edits to v3 base by bluecarrot16, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/male/sit.png | original male pants by wulax, recolors and edits to v3 base by bluecarrot16, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/male/slash.png | original male pants by wulax, recolors and edits to v3 base by bluecarrot16, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/male/spellcast.png | original male pants by wulax, recolors and edits to v3 base by bluecarrot16, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/male/thrust.png | original male pants by wulax, recolors and edits to v3 base by bluecarrot16, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/male/walk.png | original male pants by wulax, recolors and edits to v3 base by bluecarrot16, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/muscular/hurt.png | original muscular pants by ElizaWy, muscular by dalonedrau, cast and thrust frames by JaidynReiman  | ElizaWy,JaidynReiman,dalonedrau,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+legs/pants/muscular/shoot.png | original muscular pants by ElizaWy, muscular by dalonedrau, cast and thrust frames by JaidynReiman  | ElizaWy,JaidynReiman,dalonedrau,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+legs/pants/muscular/slash.png | original muscular pants by ElizaWy, muscular by dalonedrau, cast and thrust frames by JaidynReiman  | ElizaWy,JaidynReiman,dalonedrau,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+legs/pants/muscular/spellcast.png | original muscular pants by ElizaWy, muscular by dalonedrau, cast and thrust frames by JaidynReiman  | ElizaWy,JaidynReiman,dalonedrau,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+legs/pants/muscular/thrust.png | original muscular pants by ElizaWy, muscular by dalonedrau, cast and thrust frames by JaidynReiman  | ElizaWy,JaidynReiman,dalonedrau,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+legs/pants/muscular/walk.png | original muscular pants by ElizaWy, muscular by dalonedrau, cast and thrust frames by JaidynReiman  | ElizaWy,JaidynReiman,dalonedrau,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+legs/pants/pregnant/hurt.png | original male pants by wulax; edited for female by Joe White; recolors by JaidynReiman; walkcycle adapted to pregnant base by ElizaWy; remaining animations, recolors and edits to v3 base by bluecarrot16  | bluecarrot16,ElizaWy,JaidynReiman,Joe White,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+legs/pants/pregnant/shoot.png | original male pants by wulax; edited for female by Joe White; recolors by JaidynReiman; walkcycle adapted to pregnant base by ElizaWy; remaining animations, recolors and edits to v3 base by bluecarrot16  | bluecarrot16,ElizaWy,JaidynReiman,Joe White,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+legs/pants/pregnant/slash.png | original male pants by wulax; edited for female by Joe White; recolors by JaidynReiman; walkcycle adapted to pregnant base by ElizaWy; remaining animations, recolors and edits to v3 base by bluecarrot16  | bluecarrot16,ElizaWy,JaidynReiman,Joe White,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+legs/pants/pregnant/spellcast.png | original male pants by wulax; edited for female by Joe White; recolors by JaidynReiman; walkcycle adapted to pregnant base by ElizaWy; remaining animations, recolors and edits to v3 base by bluecarrot16  | bluecarrot16,ElizaWy,JaidynReiman,Joe White,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+legs/pants/pregnant/thrust.png | original male pants by wulax; edited for female by Joe White; recolors by JaidynReiman; walkcycle adapted to pregnant base by ElizaWy; remaining animations, recolors and edits to v3 base by bluecarrot16  | bluecarrot16,ElizaWy,JaidynReiman,Joe White,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+legs/pants/pregnant/walk.png | original male pants by wulax; edited for female by Joe White; recolors by JaidynReiman; walkcycle adapted to pregnant base by ElizaWy; remaining animations, recolors and edits to v3 base by bluecarrot16  | bluecarrot16,ElizaWy,JaidynReiman,Joe White,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | CC-BY-SA 3.0,GPL 3.0 
+legs/pants/thin/1h_backslash.png | original male pants by wulax, edited for female by Joe White, recolors and edits to v3 base by bluecarrot16, teen legs by ElizaWy derived from base, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Joe White,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/thin/1h_halfslash.png | original male pants by wulax, edited for female by Joe White, recolors and edits to v3 base by bluecarrot16, teen legs by ElizaWy derived from base, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Joe White,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/thin/climb.png | original male pants by wulax, edited for female by Joe White, recolors and edits to v3 base by bluecarrot16, teen legs by ElizaWy derived from base, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Joe White,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/thin/combat.png | original male pants by wulax, edited for female by Joe White, recolors and edits to v3 base by bluecarrot16, teen legs by ElizaWy derived from base, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Joe White,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/thin/emote.png | original male pants by wulax, edited for female by Joe White, recolors and edits to v3 base by bluecarrot16, teen legs by ElizaWy derived from base, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Joe White,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/thin/hurt.png | original male pants by wulax, edited for female by Joe White, recolors and edits to v3 base by bluecarrot16, teen legs by ElizaWy derived from base, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Joe White,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/thin/idle.png | original male pants by wulax, edited for female by Joe White, recolors and edits to v3 base by bluecarrot16, teen legs by ElizaWy derived from base, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Joe White,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/thin/jump.png | original male pants by wulax, edited for female by Joe White, recolors and edits to v3 base by bluecarrot16, teen legs by ElizaWy derived from base, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Joe White,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/thin/run.png | original male pants by wulax, edited for female by Joe White, recolors and edits to v3 base by bluecarrot16, teen legs by ElizaWy derived from base, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Joe White,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/thin/shoot.png | original male pants by wulax, edited for female by Joe White, recolors and edits to v3 base by bluecarrot16, teen legs by ElizaWy derived from base, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Joe White,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/thin/sit.png | original male pants by wulax, edited for female by Joe White, recolors and edits to v3 base by bluecarrot16, teen legs by ElizaWy derived from base, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Joe White,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/thin/slash.png | original male pants by wulax, edited for female by Joe White, recolors and edits to v3 base by bluecarrot16, teen legs by ElizaWy derived from base, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Joe White,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/thin/spellcast.png | original male pants by wulax, edited for female by Joe White, recolors and edits to v3 base by bluecarrot16, teen legs by ElizaWy derived from base, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Joe White,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/thin/thrust.png | original male pants by wulax, edited for female by Joe White, recolors and edits to v3 base by bluecarrot16, teen legs by ElizaWy derived from base, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Joe White,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants/thin/walk.png | original male pants by wulax, edited for female by Joe White, recolors and edits to v3 base by bluecarrot16, teen legs by ElizaWy derived from base, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised  | bluecarrot16,JaidynReiman,ElizaWy,Joe White,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0,CC-BY-SA 3.0 
+legs/pants2/male/1h_backslash.png | original overalls by ElizaWy, base animations adapted from v3 overalls by bluecarrot16, pants by JaidynReiman  | JaidynReiman,ElizaWy,Bluecarrot16,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0 
+legs/pants2/male/1h_halfslash.png | original overalls by ElizaWy, base animations adapted from v3 overalls by bluecarrot16, pants by JaidynReiman  | JaidynReiman,ElizaWy,Bluecarrot16,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0 
+legs/pants2/male/climb.png | original overalls by ElizaWy, base animations adapted from v3 overalls by bluecarrot16, pants by JaidynReiman  | JaidynReiman,ElizaWy,Bluecarrot16,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0 
+legs/pants2/male/combat.png | original overalls by ElizaWy, base animations adapted from v3 overalls by bluecarrot16, pants by JaidynReiman  | JaidynReiman,ElizaWy,Bluecarrot16,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0 
+legs/pants2/male/emote.png | original overalls by ElizaWy, base animations adapted from v3 overalls by bluecarrot16, pants by JaidynReiman  | JaidynReiman,ElizaWy,Bluecarrot16,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0 
+legs/pants2/male/hurt.png | original overalls by ElizaWy, base animations adapted from v3 overalls by bluecarrot16, pants by JaidynReiman  | JaidynReiman,ElizaWy,Bluecarrot16,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0 
+legs/pants2/male/idle.png | original overalls by ElizaWy, base animations adapted from v3 overalls by bluecarrot16, pants by JaidynReiman  | JaidynReiman,ElizaWy,Bluecarrot16,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0 
+legs/pants2/male/jump.png | original overalls by ElizaWy, base animations adapted from v3 overalls by bluecarrot16, pants by JaidynReiman  | JaidynReiman,ElizaWy,Bluecarrot16,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0 
+legs/pants2/male/run.png | original overalls by ElizaWy, base animations adapted from v3 overalls by bluecarrot16, pants by JaidynReiman  | JaidynReiman,ElizaWy,Bluecarrot16,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0 
+legs/pants2/male/shoot.png | original overalls by ElizaWy, base animations adapted from v3 overalls by bluecarrot16, pants by JaidynReiman  | JaidynReiman,ElizaWy,Bluecarrot16,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0 
+legs/pants2/male/sit.png | original overalls by ElizaWy, base animations adapted from v3 overalls by bluecarrot16, pants by JaidynReiman  | JaidynReiman,ElizaWy,Bluecarrot16,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0 
+legs/pants2/male/slash.png | original overalls by ElizaWy, base animations adapted from v3 overalls by bluecarrot16, pants by JaidynReiman  | JaidynReiman,ElizaWy,Bluecarrot16,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0 
+legs/pants2/male/spellcast.png | original overalls by ElizaWy, base animations adapted from v3 overalls by bluecarrot16, pants by JaidynReiman  | JaidynReiman,ElizaWy,Bluecarrot16,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0 
+legs/pants2/male/thrust.png | original overalls by ElizaWy, base animations adapted from v3 overalls by bluecarrot16, pants by JaidynReiman  | JaidynReiman,ElizaWy,Bluecarrot16,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0 
+legs/pants2/male/walk.png | original overalls by ElizaWy, base animations adapted from v3 overalls by bluecarrot16, pants by JaidynReiman  | JaidynReiman,ElizaWy,Bluecarrot16,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0,GPL 3.0 
+legs/pants2/thin/1h_backslash.png | Original bases by Redshrike, thrust/shoot bases by Wulax, original pants by ElizaWy, climb/jump/run/sit/emotes/revised combat by JaidynReiman  | ElizaWy,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0 
+legs/pants2/thin/1h_halfslash.png | Original bases by Redshrike, thrust/shoot bases by Wulax, original pants by ElizaWy, climb/jump/run/sit/emotes/revised combat by JaidynReiman  | ElizaWy,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0 
+legs/pants2/thin/climb.png | Original bases by Redshrike, thrust/shoot bases by Wulax, original pants by ElizaWy, climb/jump/run/sit/emotes/revised combat by JaidynReiman  | ElizaWy,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0 
+legs/pants2/thin/combat.png | Original bases by Redshrike, thrust/shoot bases by Wulax, original pants by ElizaWy, climb/jump/run/sit/emotes/revised combat by JaidynReiman  | ElizaWy,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0 
+legs/pants2/thin/emote.png | Original bases by Redshrike, thrust/shoot bases by Wulax, original pants by ElizaWy, climb/jump/run/sit/emotes/revised combat by JaidynReiman  | ElizaWy,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0 
+legs/pants2/thin/hurt.png | Original bases by Redshrike, thrust/shoot bases by Wulax, original pants by ElizaWy, climb/jump/run/sit/emotes/revised combat by JaidynReiman  | ElizaWy,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0 
+legs/pants2/thin/idle.png | Original bases by Redshrike, thrust/shoot bases by Wulax, original pants by ElizaWy, climb/jump/run/sit/emotes/revised combat by JaidynReiman  | ElizaWy,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0 
+legs/pants2/thin/jump.png | Original bases by Redshrike, thrust/shoot bases by Wulax, original pants by ElizaWy, climb/jump/run/sit/emotes/revised combat by JaidynReiman  | ElizaWy,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0 
+legs/pants2/thin/run.png | Original bases by Redshrike, thrust/shoot bases by Wulax, original pants by ElizaWy, climb/jump/run/sit/emotes/revised combat by JaidynReiman  | ElizaWy,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0 
+legs/pants2/thin/shoot.png | Original bases by Redshrike, thrust/shoot bases by Wulax, original pants by ElizaWy, climb/jump/run/sit/emotes/revised combat by JaidynReiman  | ElizaWy,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0 
+legs/pants2/thin/sit.png | Original bases by Redshrike, thrust/shoot bases by Wulax, original pants by ElizaWy, climb/jump/run/sit/emotes/revised combat by JaidynReiman  | ElizaWy,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0 
+legs/pants2/thin/slash.png | Original bases by Redshrike, thrust/shoot bases by Wulax, original pants by ElizaWy, climb/jump/run/sit/emotes/revised combat by JaidynReiman  | ElizaWy,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0 
+legs/pants2/thin/spellcast.png | Original bases by Redshrike, thrust/shoot bases by Wulax, original pants by ElizaWy, climb/jump/run/sit/emotes/revised combat by JaidynReiman  | ElizaWy,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0 
+legs/pants2/thin/thrust.png | Original bases by Redshrike, thrust/shoot bases by Wulax, original pants by ElizaWy, climb/jump/run/sit/emotes/revised combat by JaidynReiman  | ElizaWy,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0 
+legs/pants2/thin/walk.png | Original bases by Redshrike, thrust/shoot bases by Wulax, original pants by ElizaWy, climb/jump/run/sit/emotes/revised combat by JaidynReiman  | ElizaWy,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)  | OGA-BY 3.0 
+quiver/hurt.png |   | Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+quiver/shoot.png |   | Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+quiver/slash.png |   | Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+quiver/spellcast.png |   | Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+quiver/thrust.png |   | Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+quiver/walk.png |   | Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/female/climb.png | recolor of torso/armour/leather/female/brown.png, adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/female/emote.png | recolor of torso/armour/leather/female/brown.png, adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/female/hurt.png | recolor of torso/armour/leather/female/brown.png, adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/female/idle.png | recolor of torso/armour/leather/female/brown.png, adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/female/jump.png | recolor of torso/armour/leather/female/brown.png, adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/female/run.png | recolor of torso/armour/leather/female/brown.png, adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/female/shoot.png | recolor of torso/armour/leather/female/brown.png, adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/female/sit.png | recolor of torso/armour/leather/female/brown.png, adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/female/slash.png | recolor of torso/armour/leather/female/brown.png, adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/female/spellcast.png | recolor of torso/armour/leather/female/brown.png, adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/female/thrust.png | recolor of torso/armour/leather/female/brown.png, adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/female/walk.png | recolor of torso/armour/leather/female/brown.png, adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/male/climb.png | adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/male/emote.png | adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/male/hurt.png | adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/male/idle.png | adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/male/jump.png | adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/male/run.png | adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/male/shoot.png | adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/male/sit.png | adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/male/slash.png | adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/male/spellcast.png | adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/male/thrust.png | adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/male/walk.png | adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman  | Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/teen/climb.png | adapted to v3 bases by bluecarrot16, teen version by JaidynReiman adapted from Male and Female versions  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/teen/emote.png | adapted to v3 bases by bluecarrot16, teen version by JaidynReiman adapted from Male and Female versions  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/teen/hurt.png | adapted to v3 bases by bluecarrot16, teen version by JaidynReiman adapted from Male and Female versions  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/teen/idle.png | adapted to v3 bases by bluecarrot16, teen version by JaidynReiman adapted from Male and Female versions  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/teen/jump.png | adapted to v3 bases by bluecarrot16, teen version by JaidynReiman adapted from Male and Female versions  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/teen/run.png | adapted to v3 bases by bluecarrot16, teen version by JaidynReiman adapted from Male and Female versions  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/teen/shoot.png | adapted to v3 bases by bluecarrot16, teen version by JaidynReiman adapted from Male and Female versions  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/teen/sit.png | adapted to v3 bases by bluecarrot16, teen version by JaidynReiman adapted from Male and Female versions  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/teen/slash.png | adapted to v3 bases by bluecarrot16, teen version by JaidynReiman adapted from Male and Female versions  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/teen/spellcast.png | adapted to v3 bases by bluecarrot16, teen version by JaidynReiman adapted from Male and Female versions  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/teen/thrust.png | adapted to v3 bases by bluecarrot16, teen version by JaidynReiman adapted from Male and Female versions  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/leather/teen/walk.png | adapted to v3 bases by bluecarrot16, teen version by JaidynReiman adapted from Male and Female versions  | Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/female/1h_backslash.png | original by wulax, adapted to female base by makrohn, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/female/1h_halfslash.png | original by wulax, adapted to female base by makrohn, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/female/climb.png | original by wulax, adapted to female base by makrohn, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/female/combat.png | original by wulax, adapted to female base by makrohn, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/female/emote.png | original by wulax, adapted to female base by makrohn, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/female/hurt.png | original by wulax, adapted to female base by makrohn, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/female/idle.png | original by wulax, adapted to female base by makrohn, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/female/jump.png | original by wulax, adapted to female base by makrohn, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/female/run.png | original by wulax, adapted to female base by makrohn, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/female/shoot.png | original by wulax, adapted to female base by makrohn, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/female/sit.png | original by wulax, adapted to female base by makrohn, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/female/slash.png | original by wulax, adapted to female base by makrohn, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/female/spellcast.png | original by wulax, adapted to female base by makrohn, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/female/thrust.png | original by wulax, adapted to female base by makrohn, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/female/walk.png | original by wulax, adapted to female base by makrohn, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/male/1h_backslash.png | original by wulax, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | Napsio (Vitruvian Studio),JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/male/1h_halfslash.png | original by wulax, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | Napsio (Vitruvian Studio),JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/male/climb.png | original by wulax, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | Napsio (Vitruvian Studio),JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/male/combat.png | original by wulax, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | Napsio (Vitruvian Studio),JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/male/emote.png | original by wulax, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | Napsio (Vitruvian Studio),JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/male/hurt.png | original by wulax, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | Napsio (Vitruvian Studio),JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/male/idle.png | original by wulax, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | Napsio (Vitruvian Studio),JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/male/jump.png | original by wulax, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | Napsio (Vitruvian Studio),JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/male/run.png | original by wulax, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | Napsio (Vitruvian Studio),JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/male/shoot.png | original by wulax, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | Napsio (Vitruvian Studio),JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/male/sit.png | original by wulax, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | Napsio (Vitruvian Studio),JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/male/slash.png | original by wulax, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | Napsio (Vitruvian Studio),JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/male/spellcast.png | original by wulax, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | Napsio (Vitruvian Studio),JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/male/thrust.png | original by wulax, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | Napsio (Vitruvian Studio),JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/male/walk.png | original by wulax, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)  | Napsio (Vitruvian Studio),JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/teen/1h_backslash.png | original by wulax, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, adapted to teen base from male/female by JaidynReiman  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/teen/1h_halfslash.png | original by wulax, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, adapted to teen base from male/female by JaidynReiman  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/teen/climb.png | original by wulax, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, adapted to teen base from male/female by JaidynReiman  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/teen/combat.png | original by wulax, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, adapted to teen base from male/female by JaidynReiman  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/teen/emote.png | original by wulax, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, adapted to teen base from male/female by JaidynReiman  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/teen/hurt.png | original by wulax, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, adapted to teen base from male/female by JaidynReiman  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/teen/idle.png | original by wulax, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, adapted to teen base from male/female by JaidynReiman  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/teen/jump.png | original by wulax, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, adapted to teen base from male/female by JaidynReiman  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/teen/run.png | original by wulax, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, adapted to teen base from male/female by JaidynReiman  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/teen/shoot.png | original by wulax, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, adapted to teen base from male/female by JaidynReiman  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/teen/sit.png | original by wulax, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, adapted to teen base from male/female by JaidynReiman  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/teen/slash.png | original by wulax, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, adapted to teen base from male/female by JaidynReiman  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/teen/spellcast.png | original by wulax, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, adapted to teen base from male/female by JaidynReiman  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/teen/thrust.png | original by wulax, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, adapted to teen base from male/female by JaidynReiman  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+torso/armour/plate/teen/walk.png | original by wulax, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, adapted to teen base from male/female by JaidynReiman  | JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)  | OGA-BY 3.0,CC-BY-SA 3.0,GPL 3.0 
+weapon/magic/gnarled/thrust/background/hurt.png |   | bluecarrot16  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/magic/gnarled/thrust/background/thrust_oversize.png |   | bluecarrot16  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/magic/gnarled/thrust/background/walk.png |   | bluecarrot16  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/magic/gnarled/thrust/foreground/hurt.png |   | bluecarrot16  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/magic/gnarled/thrust/foreground/thrust_oversize.png |   | bluecarrot16  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/magic/gnarled/thrust/foreground/walk.png |   | bluecarrot16  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/magic/gnarled/universal/background/hurt.png |   | bluecarrot16  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/magic/gnarled/universal/background/thrust_oversize.png |   | bluecarrot16  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/magic/gnarled/universal/background/walk.png |   | bluecarrot16  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/magic/gnarled/universal/foreground/hurt.png |   | bluecarrot16  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/magic/gnarled/universal/foreground/thrust_oversize.png |   | bluecarrot16  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/magic/gnarled/universal/foreground/walk.png |   | bluecarrot16  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/ranged/bow/normal/universal/background/hurt.png | original by wulax, walk animations by pvigier, split into layers and tweaked for v3 character bases by bluecarrot16. pvigier has agreed to license this sheet as OGA-BY 3.0+.  | Johannes Sjölund (wulax),Pierre Vigier (pvigier)  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/ranged/bow/normal/universal/background/shoot.png | original by wulax, walk animations by pvigier, split into layers and tweaked for v3 character bases by bluecarrot16. pvigier has agreed to license this sheet as OGA-BY 3.0+.  | Johannes Sjölund (wulax),Pierre Vigier (pvigier)  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/ranged/bow/normal/universal/background/walk.png | original by wulax, walk animations by pvigier, split into layers and tweaked for v3 character bases by bluecarrot16. pvigier has agreed to license this sheet as OGA-BY 3.0+.  | Johannes Sjölund (wulax),Pierre Vigier (pvigier)  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/ranged/bow/normal/universal/background/walk_128.png | original by wulax, walk animations by pvigier, split into layers and tweaked for v3 character bases by bluecarrot16. pvigier has agreed to license this sheet as OGA-BY 3.0+.  | Johannes Sjölund (wulax),Pierre Vigier (pvigier)  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/ranged/bow/normal/universal/foreground/hurt.png | original by wulax, walk animations by pvigier, split into layers and tweaked for v3 character bases by bluecarrot16. pvigier has agreed to license this sheet as OGA-BY 3.0+.  | Johannes Sjölund (wulax),Pierre Vigier (pvigier)  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/ranged/bow/normal/universal/foreground/shoot.png | original by wulax, walk animations by pvigier, split into layers and tweaked for v3 character bases by bluecarrot16. pvigier has agreed to license this sheet as OGA-BY 3.0+.  | Johannes Sjölund (wulax),Pierre Vigier (pvigier)  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/ranged/bow/normal/universal/foreground/walk.png | original by wulax, walk animations by pvigier, split into layers and tweaked for v3 character bases by bluecarrot16. pvigier has agreed to license this sheet as OGA-BY 3.0+.  | Johannes Sjölund (wulax),Pierre Vigier (pvigier)  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/ranged/bow/normal/universal/foreground/walk_128.png | original by wulax, walk animations by pvigier, split into layers and tweaked for v3 character bases by bluecarrot16. pvigier has agreed to license this sheet as OGA-BY 3.0+.  | Johannes Sjölund (wulax),Pierre Vigier (pvigier)  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/ranged/bow/normal/walk/background/hurt.png | original by wulax, walk animations by pvigier, split into layers and tweaked for v3 character bases by bluecarrot16. pvigier has agreed to license this sheet as OGA-BY 3.0+.  | Johannes Sjölund (wulax),Pierre Vigier (pvigier)  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/ranged/bow/normal/walk/background/shoot.png | original by wulax, walk animations by pvigier, split into layers and tweaked for v3 character bases by bluecarrot16. pvigier has agreed to license this sheet as OGA-BY 3.0+.  | Johannes Sjölund (wulax),Pierre Vigier (pvigier)  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/ranged/bow/normal/walk/background/walk.png | original by wulax, walk animations by pvigier, split into layers and tweaked for v3 character bases by bluecarrot16. pvigier has agreed to license this sheet as OGA-BY 3.0+.  | Johannes Sjölund (wulax),Pierre Vigier (pvigier)  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/ranged/bow/normal/walk/background/walk_128.png | original by wulax, walk animations by pvigier, split into layers and tweaked for v3 character bases by bluecarrot16. pvigier has agreed to license this sheet as OGA-BY 3.0+.  | Johannes Sjölund (wulax),Pierre Vigier (pvigier)  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/ranged/bow/normal/walk/foreground/hurt.png | original by wulax, walk animations by pvigier, split into layers and tweaked for v3 character bases by bluecarrot16. pvigier has agreed to license this sheet as OGA-BY 3.0+.  | Johannes Sjölund (wulax),Pierre Vigier (pvigier)  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/ranged/bow/normal/walk/foreground/shoot.png | original by wulax, walk animations by pvigier, split into layers and tweaked for v3 character bases by bluecarrot16. pvigier has agreed to license this sheet as OGA-BY 3.0+.  | Johannes Sjölund (wulax),Pierre Vigier (pvigier)  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/ranged/bow/normal/walk/foreground/walk.png | original by wulax, walk animations by pvigier, split into layers and tweaked for v3 character bases by bluecarrot16. pvigier has agreed to license this sheet as OGA-BY 3.0+.  | Johannes Sjölund (wulax),Pierre Vigier (pvigier)  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/ranged/bow/normal/walk/foreground/walk_128.png | original by wulax, walk animations by pvigier, split into layers and tweaked for v3 character bases by bluecarrot16. pvigier has agreed to license this sheet as OGA-BY 3.0+.  | Johannes Sjölund (wulax),Pierre Vigier (pvigier)  | OGA-BY 3.0+,GPL 3.0,CC-BY 4.0 
+weapon/sword/arming/attack_backslash/bg/backslash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_backslash/bg/combat.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_backslash/bg/halfslash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_backslash/bg/hurt.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_backslash/bg/idle.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_backslash/bg/slash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_backslash/bg/walk.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_backslash/fg/backslash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_backslash/fg/combat.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_backslash/fg/halfslash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_backslash/fg/hurt.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_backslash/fg/idle.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_backslash/fg/slash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_backslash/fg/walk.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_halfslash/bg/backslash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_halfslash/bg/combat.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_halfslash/bg/halfslash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_halfslash/bg/hurt.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_halfslash/bg/idle.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_halfslash/bg/slash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_halfslash/bg/walk.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_halfslash/fg/backslash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_halfslash/fg/combat.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_halfslash/fg/halfslash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_halfslash/fg/hurt.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_halfslash/fg/idle.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_halfslash/fg/slash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_halfslash/fg/walk.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_slash/bg/backslash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_slash/bg/combat.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_slash/bg/halfslash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_slash/bg/hurt.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_slash/bg/idle.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_slash/bg/slash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_slash/bg/walk.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_slash/fg/backslash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_slash/fg/combat.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_slash/fg/halfslash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_slash/fg/hurt.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_slash/fg/idle.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_slash/fg/slash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/attack_slash/fg/walk.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/universal/bg/backslash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/universal/bg/combat.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/universal/bg/halfslash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/universal/bg/hurt.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/universal/bg/idle.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/universal/bg/slash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/universal/bg/walk.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/universal/fg/backslash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/universal/fg/combat.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/universal/fg/halfslash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/universal/fg/hurt.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/universal/fg/idle.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/universal/fg/slash_128.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+weapon/sword/arming/universal/fg/walk.png |   | ElizaWy; walk and down by JaidynReiman  | OGA-BY 3.0 
+
+Efeitos de magia (fx_*): Ninja Adventure, Pixel-boy, CC0
+
+Objetos de cenário (props.png): Sharm, Daniel Cook e outros via LPC (sanojian/lpc_sorc_garden), CC-BY-SA 3.0 / GPL 3
+
+Mapa (m_*.png): grama, terra, árvores, castelo, flores e pedras do LPC (Sharm, Lanea Zimmerman, Daniel Cook, Casper Nilsson e outros) via sanojian/lpc_sorc_garden, CC-BY-SA 3.0 / GPL 3
+Ícones de itens (items.png): desenhados para o jogo.

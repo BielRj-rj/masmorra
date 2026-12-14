@@ -1,0 +1,25 @@
+COMO LIGAR O JOGO NO SEU PC
+===========================
+
+1) Extraia esta pasta inteira em um lugar fixo, por exemplo D:\claude\MasmorraServidor
+2) Crie a chave do GitHub (só uma vez), pra o servidor se atualizar sozinho:
+   - Entre em https://github.com/settings/personal-access-tokens/new
+   - Nome: masmorra-servidor   |   Validade: a maior que tiver (ou "No expiration")
+   - Repository access: "Only select repositories" -> masmorra
+   - Permissions -> Repository permissions -> Contents: "Read-only"
+   - Clique em "Generate token" e copie o código (começa com github_pat_)
+   - Crie um arquivo chamado token-github.txt nesta pasta e cole o código dentro. Salve.
+3) Dê dois cliques em iniciar.bat
+   - Na primeira vez, se o Node.js não estiver instalado, ele instala sozinho.
+     Depois feche a janela e abra o iniciar.bat de novo.
+   - Se o Windows perguntar sobre o firewall, clique em "Permitir".
+4) Em uns 10 segundos aparece o LINK PRA MANDAR PRA QUEM VAI JOGAR (também fica em LINK-DO-JOGO.txt).
+
+ATUALIZAÇÕES
+- Com o token-github.txt, o servidor confere o GitHub ao ligar e a cada 3 minutos.
+  Quando tiver versão nova, ele baixa sozinho. É só recarregar a página do jogo.
+
+IMPORTANTE
+- O jogo só funciona com o PC ligado e a janela do iniciar.bat aberta. O link muda cada vez que abre.
+- Contas e progresso ficam em dados\banco.json (cópia em banco.json.bak). Não apague a pasta "dados".
+- Nunca mande o token-github.txt pra ninguém.
