@@ -34,7 +34,19 @@ export const ENEMY_NAMES = {
   lich: 'Rei Lich',
 };
 
-export const RANGED_ENEMY_ATTACKS = {
+/** How a ranged enemy shoots: keeps between `near` and `far`, fires `n` projectiles of kind `k` every `cd` s. */
+export interface RangedEnemyAttack {
+  near?: number;
+  far: number;
+  cd: number;
+  k: string;
+  sp: number;
+  n?: number;
+  /** Never moves. */
+  turret?: number;
+}
+
+export const RANGED_ENEMY_ATTACKS: Record<string, RangedEnemyAttack> = {
   arq: { near: 200, far: 270, cd: 2.4, k: 'arrow', sp: 230 },
   garq: { near: 170, far: 250, cd: 2.2, k: 'arrow', sp: 220 },
   eye: { near: 220, far: 300, cd: 2.6, k: 'orb', sp: 180 },
@@ -107,7 +119,7 @@ export const PHASE_SPAWN_TABLES: Record<number, readonly (readonly [type: string
   ],
 };
 
-export const ENEMY_PARTICLE_COLORS = {
+export const ENEMY_PARTICLE_COLORS: Record<string, string> = {
   slime: '#5fbf6a',
   snake: '#7fb04a',
   garq: '#7fa34a',

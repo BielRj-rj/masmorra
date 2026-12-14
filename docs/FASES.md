@@ -92,7 +92,16 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
     - O runtime reatribuía `save` para sincronizar com o servidor. Agora `persistSave` expõe `onSavePersisted(listener)`, porque um import não pode ser reatribuído.
     - `distanceBetween` foi para `@shared/math`.
     - Comparado lado a lado com a 3a (taverna, mapas de zona 1 e 3, modo infinito, Mundo Aberto, mina, masmorra lateral e volta): equivalente, sem erros.
-  - [ ] 3c — Combate e IA (`hit`, `kill`, `FIRE`, `skCast`, `idleAI`, `spawnEnemy`…)
+  - [x] 3c — Combate e IA (2026-12-14): 32 blocos saíram do `runtime.ts` para 11 módulos:
+    - `combat/damage.ts` (`damageEnemy`, `killEnemy`, `explodeAt`, `damageHero`), `combat/targeting.ts` (`findNearestEnemy`, `hasLineOfSight`, `heroAttackRange`) e `combat/projectiles.ts`.
+    - `combat/auto-abilities.ts` (`AUTO_ABILITY_CASTERS`) e `combat/active-skills.ts` (`castActiveSkill`, `SkillLoadout`).
+    - `ai/enemy-ai.ts` (`updateIdleEnemy`, `alertEnemyPack`, `updateBossAttacks`) e `render/impact-effects.ts`.
+    - Também `combat/enemy-placement.ts`, `combat/hero-dash.ts`, `game/subclasses.ts` e `world/exit-portal.ts`.
+    - `damageHero` não chama mais a tela de fim de jogo: avisa `combat/hero-defeat.ts` (`onHeroDefeated`), e o runtime escuta. Assim o combate não depende de menus.
+    - A flag `kill.d`, pendurada na própria função, virou `isCorpseExplosionChaining`.
+    - O alias duplicado `R2` de `Math.random` foi trocado por `randomUnit`, com referências resolvidas pelo checker.
+    - Tipados `CLASS_BASE_STATS` (tupla nomeada), `RANGED_ENEMY_ATTACKS` (`RangedEnemyAttack`) e `ENEMY_PARTICLE_COLORS`.
+    - Comparado lado a lado com a 3b (bando puxado no modo infinito, skill ativa, morte, Golem de Pedra): equivalente, sem erros.
   - [ ] 3d — Itens, missões e progressão (`mkItem`, `QDEF`, `giveRw`, `newPlayer`, `CLS`…)
   - [ ] 3e — UI e rede (`buildHero`, `buildShop`, `socRender`, `netApi`, `chatRender`…). Estado privado de UI (`tab`, `dlgId`, `selNode`, `ccSel`…) vai junto com o módulo dono
 - [ ] Separar módulos restantes por domínio:

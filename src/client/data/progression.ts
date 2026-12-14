@@ -22,7 +22,11 @@ export interface QuestReward {
   d?: number;
 }
 
-export const CLASS_BASE_STATS = {
+/** Starting stats per class: [max HP, speed, armor, crit chance, signature ability, regen]. */
+export const CLASS_BASE_STATS: Record<
+  string,
+  readonly [maxHp: number, speed: number, armor: number, crit: number, signatureAbility: string, regen: number]
+> = {
   mago: [100, 178, 0, 0.05, 'missil', 0],
   guerreiro: [130, 168, 0.1, 0.05, 'espada', 0],
   assassino: [85, 195, 0, 0.1, 'adagas', 0],

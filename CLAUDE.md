@@ -40,7 +40,9 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   desenho, estado e colisão da cidade em `world/town-*.ts` e `render/*`.
   Onda 3b entregue: Mundo Aberto, masmorras, mapas de zona e interiores em
   `world/*`, mais `combat/enemy-spawning.ts` e helpers de save, itens e missões
-  em `game/*`.
+  em `game/*`. Onda 3c entregue: combate (`combat/*`), IA (`ai/enemy-ai.ts`)
+  e efeitos de impacto. O combate avisa a derrota do herói por evento
+  (`onHeroDefeated`) em vez de chamar a tela de fim de jogo.
   Próximas ondas: extrair `render/`, `world/`, `combat/`, `ai/` e `ui/` de
   `src/client/game/runtime.ts` até zerar `@ts-nocheck`.
   Primeira rodada do pente fino entregue (lobby em tela cheia, teclado com

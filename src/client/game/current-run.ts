@@ -55,7 +55,7 @@ export interface RunState {
   dropLevel: number;
 
   /** Ability currently dealing damage, for the damage log. */
-  damageSource: string;
+  damageSource: string | null;
   damageBySource: Record<string, number>;
   damageLogSeconds: number;
 }
