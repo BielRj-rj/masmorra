@@ -49,6 +49,19 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
 - [x] Extrair primeiros módulos estritos: `src/client/data/assets.ts`, `src/client/data/classes.ts`, `src/client/data/items.ts`, `src/client/render/glow.ts`
 - [x] Implementar Fixed Timestep Accumulator (`src/client/game/loop.ts`, `1/60s`) conectado ao loop principal
 - [x] Migrar handshake WebSocket do cliente para ticket efêmero (`POST /api/ws-ticket`) com fallback seguro
+- [x] Pente fino de qualidade (2026-12-14), primeira rodada:
+  - [x] Lobby em tela cheia no navegador (antes era uma coluna de 640px); painéis de leitura centralizados em 720px (`src/client/styles/layout.css`)
+  - [x] Teclado na cidade/Mundo Aberto/interiores: movimento contínuo com diagonais (antes andava 60px por toque e ignorava diagonais)
+  - [x] `Esc` fecha chat, jogadores, diálogo, mapa e menus fora da partida
+  - [x] Nome de personagem obrigatório (antes virava o nome da classe: "Então você é Guerreiro?")
+  - [x] Aviso de "Nova missão" não fica mais por cima do rastreador de missão
+  - [x] HUD só escreve no DOM quando o valor muda (barra de vida/XP/chefe e painel da fase)
+  - [x] WebSocket: convite de grupo obrigatório e de uso único, limite de chat, limpeza de nomes/mensagens, vaga de grupo liberada após 60s offline (`tests/server/realtime-hub.test.ts`)
+- [ ] Pente fino, pendências para decidir/jogar:
+  - [ ] Balanceamento da Fase 1: personagem nível 1 sem arma morre em ~5s para "Gosma ★ Nv 6" (elite) — validar com o tutorial completo
+  - [ ] Nomes sobrepostos quando jogador e NPC ficam lado a lado na cidade
+  - [ ] Botões do diálogo de NPC são `div` (sem foco de teclado nem leitor de tela)
+  - [ ] Prévia da criação de personagem passa 1/4 do tempo de costas
 - [ ] Extrair tabelas restantes (`story.ts`, `abilities.ts`, `enemies.ts`, `world-themes.ts`)
 - [ ] Extrair `GameState` explícito (`src/client/game/state.ts`) removendo variáveis soltas de escopo global
 - [ ] Separar módulos restantes por domínio:

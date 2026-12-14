@@ -36,7 +36,7 @@ export function createApp(config: ServerConfig, store: GameStore): AppInstance {
   let version = calculateClientVersion(config.gameDir);
   const rateLimiter = new SlidingWindowRateLimiter(20, 60_000);
   const wsTickets = new WsTicketStore(30_000);
-  const hub = new RealtimeHub(store, wsTickets, config.broadcastIntervalMs);
+  const hub = new RealtimeHub(store, wsTickets, { broadcastIntervalMs: config.broadcastIntervalMs });
 
   const server = http.createServer((req, res) => {
     const url = new URL(req.url || '/', 'http://localhost');

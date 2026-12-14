@@ -18,6 +18,11 @@ realidade de um ARPG/MMO web que hoje roda localmente (`dados/banco.json` +
 | Path traversal no servidor de arquivos estáticos | Normalização + checagem estrita `fullPath.startsWith(config.gameDir)`. |
 | Sniffing de MIME / Clickjacking | Headers `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: no-referrer`. |
 | Frames WebSocket gigantes (DoS de memória) | Teto rígido de 64 KB por frame (`MAX_FRAME_BYTES`) e 3 MB no `/api/save`. |
+| Entrar no grupo de qualquer jogador sem convite (`pacc` forjado) | O servidor registra cada convite (`pinv`) e só aceita `pacc` com convite pendente, de uso único e TTL de 30s. |
+| Flood de chat/convites (spam e DoS de broadcast) | Token bucket por conexão: rajada de 5 ações, recarga de 1 a cada 2s, com aviso único ao jogador. |
+| Nomes falsos ou texto escondido (controle, zero-width, bidi override) | `cleanPlayerText()` remove esses caracteres de nomes e mensagens; nome vazio volta para o nome da conta. |
+| Membro desconectado preso no grupo para sempre | Vaga liberada após 60s offline (tolera recarregar a página). |
+| Memória do rate limiter crescendo com cada IP visto | Limpeza periódica de IPs ociosos. |
 
 ---
 
@@ -28,7 +33,9 @@ Ausências conscientes do estágio atual (não esquecimentos):
 1. **Save ainda é enviado pelo cliente (`PUT /api/save`):** hoje um jogador técnico pode alterar moedas/XP/itens localmente antes de salvar. **Mitigação:** na **Fase 4** (servidor autoritativo), progressão, combate, drops e compras passam a ser calculados e gravados no servidor.
 2. **Posição WebSocket ainda é reportada pelo cliente (`t: 'pos'`):** na **Fase 4**, o cliente passa a enviar apenas inputs/intenção e o servidor valida colisão e velocidade máxima.
 3. **Token no `localStorage` do cliente legado:** vulnerável caso algum XSS seja introduzido no cliente. **Mitigação:** evitar `innerHTML` com texto de usuário (chat/nomes de clã) e migrar para cookies `HttpOnly` + CSRF na **Fase 5**.
-4. **Senha com `scrypt` em vez de `Argon2id`:** escolhido na Fase 1 porque `node:crypto` é nativo (mantém `server.js` zero-deps sem binários nativos para `iniciar.bat`). Na **Fase 5** (VPS), migra para `Argon2id` via `gvi_auth`.
+4. **Source maps publicados (`jogo/assets/*.js.map`):** expõem o código-fonte do cliente. Decidir na Fase 5 se o build de produção deixa de servir os `.map`.
+5. **Sem `Content-Security-Policy`:** o HTML ainda carrega fontes do Google e scripts inline do Vite. Definir a CSP junto com a migração de cookies da Fase 5.
+6. **Senha com `scrypt` em vez de `Argon2id`:** escolhido na Fase 1 porque `node:crypto` é nativo (mantém `server.js` zero-deps sem binários nativos para `iniciar.bat`). Na **Fase 5** (VPS), migra para `Argon2id` via `gvi_auth`.
 
 ---
 

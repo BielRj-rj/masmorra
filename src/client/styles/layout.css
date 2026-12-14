@@ -1,0 +1,26 @@
+/*
+ * Desktop layout: the lobby (town, top bar, menus) fills the browser window like
+ * a run does. Reading-heavy panels keep a comfortable column width.
+ * Loaded last so it wins over the layered rules in the older stylesheets.
+ */
+#hub {
+  max-width: none !important;
+}
+
+#tabs > .tab:not(#t-mapa) {
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+@media (min-width: 900px) {
+  /* The close button sits outside the centered column, so tabs no longer need room for it. */
+  #hub:not(.town) .subt {
+    margin-right: 0 !important;
+  }
+
+  .tdlg .tdbox {
+    width: min(100%, 760px) !important;
+    align-self: center !important;
+  }
+}

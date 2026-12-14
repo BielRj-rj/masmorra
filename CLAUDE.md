@@ -34,6 +34,10 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   Fixed Timestep Accumulator 60Hz) e WebSocket do cliente atualizado para
   `/api/ws-ticket`. Próximas ondas: extrair `render/`, `world/`, `combat/`,
   `ai/` e `ui/` de `src/client/game/runtime.ts` até zerar `@ts-nocheck`.
+  Primeira rodada do pente fino entregue (lobby em tela cheia, teclado com
+  diagonais na cidade, `Esc`, nome obrigatório, HUD sem escrita redundante,
+  convites/chat endurecidos no WebSocket). Pendências em
+  [docs/FASES.md](docs/FASES.md).
 - **Fase 3 (Sistema de Mapas estilo Drakantos + Movimento Livre 360°) — planejada:**
   migrar mapas hardcoded para formato editável (LDtk/Tiled compilado em chunks),
   colisores geométricos precisos com *corner sliding*, Y-sorting limpo e

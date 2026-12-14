@@ -23,10 +23,40 @@ export interface ConnectedPlayer {
   last: number;
   buf: Buffer;
   dead?: boolean;
+  chatAllowance: number;
+  chatRefilledAt: number;
+  chatWarned: boolean;
+}
+
+export interface RealtimeHubOptions {
+  broadcastIntervalMs?: number;
+  now?: () => number;
+  /** How long a disconnected member keeps their party slot (covers page reloads). */
+  partyGraceMs?: number;
+  inviteTtlMs?: number;
 }
 
 const WS_MAGIC_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const MAX_FRAME_BYTES = 65_536;
+const MAX_PARTY_SIZE = 4;
+const CHAT_BURST = 5;
+const CHAT_REFILL_MS = 2_000;
+const MAINTENANCE_INTERVAL_MS = 1_000;
+const EXPIRED_INVITE_MESSAGE = 'Esse convite expirou.';
+const CHAT_FLOOD_MESSAGE = 'Calma! Você está mandando mensagens rápido demais.';
+
+// Control chars, zero-width and bidi overrides let players fake names or hide text.
+const UNSAFE_TEXT = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
+
+export function cleanPlayerText(value: unknown, maxLength: number): string {
+  return String(value ?? '')
+    .replace(UNSAFE_TEXT, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLength);
+}
+
+const inviteKey = (invitee: string, host: string) => `${invitee}\u0000${host}`;
 
 export function encodeWsTextFrame(payload: ServerWsMessage): Buffer {
   const data = Buffer.from(JSON.stringify(payload));
@@ -50,25 +80,45 @@ export function encodeWsTextFrame(payload: ServerWsMessage): Buffer {
 export class RealtimeHub {
   private readonly clients = new Set<ConnectedPlayer>();
   private readonly parties: Record<string, string[]> = {};
+  /** inviteKey(invitee, host) -> expiry timestamp. */
+  private readonly pendingInvites = new Map<string, number>();
+  /** username -> timestamp when their party slot is released. */
+  private readonly pendingPartyLeaves = new Map<string, number>();
   private partySeq = 0;
   private broadcastTimer: NodeJS.Timeout | null = null;
+  private maintenanceTimer: NodeJS.Timeout | null = null;
+  private readonly broadcastIntervalMs: number;
+  private readonly now: () => number;
+  private readonly partyGraceMs: number;
+  private readonly inviteTtlMs: number;
 
   constructor(
     private readonly store: GameStore,
     private readonly wsTickets: WsTicketStore,
-    private readonly broadcastIntervalMs: number = 166,
-  ) {}
+    options: RealtimeHubOptions = {},
+  ) {
+    this.broadcastIntervalMs = options.broadcastIntervalMs ?? 166;
+    this.now = options.now ?? Date.now;
+    this.partyGraceMs = options.partyGraceMs ?? 60_000;
+    this.inviteTtlMs = options.inviteTtlMs ?? 30_000;
+  }
 
   start(): void {
     if (this.broadcastTimer) return;
     this.broadcastTimer = setInterval(() => this.broadcastPlayers(), this.broadcastIntervalMs);
     this.broadcastTimer.unref?.();
+    this.maintenanceTimer = setInterval(() => this.tick(), MAINTENANCE_INTERVAL_MS);
+    this.maintenanceTimer.unref?.();
   }
 
   stop(): void {
     if (this.broadcastTimer) {
       clearInterval(this.broadcastTimer);
       this.broadcastTimer = null;
+    }
+    if (this.maintenanceTimer) {
+      clearInterval(this.maintenanceTimer);
+      this.maintenanceTimer = null;
     }
     for (const client of [...this.clients]) {
       client.dead = true;
@@ -153,19 +203,25 @@ export class RealtimeHub {
       (sock as net.Socket).setNoDelay(true);
     }
 
+    this.connect(username, sock);
+  }
+
+  /** Registers an authenticated socket. Public so tests can drive the hub without HTTP. */
+  connect(username: string, sock: stream.Duplex): ConnectedPlayer {
     // Kick previous session for the same user so there are no duplicate avatars.
     for (const other of [...this.clients]) {
       if (other.user === username) {
         other.dead = true;
+        this.clients.delete(other);
         try {
           other.sock.destroy();
         } catch {
           // Ignore close errors.
         }
-        this.clients.delete(other);
       }
     }
 
+    const now = this.now();
     const client: ConnectedPlayer = {
       sock,
       user: username,
@@ -178,27 +234,69 @@ export class RealtimeHub {
       where: 'town',
       w: 1,
       fem: false,
-      last: Date.now(),
+      last: now,
       buf: Buffer.alloc(0),
+      chatAllowance: CHAT_BURST,
+      chatRefilledAt: now,
+      chatWarned: false,
     };
 
     this.clients.add(client);
+    this.pendingPartyLeaves.delete(username);
     console.log('Entrou:', username, `(${this.clients.size} online)`);
     this.broadcastSystemMessage(`${username} entrou no jogo.`);
 
     const partyId = this.partyOf(username);
     if (partyId) this.pushPartyState(partyId);
 
-    sock.on('data', (chunk) => this.onSocketData(client, chunk));
-
-    const onDisconnect = () => {
-      if (!this.clients.has(client)) return;
-      this.clients.delete(client);
-      client.dead = true;
-      console.log('Saiu:', username, `(${this.clients.size} online)`);
-    };
+    sock.on('data', (chunk: Buffer) => this.onSocketData(client, chunk));
+    const onDisconnect = () => this.disconnect(client);
     sock.on('close', onDisconnect);
     sock.on('error', onDisconnect);
+    return client;
+  }
+
+  disconnect(client: ConnectedPlayer): void {
+    if (!this.clients.has(client)) return;
+    this.clients.delete(client);
+    client.dead = true;
+    if (this.partyOf(client.user)) {
+      this.pendingPartyLeaves.set(client.user, this.now() + this.partyGraceMs);
+    }
+    console.log('Saiu:', client.user, `(${this.clients.size} online)`);
+  }
+
+  /** Housekeeping: drops expired invites and releases party slots of players who never came back. */
+  tick(): void {
+    const now = this.now();
+    for (const [key, expiresAt] of this.pendingInvites) {
+      if (expiresAt <= now) this.pendingInvites.delete(key);
+    }
+    for (const [username, releaseAt] of this.pendingPartyLeaves) {
+      if (releaseAt > now) continue;
+      this.pendingPartyLeaves.delete(username);
+      if (!this.findByUsername(username)) this.leaveParty(username);
+    }
+  }
+
+  /** Consumes one chat/invite token; refills over time so normal conversation never hits it. */
+  private allowChatAction(client: ConnectedPlayer): boolean {
+    const now = this.now();
+    const refill = Math.floor((now - client.chatRefilledAt) / CHAT_REFILL_MS);
+    if (refill > 0) {
+      client.chatAllowance = Math.min(CHAT_BURST, client.chatAllowance + refill);
+      client.chatRefilledAt += refill * CHAT_REFILL_MS;
+    }
+    if (client.chatAllowance > 0) {
+      client.chatAllowance--;
+      client.chatWarned = false;
+      return true;
+    }
+    if (!client.chatWarned) {
+      client.chatWarned = true;
+      this.send(client, { t: 'chat', ch: 'sys', msg: CHAT_FLOOD_MESSAGE });
+    }
+    return false;
   }
 
   private findByUsername(username: string): ConnectedPlayer | undefined {
@@ -243,7 +341,7 @@ export class RealtimeHub {
     }
   }
 
-  private onMessage(client: ConnectedPlayer, msg: ClientWsMessage): void {
+  receive(client: ConnectedPlayer, msg: ClientWsMessage): void {
     if (!msg || typeof msg !== 'object') return;
 
     switch (msg.t) {
@@ -251,20 +349,21 @@ export class RealtimeHub {
         if (typeof msg.x === 'number' && Number.isFinite(msg.x)) client.x = msg.x;
         if (typeof msg.y === 'number' && Number.isFinite(msg.y)) client.y = msg.y;
         if (typeof msg.dir === 'number' && Number.isFinite(msg.dir)) client.dir = msg.dir | 0;
-        if (typeof msg.cls === 'string') client.cls = msg.cls.slice(0, 24);
-        if (typeof msg.name === 'string') client.name = msg.name.slice(0, 24);
+        if (typeof msg.cls === 'string') client.cls = cleanPlayerText(msg.cls, 24);
+        if (typeof msg.name === 'string') client.name = cleanPlayerText(msg.name, 24) || client.user;
         if (typeof msg.lv === 'number' && Number.isFinite(msg.lv)) client.lv = msg.lv | 0;
         if (typeof msg.where === 'string') client.where = msg.where.slice(0, 24);
         if (msg.mv !== undefined) client.mv = Boolean(msg.mv);
         if (typeof msg.w === 'number' && Number.isFinite(msg.w)) client.w = msg.w | 0;
         if (msg.fem !== undefined) client.fem = Boolean(msg.fem);
-        client.last = Date.now();
+        client.last = this.now();
         return;
       }
 
       case 'chat': {
-        const text = String(msg.msg ?? '').slice(0, 160).trim();
+        const text = cleanPlayerText(msg.msg, 160);
         if (!text) return;
+        if (!this.allowChatAction(client)) return;
         const out: ServerWsMessage = {
           t: 'chat',
           ch: msg.ch ?? 'all',
@@ -301,24 +400,34 @@ export class RealtimeHub {
       }
 
       case 'pinv': {
+        if (typeof msg.to !== 'string') return;
         const target = this.findByUsername(msg.to);
         if (!target || target === client) return;
+        if (!this.allowChatAction(client)) return;
+        this.pendingInvites.set(inviteKey(target.user, client.user), this.now() + this.inviteTtlMs);
         this.send(target, { t: 'pinv', from: client.user, name: client.name || client.user });
         this.send(client, { t: 'chat', ch: 'sys', msg: `Convite enviado pra ${msg.to}.` });
         return;
       }
 
       case 'pacc': {
+        if (typeof msg.from !== 'string') return;
+        const key = inviteKey(client.user, msg.from);
+        const expiresAt = this.pendingInvites.get(key);
+        this.pendingInvites.delete(key);
         const host = this.findByUsername(msg.from);
-        if (!host) return;
+        if (expiresAt === undefined || expiresAt <= this.now() || !host) {
+          this.send(client, { t: 'chat', ch: 'sys', msg: EXPIRED_INVITE_MESSAGE });
+          return;
+        }
         this.leaveParty(client.user);
         let partyId = this.partyOf(host.user);
         if (!partyId) {
           partyId = 'p' + ++this.partySeq;
           this.parties[partyId] = [host.user];
         }
-        if (this.parties[partyId].length >= 4) {
-          this.send(client, { t: 'chat', ch: 'sys', msg: 'Grupo cheio (4).' });
+        if (this.parties[partyId].length >= MAX_PARTY_SIZE) {
+          this.send(client, { t: 'chat', ch: 'sys', msg: `Grupo cheio (${MAX_PARTY_SIZE}).` });
           return;
         }
         this.parties[partyId].push(client.user);
@@ -386,7 +495,7 @@ export class RealtimeHub {
       }
       if (op === 1) {
         try {
-          this.onMessage(client, JSON.parse(payload.toString('utf8')) as ClientWsMessage);
+          this.receive(client, JSON.parse(payload.toString('utf8')) as ClientWsMessage);
         } catch {
           // Ignore malformed JSON frames.
         }
