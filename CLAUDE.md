@@ -66,11 +66,17 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   `origin/main` (pack Tiny Tileset, 80 inimigos + chefes por mundo, iluminação
   e névoa suave, jogadores online nos mundos, ataque/dash no mouse, movimento
   em blocos de 32px e card de recompensa) integradas nos módulos TypeScript.
-  Pronto para iniciar a **Fase 3**.
-- **Fase 3 (Sistema de Mapas estilo Drakantos + Movimento Livre 360°) — planejada:**
-  migrar mapas hardcoded para formato editável (LDtk/Tiled compilado em chunks),
-  colisores geométricos precisos com *corner sliding*, Y-sorting limpo e
-  iluminação 2D dinâmica (lightmap offscreen).
+  Também entregue menu contextual do botão direito no Reino/Zonas/Interiores +
+  sussurro privado (`/w`) no servidor e cliente (`111fae7`). Pronto para iniciar
+  a **Fase 3**.
+- **Fase 3 (Estilo Drakantos: Movimento 360°, Mapas LDtk & Combate Tátil) — planejada:**
+  dividida em 6 ondas ([docs/fases/fase-3-drakantos-mapas-combate.md](docs/fases/fase-3-drakantos-mapas-combate.md)):
+  3.1 Física livre 360° com *corner sliding* + Spatial Hash zero-allocation;
+  3.2 Pipeline **LDtk** → mapa compilado compartilhado (chunks + `MapCollider[]` + entidades);
+  3.3 Renderização em 6 camadas + câmera sem *pixel swimming* + lightmap 2D;
+  3.4 Combate tátil (input buffer 120 ms, hitstop local, `Trauma²` shake, object pools, Web Audio);
+  3.5 IA com Combat Director (tokens/slots), separation steering, leashing e telegraphs progressivos de chefes;
+  3.6 Auditoria de performance (ADR Canvas 2D vs PixiJS v8) + toque longo mobile.
 - **Fase 4 (Multiplayer Autoritativo + Combate Sincronizado) — planejada:**
   evoluir o WebSocket para simulação compartilhada (`src/shared/`), predição no
   cliente, reconciliação no servidor, interpolação de entidades remotas e AoI.

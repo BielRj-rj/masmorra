@@ -167,21 +167,23 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
   - Arte Tiny Tileset (`jogo/lpc/` + `ferramentas-arte/`), bestiário de 80 inimigos (`WORLD_ENEMY_ROSTERS`, `WORLD_BOSSES`, `FLYING_ENEMY_TYPES` em `data/enemies.ts`) com mini-chefe e chefe próprios por mundo e carregamento sob demanda (`ensureSpriteLoaded` / `preloadWorldSprites`).
   - Iluminação crepuscular com postes no Mundo Aberto + névoa suave viva (`world/open-world-lighting.ts`), jogadores online visíveis dentro das runs (`currentOnlineRunLocation`), ataque no botão esquerdo e dash no botão direito do mouse, card clicável de recompensa sem piscar (`ui/town-hud.ts`) e movimento em blocos de 32px (`world/grid-movement.ts`).
 
+- [x] Menu contextual do botão direito + sussurro privado `/w` (2026-12-14, commit `111fae7`):
+  - Menu contextual flutuante no Reino, Zonas e Interiores (`ui/context-menu.ts`, `styles/context-menu.css`, `world/town-context-menu.ts`) com clamping de bordas, navegação por teclado e ações contextuais para jogadores online, NPCs (com atalhos diretos para cada aba de serviço), portais, portas e chão; botão direito no combate preservado como Dash.
+  - Sussurro privado real no servidor (`ws.ts`: `t: 'whisper'`, sanitizado e com rate-limit) e no chat (`/w <usuario> <msg>` em `ui/chat.ts`).
+
 ---
 
-## Fase 3 — Sistema de Mapas Estilo Drakantos + Movimento Livre 360°
-**Status:** 📋 Planejada
+## Fase 3 — Estilo Drakantos: Movimento 360°, Mapas LDtk & Combate Tátil
+**Status:** 📋 Planejada — plano detalhado em [docs/fases/fase-3-drakantos-mapas-combate.md](fases/fase-3-drakantos-mapas-combate.md)
 
-**Objetivo:** Substituir mapas desenhados em código (`fillRect`/arrays hardcoded)
-por mapas editáveis em tilemaps com colisões geométricas precisas e acabamento
-visual de alto nível.
+**Objetivo:** Consolidar a identidade de ARPG de ação estilo *Drakantos* — movimento livre 360° com *corner sliding*, mapas editáveis no **LDtk** (usando *Tiny Tileset*), renderização em 6 camadas com lightmap 2D, combate tátil (input buffer, hitstop, Trauma² shake, Web Audio) e IA com Combat Director + telegraphs de AoE.
 
-- [ ] Escolher editor oficial (LDtk ou Tiled) e criar compilador de mapas (`scripts/compile-maps.ts`)
-- [ ] Definir formato de mapa compilado (chunks visuais + `MapCollider[]` + spawns/portais/zonas) compartilhado entre client e server
-- [ ] Trocar colisão ad-hoc pelo motor compartilhado `resolveCircleMovement` (`Circle vs AABB/Circle` com *corner sliding* em `src/shared/math.ts`)
-- [ ] Implementar `Y-Sorting` limpo por camada (`ground → decals → ySort → overhead → lightmap → emissive`)
-- [ ] Implementar lightmap 2D offscreen (ciclo dia/noite + tochas/magias em `ADD` + composição `MULTIPLY`)
-- [ ] Avaliar migração do renderizador Canvas 2D para **PixiJS v8** (WebGPU/WebGL2) caso o orçamento de frame em mobile peça mais folga
+- [ ] **Onda 3.1 — Física Livre 360°, Corner Sliding & Spatial Hash Zero-Allocation** (`src/shared/spatial-hash.ts`, `world/free-movement.ts`, `world/town-colliders.ts`, debug overlay `F3`, fim dos travamentos em árvores do Mundo Aberto e arco da Praça dos Portais)
+- [ ] **Onda 3.2 — Pipeline de Mapas LDtk** (`src/shared/map-schema.ts`, `scripts/compile-maps.ts`, `render/tilemap-chunks.ts`, piloto em `maps/taverna.ldtk` / `maps/casa.ldtk` e migração do Reino `maps/valdoria.ldtk`)
+- [ ] **Onda 3.3 — Renderização em 6 Camadas, Câmera Sem Pixel Swimming & Lightmap 2D** (`ground → decals → ySort → overhead → lightmap → emissive`, snap inteiro de câmera, zero `shadowBlur` no hot path)
+- [ ] **Onda 3.4 — Combate Tátil & Engine Web Audio** (`combat/input-buffer.ts` 120 ms + dodge-cancel, `combat/hit-feedback.ts` com hitstop visual local e `Trauma²` shake, `game/pools.ts` zero-GC e `audio/sound-engine.ts` com pitch variation e voice limiting)
+- [ ] **Onda 3.5 — IA Tática, Combat Director & Telegraphs de Chefes** (`ai/combat-director.ts` com tokens/slots, separation steering via Spatial Hash, FSM com `LEASH_RETURN`, `render/telegraphs.ts` com preenchimento progressivo 0→100% e HFSM de chefes)
+- [ ] **Onda 3.6 — Auditoria de Performance, Toque Longo Mobile & Gate da Fase 4** (benchmark 200 mobs < 4 ms/update, ADR-0004 Canvas 2D vs PixiJS v8, toque longo no menu contextual mobile/tablet e checagem de `100dvh`/safe-areas)
 
 ---
 
