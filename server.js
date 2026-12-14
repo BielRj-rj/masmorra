@@ -218,7 +218,7 @@ server.listen(PORT, () => {
 const https = require('https');
 const REPO = 'BielRj-rj/masmorra', BRANCH = 'main';
 const TOKF = path.join(__dirname, 'token-github.txt');
-function ghToken() { try { return fs.readFileSync(TOKF, 'utf8').trim(); } catch (e) { return ''; } }
+function ghToken() { for (const f of [TOKF, TOKF + '.txt']) { try { const t = fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '').trim(); if (t) return t; } catch (e) { } } return ''; }
 function ghGet(url, raw) {
   return new Promise((ok, no) => {
     const h = { 'User-Agent': 'masmorra-servidor', Accept: raw ? 'application/vnd.github.raw' : 'application/vnd.github+json' };
