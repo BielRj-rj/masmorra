@@ -41,7 +41,15 @@ if not exist ngrok.exe (
   echo  Baixando o ngrok ^(so na primeira vez^)...
   curl -L -o dados\ngrok.zip https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-windows-amd64.zip
   tar -xf dados\ngrok.zip
-  del dados\ngrok.zip
+  if exist dados\ngrok.zip del dados\ngrok.zip
+)
+if not exist ngrok.exe (
+  echo.
+  echo  ATENCAO: o ngrok.exe sumiu ^(o antivirus do Windows costuma apagar ele^).
+  echo  Para ter o link fixo de volta: Seguranca do Windows ^> Protecao contra virus ^> Historico de protecao ^> Permitir o ngrok.
+  echo  Por enquanto vou usar um link temporario do Cloudflare.
+  echo.
+  goto cloudflare
 )
 ngrok.exe config add-authtoken %NGT% >nul
 > LINK-DO-JOGO.txt echo https://%NGD%
