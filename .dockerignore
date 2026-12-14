@@ -1,0 +1,16 @@
+node_modules
+dados
+.git
+.agents
+.claude
+.github
+tests
+docs
+*.log
+*.bak
+*.novo
+cloudflared.exe
+ngrok.exe
+token-github.txt*
+ngrok-token.txt*
+LINK-DO-JOGO.txt

@@ -27,10 +27,13 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   tokens, `timingSafeEqual`, ticket efêmero de WebSocket), 30 skills em
   `.agents/skills/` (espelhadas em `.claude/skills/`), testes headless e
   documentação viva de fases/ADRs.
-- **Fase 2 (Desmembramento completo do cliente em módulos TS) — próxima:**
-  extrair `src/client/game/runtime.ts` em módulos tipados estritos (`data/`,
-  `render/`, `world/`, `combat/`, `ai/`, `ui/`, `net/`) com zero `@ts-nocheck` e
-  fixed timestep accumulator.
+- **Fase 2 (Desmembramento completo do cliente em módulos TS + CI/CD) — em andamento:**
+  CI/CD preparado (`.github/workflows/ci.yml`, `.github/workflows/release.yml`,
+  `Dockerfile`), primeiros módulos estritos extraídos (`data/assets.ts`,
+  `data/classes.ts`, `data/items.ts`, `render/glow.ts`, `game/loop.ts` com
+  Fixed Timestep Accumulator 60Hz) e WebSocket do cliente atualizado para
+  `/api/ws-ticket`. Próximas ondas: extrair `render/`, `world/`, `combat/`,
+  `ai/` e `ui/` de `src/client/game/runtime.ts` até zerar `@ts-nocheck`.
 - **Fase 3 (Sistema de Mapas estilo Drakantos + Movimento Livre 360°) — planejada:**
   migrar mapas hardcoded para formato editável (LDtk/Tiled compilado em chunks),
   colisores geométricos precisos com *corner sliding*, Y-sorting limpo e

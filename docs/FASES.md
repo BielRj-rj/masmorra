@@ -38,22 +38,25 @@ primeiras invariantes de segurança do `gvi_auth`.
 
 ---
 
-## Fase 2 — Desmembramento Completo do Cliente em TypeScript Estrito
-**Status:** 🔜 Próxima
+## Fase 2 — Desmembramento Completo do Cliente em TypeScript Estrito + CI/CD
+**Status:** 🔄 Em andamento
 
-**Objetivo:** Eliminar `// @ts-nocheck` de `src/client/game/runtime.ts` e quebrar
-o monólito de 2.364 linhas em módulos limpos, testáveis e com zero regressão.
+**Objetivo:** Eliminar `// @ts-nocheck` de `src/client/game/runtime.ts`, quebrar
+o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
 
-- [ ] Extrair tabelas e dados puros para `src/client/data/` (`classes.ts`, `items.ts`, `story.ts`, `enemies.ts`, `props.ts`, `world-themes.ts`)
+- [x] Criar GitHub Actions CI (`.github/workflows/ci.yml`: typecheck, testes, build, sync de skills e smoke test)
+- [x] Criar pipeline de Release/Deploy preparado (`.github/workflows/release.yml` gerando `masmorra-servidor.zip` + `Dockerfile` multi-stage pronto para VPS)
+- [x] Extrair primeiros módulos estritos: `src/client/data/assets.ts`, `src/client/data/classes.ts`, `src/client/data/items.ts`, `src/client/render/glow.ts`
+- [x] Implementar Fixed Timestep Accumulator (`src/client/game/loop.ts`, `1/60s`) conectado ao loop principal
+- [x] Migrar handshake WebSocket do cliente para ticket efêmero (`POST /api/ws-ticket`) com fallback seguro
+- [ ] Extrair tabelas restantes (`story.ts`, `abilities.ts`, `enemies.ts`, `world-themes.ts`)
 - [ ] Extrair `GameState` explícito (`src/client/game/state.ts`) removendo variáveis soltas de escopo global
-- [ ] Separar módulos por domínio:
+- [ ] Separar módulos restantes por domínio:
   - [ ] `src/client/render/` (sprites LPC, equipamentos na mão, FX, câmera, chunks)
   - [ ] `src/client/world/` (Reino, Zona Aberta, Masmorra/Exploração, Interiores)
   - [ ] `src/client/combat/` (ataques, skills ativas Q/E/R, projéteis, dano, cartas)
   - [ ] `src/client/ai/` (estados de monstros, telegrafia de golpe, cerco, chefes)
   - [ ] `src/client/ui/` (HUD, menus, inventário, diálogos, criação de personagem, chat/online)
-  - [ ] `src/client/net/` (migrar WebSocket do client para usar `/api/ws-ticket` + `ApiClient`)
-- [ ] Implementar Fixed Timestep Accumulator (`1/60s`) + interpolação visual
 - [ ] Remover `src/client/game/runtime.ts` legado e garantir `tsc --noEmit` estrito em 100% do cliente
 
 ---

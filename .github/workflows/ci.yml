@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck, Tests, Build & Smoke
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run unit & integration tests
+        run: npm test
+
+      - name: Build client & server
+        run: npm run build
+
+      - name: Verify skills mirror (.agents/skills <-> .claude/skills)
+        run: |
+          npm run sync:skills
+          git diff --exit-code .claude/skills
+
+      - name: Smoke test production server.js
+        run: |
+          node -e "
+          const { spawn } = require('node:child_process');
+          const srv = spawn('node', ['server.js'], {
+            env: { ...process.env, PORT: '18089', DISABLE_AUTO_UPDATE: '1', DISABLE_TUNNEL_WATCHER: '1' },
+            stdio: ['ignore', 'inherit', 'inherit'],
+          });
+          setTimeout(async () => {
+            try {
+              const ping = await fetch('http://127.0.0.1:18089/api/ping').then(r => r.json());
+              const html = await fetch('http://127.0.0.1:18089/').then(r => r.text());
+              const js = html.match(/src=\"([^\"]+\.js)\"/);
+              const css = html.match(/href=\"([^\"]+\.css)\"/);
+              const jsOk = js && (await fetch('http://127.0.0.1:18089/' + js[1].replace(/^\.\//, ''))).status === 200;
+              const cssOk = css && (await fetch('http://127.0.0.1:18089/' + css[1].replace(/^\.\//, ''))).status === 200;
+              const imgOk = (await fetch('http://127.0.0.1:18089/lpc/items.png')).status === 200;
+              if (!ping.ok || !jsOk || !cssOk || !imgOk) {
+                console.error('Smoke test failed:', { ping, jsOk, cssOk, imgOk });
+                process.exitCode = 1;
+              } else {
+                console.log('Smoke test passed:', { ver: ping.ver, jsOk, cssOk, imgOk });
+              }
+            } catch (err) {
+              console.error(err);
+              process.exitCode = 1;
+            } finally {
+              srv.kill('SIGTERM');
+              setTimeout(() => process.exit(), 200);
+            }
+          }, 1000);
+          "
