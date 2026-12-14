@@ -145,7 +145,12 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
     - Higiene de estado e tipos: propriedades penduradas em funções (`buildMenu.dc`/`dc2`, `hud.pt`, `ccAnim.c`/`k`) migraram para `menuState` e estado interno de módulo; `getElement<T>`, `RunMode`, `ChestTier`, `TownNpc`, `InteriorResident`, `INTERIOR_RESIDENTS`, `DIALOGUE_THEMES`, `NPC_SERVICE_TABS`, `TOWN_DOORS` e `equipmentSheetCache` tipados estritamente. Foram 290 renomes via TypeScript Language Service.
     - Restam no `runtime.ts` apenas 7 declarações nomeadas (`drawOpenFloor`, `drawEnemy`, `update`, `draw`, `portraits`, `simClock`, `loop`) + 193 blocos de listeners/inicialização.
     - Comparado com a 3f (`74d0957`): 12/12 saídas do probe determinístico idênticas (grade de colisão da cidade, NPCs, alvo do tutorial, `refreshMainMenu`, `renderWorldMap`, `renderTownHud`, lista de personagens, diálogos de Zara/Orin/Ferreiro e portal trancado). Roteiro jogado (seleção, cidade, Zara + aba Vender, Taverna + fala da Rosa + saída, Mundo Aberto + HUD + painel de pausa + volta ao menu) idêntico, sem erros no console.
-  - [ ] 3h — `drawOpenFloor`, `drawEnemy`, `update`, `draw`, `portraits`, `simClock` e `loop`
+  - [x] 3h — Núcleo de simulação, renderização de combate e loop principal (2026-12-14): as últimas 7 declarações nomeadas saíram do `runtime.ts` (147 KB → 74 KB) para 6 módulos tipados:
+    - Renderização e terreno: `world/open-world-floor.ts` (`drawOpenWorldFloor`), `render/enemy-render.ts` (`drawEnemy`), `render/combat-scene.ts` (`drawCombatScene`) e `render/portraits.ts` (`renderMenuPortraits`).
+    - Simulação e loop: `game/simulation-step.ts` (`stepCombatSimulation`) e `game/frame-loop.ts` (`simulationClock`, `runMainLoop`).
+    - Também tipado `ENEMY_NAMES: Record<string, string>` em `data/enemies.ts`; 23 renomes via TypeScript Language Service.
+    - **0 declarações nomeadas restam no `runtime.ts`** — sobraram apenas os 193 blocos de listeners e boot para a onda final 3i.
+    - Comparado com a 3g (`59c89f3`): aba Herói (`renderMenuPortraits`), Mundo Aberto (`drawOpenWorldFloor` + `drawCombatScene` + `drawEnemy`), História (`Mundo 1 · Fase 1`) e Modo Infinito (`Andar 1`) equivalentes, com 0 erros no console.
   - [ ] 3i — Blocos sem nome (listeners e inicialização) viram funções `wire*`; sai o `startGame` e o `@ts-nocheck`
 - [ ] Separar módulos restantes por domínio:
   - [ ] `src/client/render/` (sprites LPC, equipamentos na mão, FX, câmera, chunks)

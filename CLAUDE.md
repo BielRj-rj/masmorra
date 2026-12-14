@@ -54,8 +54,11 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   `world/*`, `ui/*`, `render/*` e `net/*`); a extração agora segue camadas de
   dependência. Onda 3g entregue: cenas da cidade/interiores/zonas, diálogos,
   menus, mapa, seleção de personagem, tutorial, auth e fluxo de run (60 blocos,
-  17 módulos; `runtime.ts` caiu para 147 KB, restando apenas o núcleo de
-  `update`/`draw`/loop e listeners).
+  17 módulos). Onda 3h entregue: núcleo de simulação, renderização de combate,
+  retratos e loop principal (`simulation-step.ts`, `combat-scene.ts`,
+  `enemy-render.ts`, `open-world-floor.ts`, `portraits.ts`, `frame-loop.ts`;
+  `runtime.ts` caiu para 74 KB com 0 declarações nomeadas, restando apenas
+  listeners/boot para a onda 3i).
   Próximas ondas: extrair `render/`, `world/`, `combat/`, `ai/` e `ui/` de
   `src/client/game/runtime.ts` até zerar `@ts-nocheck`.
   Primeira rodada do pente fino entregue (lobby em tela cheia, teclado com

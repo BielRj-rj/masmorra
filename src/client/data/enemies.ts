@@ -17,7 +17,7 @@ export const ENEMY_STATS = {
   lich: { r: 38, hp: 7000, spd: 52, dmg: 22, xp: 150 },
 };
 
-export const ENEMY_NAMES = {
+export const ENEMY_NAMES: Record<string, string> = {
   esq: 'Esqueleto',
   bat: 'Morcego',
   ogro: 'Ogro',
