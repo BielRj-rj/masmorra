@@ -22,3 +22,5 @@ export type MapFeature = NotModelledYet;
 export type SavedRun = NotModelledYet;
 /** Short-lived world objects: projectiles, pickups, particles, zones and similar. */
 export type WorldObject = NotModelledYet;
+/** Who speaks in the dialogue box: a town NPC record or an ad-hoc speaker. */
+export type DialogueSpeaker = NotModelledYet;

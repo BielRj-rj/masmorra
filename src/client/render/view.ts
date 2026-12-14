@@ -13,6 +13,10 @@ export interface ViewState {
   camera: { x: number; y: number };
   /** Screen-shake intensity in pixels; decays every frame. */
   shake: number;
+  /** Cached edge-darkening gradient; cleared on resize. */
+  vignette: CanvasGradient | null;
+  /** Screen area of the run minimap; tapping it opens the big map. */
+  minimapBounds: { x: number; y: number; w: number; h: number } | null;
 }
 
 export const view: ViewState = {
@@ -24,4 +28,6 @@ export const view: ViewState = {
   zoom: 1,
   camera: { x: DUNGEON_SIZE / 2, y: DUNGEON_SIZE / 2 },
   shake: 0,
+  vignette: null,
+  minimapBounds: null,
 };

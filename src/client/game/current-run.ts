@@ -8,6 +8,8 @@ export interface RunState {
   isExploration: boolean;
   /** Cave entered from the open world; keeps the outside run state stashed until the hero returns. */
   subArea: WorldObject | null;
+  /** The run was just started: the next "continue" shows the first phase instead of advancing. */
+  awaitingIntro: boolean;
 
   enemies: Enemy[];
   boss: Enemy | null;
@@ -65,6 +67,7 @@ export const currentRun: RunState = {
   levelMap: { rooms: [], cors: [], cur: 0, dec: [], tor: [] },
   isExploration: false,
   subArea: null,
+  awaitingIntro: false,
 
   enemies: [],
   boss: null,

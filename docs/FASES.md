@@ -123,7 +123,17 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
       - `session.heroClass` passou a ser `HeroClassId`. `PermanentUpgrades` foi para `data/progression.ts`, junto da tabela que o usa. `CHEST_TIERS`, `PERMANENT_UPGRADES`, `CLASS_ORDER` e `STORY_CHAPTERS` ganharam tipo.
       - Achado no caminho: o script de extração tinha apagado `EQI` (cache das imagens de equipamento) como código morto, mas `eqImg` ainda o usava. O `@ts-nocheck` escondia o erro, e a declaração foi restaurada. A validação de cada onda passou a incluir um `tsc` do `runtime.ts` sem `@ts-nocheck`, procurando nomes não declarados.
       - Comparado com a 3d chamando as mesmas funções no mesmo save: 36 saídas idênticas (linhas e cards de missão, recompensas, painel de atributos, serviços de NPC, falas do tutorial, ícones SVG, ícones de talento, fundo do mapa do mundo, retratos de chefe, painéis de Herói, Talentos e Loja, canvases dos baús, chat e social). Telas de lobby, seleção, cidade, painéis, run e "Você caiu!" equivalentes. Chat real pelo WebSocket com escape correto, sem erros no console.
-    - [ ] 3e-2 — Levantar o estado mutável de UI e da cidade (`MENU`, `tab`, `selNode`, `dlgId`, `ccSel`, `TBG`…) para objetos tipados, como na onda 2, e mover o que isso destrava
+    - [x] 3e-2 — Estado mutável de UI e da cidade (2026-12-14): as 43 variáveis `let` que restavam no topo do `runtime.ts` saíram, e não sobrou nenhuma:
+      - Viraram campos de objetos tipados, um por responsabilidade: `ui/menu-state.ts` (`menuState`: aba, nó do mapa, item selecionado, pausa; `heroPreview`), `ui/dialogue-state.ts` (`dialogueState`: NPC, aba, texto digitado, história), `world/town-state.ts` (`townScene`, `townInput`), `ui/character-select.ts` (`characterSelect`) e `game/frame-timers.ts` (`frameTimers`: HUD e autosave).
+      - Também ganharam campos `view` (`vignette`, `minimapBounds`), `currentRun.awaitingIntro`, `netSession.connecting`, `spriteSheetState` e `openWorldRenderCache`.
+      - Feito com o *checker* do TypeScript (301 referências, respeitando escopo). Os valores iniciais foram conferidos contra os do runtime.
+      - Código morto removido: `bigMap`, `MAPI`, `spawned` e `OPENBACK` eram só escritos, nunca lidos.
+      - Resultado: os 105 blocos nomeados que restam no runtime (191 KB) ficaram livres para mover. Ainda presos: 197 blocos sem nome (62 KB de listeners e inicialização).
+      - Comparado com a 3e-1 jogando: mapa do mundo, início da run, pausa e suas abas, toque no minimapa, autosave da run, morte, volta ao menu, diálogo com o Borin e suas abas, andar pelo teclado, painéis de Herói, Equipamento e Talentos. Tudo equivalente, sem erros no console. A fala de entrada dos NPCs é sorteada, por isso difere entre execuções.
+  - [ ] 3f — Cidade, diálogos, interiores, zonas, seleção de personagem e tutorial
+  - [ ] 3g — Menus e painéis (`buildMenu`, `buildMap`, `buildEq`, `statsPanel`, `hud`) e rede (`netWS`, `netApply`)
+  - [ ] 3h — Fluxo da run (`startRun`, `startPhase`, `update`, `draw`, `drawEnemy`) e loop
+  - [ ] 3i — Blocos sem nome (listeners e inicialização) viram funções `wire*`; sai o `startGame` e o `@ts-nocheck`
 - [ ] Separar módulos restantes por domínio:
   - [ ] `src/client/render/` (sprites LPC, equipamentos na mão, FX, câmera, chunks)
   - [ ] `src/client/world/` (Reino, Zona Aberta, Masmorra/Exploração, Interiores)

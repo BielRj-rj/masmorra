@@ -47,7 +47,9 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   classe modelado (`ClassSave`) e `QuestStep`/`QuestReward` unificados.
   Onda 3e-1 entregue: rede (`net/*`), chat, social, painéis e desenhos
   procedurais em `ui/*` e `render/*`, com `netSession` tipado e
-  `requireElement` para elementos obrigatórios do `index.html`.
+  `requireElement` para elementos obrigatórios do `index.html`. Onda 3e-2
+  entregue: nenhuma variável `let` solta no runtime; estado de menus, diálogo,
+  cidade e loop em objetos tipados (`menuState`, `dialogueState`, `townScene`…).
   Próximas ondas: extrair `render/`, `world/`, `combat/`, `ai/` e `ui/` de
   `src/client/game/runtime.ts` até zerar `@ts-nocheck`.
   Primeira rodada do pente fino entregue (lobby em tela cheia, teclado com

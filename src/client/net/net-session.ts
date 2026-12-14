@@ -67,6 +67,8 @@ export interface NetSession {
   ver?: string;
   /** Set once a reload for a new version has been scheduled. */
   rl?: number;
+  /** A WebSocket ticket request is in flight; blocks duplicate connects. */
+  connecting: boolean;
 }
 
-export const netSession: NetSession = {on:false,token:null,user:null,ws:null,P:{},chat:[],party:[],clan:null,ch:'all',st:0,bub:{}};
+export const netSession: NetSession = {on:false,token:null,user:null,ws:null,P:{},chat:[],party:[],clan:null,ch:'all',st:0,bub:{},connecting:false};

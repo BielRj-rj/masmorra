@@ -63,3 +63,47 @@ export const driftingClouds = Array.from({ length: 8 }, () => ({
   r: 120 + Math.random() * 80,
   v: 8 + Math.random() * 6,
 }));
+
+/** Scattered ground details baked into the town background. */
+export interface TownDecorations {
+  /** Flowers: [x, y, sprite index]. */
+  fl: number[][];
+  /** Rocks: [x, y]. */
+  rk: number[][];
+  /** Grass tufts: [x, y, variant]. */
+  tf: number[][];
+  /** Darker grass blobs: [x, y, radius, flipped]. */
+  bl: [number, number, number, boolean][];
+}
+
+/** Baked town scenery and the town render clock. */
+export const townScene = {
+  /** Set once the background chunks could be built (needs the ground sheets loaded). */
+  isBackgroundBuilt: null as true | null,
+  decorations: null as TownDecorations | null,
+  /** Tree trunks used for collision and depth: [x, y, isPine]. */
+  trees: [] as [number, number, boolean][],
+  /** Time of the previous town frame, in seconds. */
+  lastFrameTime: 0,
+};
+
+/** What the player is reaching for or pressing in the town. */
+export interface TownPendingAction {
+  /** 'npc', 'door', 'por' (world portal), 'gate', 'cave', 'rn' (resident), 'sc', 'back', 'quick'. */
+  k: string;
+  id?: string;
+  d?: string;
+  w?: number;
+  n?: number;
+}
+
+export const townInput = {
+  /** Walk target the hero acts on when he arrives. */
+  pendingAction: null as TownPendingAction | null,
+  /** Key of the interaction prompt on screen; changes trigger a prompt rewrite. */
+  promptKey: null as string | null,
+  /** A mouse button is held on the ground, so the hero follows the pointer. */
+  isPointerHeld: false,
+  /** Movement keys are held this frame. */
+  isKeyboardWalking: false,
+};

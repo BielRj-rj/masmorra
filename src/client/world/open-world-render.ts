@@ -11,6 +11,12 @@ import { view } from '../render/view';
 import { drawWorldGlow } from '../render/world-shapes';
 import { TAU } from '@shared/math';
 
+export const openWorldRenderCache = {
+  grassPattern: null as CanvasPattern | null,
+  /** Monotonic stamp written on each ground chunk when used; the lowest is evicted first. */
+  chunkUseCounter: 0,
+};
+
 export function drawMonsterLair(o: MapFeature){const x=o.x,y=o.y,t=o.t,rr=mulberry32(o.s+3);view.ctx.fillStyle='rgba(70,50,30,.35)';view.ctx.beginPath();view.ctx.ellipse(x,y,86,48,0,0,TAU);view.ctx.fill();
  if(t==='esq'||t==='arq'||t==='skmago'||t==='ghost'){for(let i=0;i<7;i++){const a=rr()*TAU,d=30+rr()*55,bx=x+Math.cos(a)*d,by=y+Math.sin(a)*d*.55;view.ctx.fillStyle='#e8e0d0';view.ctx.fillRect(bx-6,by-1,12,3);view.ctx.beginPath();view.ctx.arc(bx-6,by,2.5,0,TAU);view.ctx.arc(bx+6,by,2.5,0,TAU);view.ctx.fill()}view.ctx.fillStyle='#e8e0d0';view.ctx.beginPath();view.ctx.arc(x+20,y-4,7,0,TAU);view.ctx.fill();view.ctx.fillStyle='#2a1a10';view.ctx.fillRect(x+16,y-6,3,3);view.ctx.fillRect(x+21,y-6,3,3);view.ctx.fillStyle='#7d7888';view.ctx.fillRect(x-34,y-22,14,22);view.ctx.beginPath();view.ctx.arc(x-27,y-22,7,Math.PI,0);view.ctx.fill();view.ctx.fillStyle='#5a5662';view.ctx.fillRect(x-30,y-16,6,2)}
  else if(t==='garq'||t==='ogro'){view.ctx.fillStyle='#6a4428';view.ctx.beginPath();view.ctx.moveTo(x-50,y-6);view.ctx.lineTo(x-26,y-50);view.ctx.lineTo(x-2,y-6);view.ctx.fill();view.ctx.fillStyle='#8a5a32';view.ctx.beginPath();view.ctx.moveTo(x-26,y-50);view.ctx.lineTo(x-2,y-6);view.ctx.lineTo(x-18,y-6);view.ctx.fill();view.ctx.fillStyle='#2a1a10';view.ctx.beginPath();view.ctx.moveTo(x-32,y-6);view.ctx.lineTo(x-26,y-26);view.ctx.lineTo(x-20,y-6);view.ctx.fill();const fx=x+30,fy=y+6;for(let k=0;k<5;k++){const a=k/5*TAU;view.ctx.fillStyle='#6d6a73';view.ctx.beginPath();view.ctx.arc(fx+Math.cos(a)*12,fy+Math.sin(a)*5,3.5,0,TAU);view.ctx.fill()}drawEffectFrame('fire',((clock.time*10+o.s)|0)%(FXN.fire||4),fx,fy-6,.7);drawWorldGlow(fx,fy-10,60,'255,140,40',.3);view.ctx.fillStyle='#6a4428';view.ctx.fillRect(x+46,y-30,3,30);view.ctx.fillStyle='#e8e0d0';view.ctx.beginPath();view.ctx.arc(x+47.5,y-33,5,0,TAU);view.ctx.fill()}

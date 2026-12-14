@@ -39,6 +39,13 @@ export function drawEffectFrame(
 /** Images and pre-rendered canvases by key (LPC sheets, props, effects, baked sprites). */
 export const loadedImages: Record<string, HTMLImageElement | HTMLCanvasElement> = {};
 
+export const spriteSheetState = {
+  /** Every LPC sheet in the manifest finished loading (or gave up retrying). */
+  allLoaded: false,
+  /** While true, sheet drawers pick the white "_wh" variant to flash a hit. */
+  drawWhiteFlash: false,
+};
+
 export function drawPropSpriteOn(g: CanvasRenderingContext2D, k: string, x: number, y: number, s?: number) {
   const q = PRD[k];
   if (!q || !loadedImages.props) return;
