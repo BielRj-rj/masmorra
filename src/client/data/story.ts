@@ -17,7 +17,15 @@ export const WORLD_THEMES: Record<
   10: ['Trono do Vazio', 'rgba(120,20,90,.45)', '#4a0a3a', '#ff6ad0'],
 };
 
-export const STORY_CHAPTERS = {
+/** A world's story: title, intro text, phase names (n) and lore lines (l). */
+export interface StoryChapter {
+  t: string;
+  i: string;
+  n: string[];
+  l: string[];
+}
+
+export const STORY_CHAPTERS: Record<number, StoryChapter> = {
   1: {
     t: 'Mundo 1: Castelo do Rei Lich',
     i: 'O Rei Lich tomou o castelo e encheu os salões de mortos-vivos. Atravesse os portões e suba sala por sala até a torre pra acabar com ele.',

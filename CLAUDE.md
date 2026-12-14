@@ -45,6 +45,9 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   (`onHeroDefeated`) em vez de chamar a tela de fim de jogo. Onda 3d entregue:
   itens, missões, progressão, talentos e reputação em `game/*`, com o save por
   classe modelado (`ClassSave`) e `QuestStep`/`QuestReward` unificados.
+  Onda 3e-1 entregue: rede (`net/*`), chat, social, painéis e desenhos
+  procedurais em `ui/*` e `render/*`, com `netSession` tipado e
+  `requireElement` para elementos obrigatórios do `index.html`.
   Próximas ondas: extrair `render/`, `world/`, `combat/`, `ai/` e `ui/` de
   `src/client/game/runtime.ts` até zerar `@ts-nocheck`.
   Primeira rodada do pente fino entregue (lobby em tela cheia, teclado com

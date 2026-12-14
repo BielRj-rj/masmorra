@@ -1,4 +1,72 @@
 /** Online session state: connection, auth token, socket, players, chat, party and clan. */
 
+import type { HeroClassId } from '@shared/types';
 
-export const netSession={on:false,token:null,user:null,ws:null,P:{},chat:[],party:[],clan:null,ch:'all',st:0,bub:{}};
+/** Another online player, as broadcast by the server and smoothed locally. */
+export interface RemotePlayer {
+  u: string;
+  n: string;
+  c?: HeroClassId;
+  /** Where the player is: 'run', 'town' or the menu. */
+  wh?: string;
+  /** World number while in a run. */
+  w?: number;
+  l?: number;
+  tag?: string;
+  x: number;
+  y: number;
+  wt: number;
+  [serverField: string]: unknown;
+}
+
+export interface ChatMessage {
+  ch: string;
+  msg: string;
+  from?: string;
+  user?: string;
+  ts?: number;
+}
+
+export interface ClanInfo {
+  name: string;
+  tag: string;
+  owner: string;
+  members: string[];
+}
+
+export interface ClanListing {
+  name: string;
+  tag: string;
+  owner: string;
+  n: number;
+}
+
+/** Last chat line per user, drawn as a speech bubble over their head. */
+export interface ChatBubble {
+  m: string;
+  t: number;
+}
+
+export interface NetSession {
+  on: boolean;
+  token: string | null;
+  user: string | null;
+  ws: WebSocket | null;
+  P: Record<string, RemotePlayer>;
+  chat: ChatMessage[];
+  party: string[];
+  clan: ClanInfo | null;
+  clans?: ClanListing[];
+  ch: string;
+  /** Debounce timer for pushing the save to the server. */
+  st: ReturnType<typeof setTimeout> | number;
+  /** Auto-hide timer for the party invite toast. */
+  pt?: ReturnType<typeof setTimeout>;
+  bub: Record<string, ChatBubble>;
+  /** Server build version seen on the first ping; a change triggers a reload. */
+  ver?: string;
+  /** Set once a reload for a new version has been scheduled. */
+  rl?: number;
+}
+
+export const netSession: NetSession = {on:false,token:null,user:null,ws:null,P:{},chat:[],party:[],clan:null,ch:'all',st:0,bub:{}};

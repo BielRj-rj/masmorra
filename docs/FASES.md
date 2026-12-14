@@ -112,7 +112,18 @@ o monólito em módulos limpos e deixar CI/CD + empacotamento prontos.
     - `HeroCombatStats` lista os atributos que as cartas alteram; `ABILITY_EVOLUTIONS` ganhou tipo.
     - Imports que tinham ficado abaixo de declarações voltaram ao topo dos módulos.
     - Comparado com a 3c chamando as mesmas funções no mesmo save: 514 valores idênticos (herói inicial, 50 etapas de missão de 8 NPCs, 28 cartas, nomes e preços de 15 itens, diárias, reputação, pontos, chaves). Painéis de Herói e Equipamento idênticos.
-  - [ ] 3e — UI e rede (`buildHero`, `buildShop`, `socRender`, `netApi`, `chatRender`…). Estado privado de UI (`tab`, `dlgId`, `selNode`, `ccSel`…) vai junto com o módulo dono
+  - [ ] 3e — UI e rede:
+    - [x] 3e-1 — Blocos livres de UI e rede (2026-12-14): 84 blocos saíram do `runtime.ts` (314 KB → 268 KB) para 23 módulos:
+      - Rede: `net/server-api.ts` (`callServerApi`, `pingServer`, `pushSaveToServer`, `reloadForNewVersion`) e `net/socket.ts` (`sendSocketMessage`). O `netSession` ganhou tipo (`NetSession`, `RemotePlayer`, `ChatMessage`, `ClanInfo`).
+      - Chat e social: `ui/chat.ts` (`receiveChatMessage`, `renderChatLog`, `sendChatInput`, `showPartyInvite`), `ui/social-panel.ts` (`renderSocialPanel`, `refreshClanList`), `ui/escape.ts` (`escapeHtml`, `escapeUserText`) e `ui/login.ts`.
+      - Painéis: `ui/hero-panel.ts`, `ui/talent-panel.ts`, `ui/shop-panel.ts`, `ui/attribute-panel.ts`, `ui/npc-services.ts`, `ui/quest-cards.ts`, `ui/item-icons.ts`, `ui/character-select.ts` e `ui/run-announcements.ts`.
+      - Desenho: `render/procedural-sprites.ts` (`PROCEDURAL_HERO_DRAWERS`, `drawSkeleton`…), `render/held-weapon.ts` (`drawHeldWeapon`, `drawSpriteSheetFrame`), `render/world-map-art.ts` (`renderWorldMapBackground`, `bossPortrait`) e `render/sparkles.ts`.
+      - Jogo: `game/input-state.ts` (`pressedKeys`, `attackInput`, `virtualJoystick`), `game/run-end.ts` (`finishRun`, `exportDamageLog`), `game/tutorial.ts` e `game/characters.ts` (`CharacterSlot`).
+      - `ui/dom.ts` ganhou `requireElement(id)`, para elementos que o `index.html` sempre tem: se faltar, o erro aparece na hora, em vez de um `null` silencioso.
+      - `session.heroClass` passou a ser `HeroClassId`. `PermanentUpgrades` foi para `data/progression.ts`, junto da tabela que o usa. `CHEST_TIERS`, `PERMANENT_UPGRADES`, `CLASS_ORDER` e `STORY_CHAPTERS` ganharam tipo.
+      - Achado no caminho: o script de extração tinha apagado `EQI` (cache das imagens de equipamento) como código morto, mas `eqImg` ainda o usava. O `@ts-nocheck` escondia o erro, e a declaração foi restaurada. A validação de cada onda passou a incluir um `tsc` do `runtime.ts` sem `@ts-nocheck`, procurando nomes não declarados.
+      - Comparado com a 3d chamando as mesmas funções no mesmo save: 36 saídas idênticas (linhas e cards de missão, recompensas, painel de atributos, serviços de NPC, falas do tutorial, ícones SVG, ícones de talento, fundo do mapa do mundo, retratos de chefe, painéis de Herói, Talentos e Loja, canvases dos baús, chat e social). Telas de lobby, seleção, cidade, painéis, run e "Você caiu!" equivalentes. Chat real pelo WebSocket com escape correto, sem erros no console.
+    - [ ] 3e-2 — Levantar o estado mutável de UI e da cidade (`MENU`, `tab`, `selNode`, `dlgId`, `ccSel`, `TBG`…) para objetos tipados, como na onda 2, e mover o que isso destrava
 - [ ] Separar módulos restantes por domínio:
   - [ ] `src/client/render/` (sprites LPC, equipamentos na mão, FX, câmera, chunks)
   - [ ] `src/client/world/` (Reino, Zona Aberta, Masmorra/Exploração, Interiores)

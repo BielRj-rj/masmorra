@@ -50,7 +50,15 @@ export const CLASS_BASE_STATS: Record<
   necromante: [95, 175, 0, 0.05, 'invocar', 0],
 };
 
-export const PERMANENT_UPGRADES = [
+/** Permanent upgrades bought with coins: levels of HP, damage, speed and magnet. */
+export interface PermanentUpgrades {
+  vida: number;
+  dano: number;
+  vel: number;
+  ima: number;
+}
+
+export const PERMANENT_UPGRADES: readonly (readonly [key: keyof PermanentUpgrades, name: string, description: string])[] = [
   ['vida', 'Vida', '+15 de vida máxima'],
   ['dano', 'Dano', '+8% de dano'],
   ['vel', 'Velocidade', '+5% de velocidade'],
@@ -116,7 +124,8 @@ export const TALENT_TREES: readonly TalentTree[] = [
   ],
 ];
 
-export const CHEST_TIERS = [
+/** The last field is not read anywhere; kept so the table matches saved shop data. */
+export const CHEST_TIERS: readonly (readonly [name: string, price: number, minRarity: number, color: string, description: string, legacyUnused: number])[] = [
   ['Baú comum', 100, 0, '#b8b0a4', 'Qualquer cor', 1],
   ['Baú raro', 375, 1, '#4fb3ff', 'Raro ou melhor', 1],
   ['Baú épico', 1000, 2, '#b07cff', 'Épico ou melhor', 2],

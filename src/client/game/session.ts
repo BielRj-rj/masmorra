@@ -1,3 +1,4 @@
+import type { HeroClassId } from '@shared/types';
 import type { SaveData } from './legacy-types';
 
 /** What the player is doing right now, independent of any single run. */
@@ -6,7 +7,7 @@ export interface SessionState {
   /** Active screen: 'menu', 'play', 'levelup', 'clear', 'dead'... */
   screen: string;
   /** Class of the selected hero (e.g. 'mago', 'guerreiro'). */
-  heroClass: string;
+  heroClass: HeroClassId;
   /** World (1-10) chosen for the next or current run. */
   world: number;
   /** Run mode: story ('hist'), 'boss', 'gold' or infinite ('inf'). */

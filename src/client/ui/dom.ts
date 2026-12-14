@@ -5,6 +5,13 @@ type WriteCachedElement = HTMLElement & { __v?: string; __h?: string; __w?: stri
 
 export const getElement = (id: string) => document.getElementById(id);
 
+/** For elements that index.html always ships; a missing one is a markup bug, so fail loudly. */
+export function requireElement<T extends HTMLElement = HTMLElement>(id: string): T {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`Missing #${id} in index.html`);
+  return element as T;
+}
+
 export const setText = (element: WriteCachedElement, value: unknown) => {
   const text = String(value);
   if (element.__v !== text) {

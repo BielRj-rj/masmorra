@@ -1,4 +1,5 @@
 /** Hero class presentation: order, roles, stat bars, descriptions and equipment icons. */
+import type { HeroClassId } from '@shared/types';
 
 export const SLOT_ICONS = {
   arma: '<svg viewBox="0 0 24 24"><path d="M19 2h3v3L9.5 17.5l1.8 1.8-1.4 1.4-2-2L5 21.6 2.4 19l2.9-2.9-2-2 1.4-1.4 1.8 1.8z"/></svg>',
@@ -59,7 +60,7 @@ export const CLASS_DESCRIPTIONS = {
   curandeiro: 'Se cura sozinho: luz sagrada, aura, escudo divino e anjos.',
 };
 
-export const CLASS_ORDER = ['mago', 'guerreiro', 'assassino', 'arqueiro', 'necromante', 'curandeiro'];
+export const CLASS_ORDER: readonly HeroClassId[] = ['mago', 'guerreiro', 'assassino', 'arqueiro', 'necromante', 'curandeiro'];
 
 export const CLASS_ROLES = {
   mago: 'Dano mágico',

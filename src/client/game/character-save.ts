@@ -3,19 +3,12 @@
 import type { EquipSlot } from '@shared/types';
 import type { SkillLoadout } from '../combat/active-skills';
 import type { ItemRecord } from '../data/items';
+import type { PermanentUpgrades } from '../data/progression';
 import type { SubclassProgress } from './subclasses';
 
 import { xpFor } from '../data/classes';
 import { persistSave } from './save-storage';
 import { session } from './session';
-
-/** Permanent upgrades bought with coins: levels of HP, damage, speed and magnet. */
-export interface PermanentUpgrades {
-  vida: number;
-  dano: number;
-  vel: number;
-  ima: number;
-}
 
 /** Per-class progress inside the save. */
 export interface ClassSave {
