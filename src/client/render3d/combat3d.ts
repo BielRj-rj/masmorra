@@ -52,8 +52,20 @@ let stash: { ctx: CanvasRenderingContext2D; width: number; height: number; pixel
 let decalCenter = { x: 0, y: 0 };
 
 /** True when this frame of the run should be drawn in 2.5D. */
+/**
+ * The worlds (combat) stay on the fast 2D renderer for now: capturing every entity and the ground into
+ * textures each frame was too slow on real PCs. `localStorage.masmorra_combat3d = '1'` turns the 2.5D test back on.
+ */
+function combat3DOptIn(): boolean {
+  try {
+    return localStorage.getItem('masmorra_combat3d') === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function combat3DActive(): boolean {
-  return isVisual3D() && session.screen !== 'menu' && !!currentRun.player && !!currentRun.levelMap;
+  return isVisual3D() && combat3DOptIn() && session.screen !== 'menu' && !!currentRun.player && !!currentRun.levelMap;
 }
 
 function ensure(): Combat3D {
