@@ -48,3 +48,10 @@
   Atualização 14/12 22h: exemplo Godot refeito com animações reais (UAL), props (Fantasy Props) e chão/caminho melhores; publicado no mesmo link do artefato do Claude. Ainda falta o Stylized Nature MegaKit. Próximo passo combinado: assim que ele baixar **Stylized Nature MegaKit** e **Fantasy Props MegaKit** (versões grátis)
   na pasta do servidor, montar um exemplo **para PC (.exe Windows, renderer Forward+)** com as animações reais
   da Universal Animation Library, vila cheia e luz caprichada, e mandar o zip pra ele testar.
+
+## 14/12 23h — virada: 3D completo pausado, testar 2.5D HÍBRIDO
+- Gabriel não gostou do 3D com modelos (Quaternius/Godot) e pediu pra esquecer o 3D por enquanto.
+- O sócio escreveu uma proposta de design: sem classes fixas, "Aura" em hexágono de 6 estilos (eficiência 100/80/60/40%),
+  habilidades montáveis (formato + efeito), "Pactos de Risco" e mundo aberto sandbox sem partes chatas; testar no Mundo 0 (#21).
+- Gabriel pediu o jogo em **2.5D híbrido**: feito um teste separado (`prototipos/hibrido-2.5d/`), publicado como artefato
+  "Masmorra — teste 2.5D híbrido". Aguardando a opinião dele e do sócio antes de abrir Issue e mexer no jogo.

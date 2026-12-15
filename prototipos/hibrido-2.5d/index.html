@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Masmorra — teste 2.5D híbrido</title>
+<meta name="claude:search" content="Teste do jogo Masmorra em 2.5D híbrido: mundo 3D com relevo, casas, luz e sombra, e personagens e monstros 2D em pixel art do Tiny Tileset, no estilo Ragnarok Online / Octopath Traveler.">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#1d2a33;font:14px/1.35 system-ui,sans-serif;color:#fff4dc;touch-action:none;user-select:none}
+canvas{display:block}
+.box{position:fixed;background:rgba(14,22,30,.82);border:2px solid #0a1016;border-radius:12px;padding:7px 11px;z-index:5}
+#hud{left:10px;top:10px;display:flex;gap:10px;align-items:center}
+#hp{width:140px;height:11px;background:#2a1010;border-radius:6px;overflow:hidden}#hp i{display:block;height:100%;width:100%;background:linear-gradient(#ff7a6a,#c8342a)}
+#zone{left:50%;top:10px;transform:translateX(-50%);color:#ffc94a;font-weight:700}
+#tag{right:10px;top:10px;max-width:270px;font-size:12.5px}
+#tag b{color:#ffc94a}
+#msg{left:50%;bottom:120px;transform:translateX(-50%);max-width:min(92vw,460px);border-color:#ffc94a;display:none}
+#atk{position:fixed;right:18px;bottom:22px;width:82px;height:82px;border-radius:50%;border:3px solid #2a0a06;background:radial-gradient(circle at 50% 35%,#ff9a6b,#d8432e 60%,#8a1d14);color:#fff;font:700 14px system-ui;z-index:5}
+#joy{position:fixed;left:22px;bottom:26px;width:120px;height:120px;border-radius:50%;background:rgba(14,22,30,.35);border:2px solid rgba(255,255,255,.35);z-index:5}
+#joy i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,244,220,.85)}
+@media(hover:hover) and (pointer:fine){#joy{display:none}}
+#cls{position:fixed;right:112px;bottom:30px;display:flex;gap:6px;z-index:5}
+#cls button{border:2px solid #0a1016;border-radius:10px;background:rgba(14,22,30,.85);color:#fff4dc;padding:6px 9px;font:600 12px system-ui}
+#cls button.on{border-color:#ffc94a;color:#ffc94a}
+.lbl{position:fixed;transform:translate(-50%,-100%);font:700 12px system-ui;text-shadow:0 1px 0 #000,0 0 3px #000;pointer-events:none;z-index:4;text-align:center;white-space:nowrap}
+.bar{position:fixed;width:34px;height:5px;background:#2a1010;border:1px solid #000;transform:translateX(-50%);pointer-events:none;z-index:4}.bar i{display:block;height:100%;background:#7aff7a}
+.pop{position:fixed;font:800 18px system-ui;text-shadow:0 2px 0 #000;pointer-events:none;z-index:6;transform:translateX(-50%)}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#1d2a33;z-index:9;font-size:18px;transition:opacity .4s}
+</style>
+</head>
+<body>
+<div id="load">Carregando o Reino…</div>
+<div id="hud" class="box"><b id="lv">Nv 1</b><div id="hp"><i></i></div><span id="kills">0 abates</span></div>
+<div id="zone" class="box">Reino de Valdoria</div>
+<div id="tag" class="box"><b>Teste 2.5D híbrido</b> — mundo 3D com relevo, luz e sombra; heróis, NPCs, monstros, árvores e objetos são a arte 2D do Tiny Tileset. Ande: WASD/setas, clique no chão ou joystick. Ataque: espaço, clique direito ou botão. Troque o herói nos botões. Entre no portal roxo.</div>
+<div id="msg" class="box"></div>
+<div id="cls"><button data-c="guerreiro" class="on">Guerreiro</button><button data-c="mago">Mago</button><button data-c="arqueiro">Arqueiro</button></div>
+<button id="atk">ATACAR</button>
+<div id="joy"><i></i></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+const $ = s => document.querySelector(s);
+const R = new THREE.WebGLRenderer({antialias: true});
+R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(innerWidth, innerHeight);
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
+document.body.prepend(R.domElement);
+const S = new THREE.Scene();
+const SKY_TOWN = new THREE.Color('#9fd3ea'), SKY_W1 = new THREE.Color('#3a2f52');
+S.background = SKY_TOWN.clone(); S.fog = new THREE.Fog(SKY_TOWN.clone(), 34, 70);
+// câmera: perspectiva fechada, olhando para o norte e inclinada (estilo Ragnarok/Octopath)
+const C = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.5, 200);
+const CAM = new THREE.Vector3(0, 15.5, 17.5);
+addEventListener('resize', () => { C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix(); R.setSize(innerWidth, innerHeight); });
+
+// luz: sol de fim de tarde + céu
+const hemi = new THREE.HemisphereLight('#fff1d8', '#3c5a3a', 1.15); S.add(hemi);
+const sun = new THREE.DirectionalLight('#ffe2b0', 2.4);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 80});
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; S.add(sun, sun.target);
+
+// ---------- texturas pixel art ----------
+const TL = new THREE.TextureLoader();
+const texCache = {};
+function tex(name) {
+  if (texCache[name]) return texCache[name];
+  const t = new THREE.Texture(); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapLinearFilter; t.colorSpace = THREE.SRGBColorSpace;
+  return texCache[name] = t;
+}
+function preload(names) {
+  return Promise.all(names.map(n => new Promise(ok => {
+    const t = tex(n), im = new Image();
+    im.onload = () => { t.image = im; t.needsUpdate = true; ok(); };
+    im.onerror = () => { console.error('faltou', n); ok(); };
+    im.src = 's/' + n + '.png';
+  })));
+}
+const PX = 0.05; // tamanho de 1 pixel da arte no mundo
+const TILE = 32 * PX; // 1.6
+
+// ---------- terreno com relevo ----------
+const N = 72, HALF = N * TILE / 2, ISL = 27 * TILE;
+function noise(x, z) { return Math.sin(x * 0.21) * Math.cos(z * 0.17) + 0.6 * Math.sin(x * 0.07 + z * 0.11) + 0.35 * Math.cos(x * 0.37 - z * 0.29); }
+function makeGround(img, cx, hilly) {
+  const g = new THREE.PlaneGeometry(N * TILE, N * TILE, 144, 144); g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x, z);
+    const shore = THREE.MathUtils.smoothstep(d, ISL - 1, ISL + 2.5);
+    const hills = hilly(x, z, d);
+    p.setY(i, hills * (1 - shore) - shore * 1.6);
+  }
+  g.computeVertexNormals();
+  const t = tex(img); t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({map: t}));
+  m.position.x = cx; m.receiveShadow = true; S.add(m);
+  return m;
+}
+const townHills = (x, z, d) => THREE.MathUtils.smoothstep(d, 11, 22) * (0.9 + 0.7 * noise(x, z));
+const w1Hills = (x, z, d) => THREE.MathUtils.smoothstep(d, 4, 18) * (1.1 + 0.9 * noise(x + 40, z));
+const W1X = 160;
+const buildGround = () => { makeGround('chao_reino', 0, townHills); makeGround('chao_mundo1', W1X, w1Hills); };
+function groundY(x, z) {
+  const inW1 = x > W1X / 2, lx = inW1 ? x - W1X : x, d = Math.hypot(lx, z);
+  const shore = THREE.MathUtils.smoothstep(d, ISL - 1, ISL + 2.5);
+  return (inW1 ? w1Hills(lx, z, d) : townHills(lx, z, d)) * (1 - shore) - shore * 1.6;
+}
+// água animada em volta
+const waterMat = new THREE.MeshPhongMaterial({color: '#3d8fc4', transparent: true, opacity: 0.86, shininess: 80, specular: '#bfe8ff'});
+for (const cx of [0, W1X]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), waterMat); w.rotation.x = -Math.PI / 2; w.position.set(cx, -0.55, 0); w.receiveShadow = true; S.add(w); }
+
+// ---------- sprites 2D em pé (billboard) ----------
+const billboards = [];
+function sprite(name, x, z, opts = {}) {
+  const t = tex(name);
+  const g = new THREE.PlaneGeometry(1, 1); g.translate(0, 0.5, 0);
+  const mat = new THREE.MeshLambertMaterial({map: t, alphaTest: 0.5, side: THREE.DoubleSide});
+  const m = new THREE.Mesh(g, mat); m.castShadow = opts.shadow !== false; m.receiveShadow = false;
+  if (t.image) m.scale.set(t.image.width * PX * (opts.s || 0.85), t.image.height * PX * (opts.s || 0.85), 1);
+  m.position.set(x, groundY(x, z) - 0.05, z);
+  S.add(m); billboards.push(m);
+  return m;
+}
+const blockers = []; // [x, z, raio]
+function solid(x, z, r) { blockers.push([x, z, r]); }
+
+// ---------- casas 3D (peças do pacote da vila) ----------
+const kit = {};
+async function loadKit() {
+  const js = await (await fetch(new URL('kit.json', location.href))).json();
+  const gl = new GLTFLoader();
+  await Promise.all(Object.entries(js).map(([k, b64]) => new Promise((ok, bad) => {
+    const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    gl.parse(bin.buffer, '', g => { kit[k] = g.scene; ok(); }, bad);
+  })));
+}
+function piece(name, parent, x, y, z, ry = 0) {
+  const o = kit[name].clone(true); o.position.set(x, y, z); o.rotation.y = ry;
+  o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+  parent.add(o); return o;
+}
+function house(x, z, plaster, ry = 0, sc = 0.85) {
+  const g = new THREE.Group(); g.position.set(x, groundY(x, z) - 0.1, z); g.rotation.y = ry; g.scale.setScalar(sc); S.add(g);
+  const w = plaster ? 'Wall_Plaster_' : 'Wall_UnevenBrick_';
+  const walls = [[-1, 0, 2, 0, w + 'Door_Round'], [1, 0, 2, 0, w + 'Window_Wide_Round'], [-1, 0, -2, Math.PI, w + 'Straight'], [1, 0, -2, Math.PI, w + 'Window_Wide_Round'],
+    [-2, 0, -1, -Math.PI / 2, w + 'Straight'], [-2, 0, 1, -Math.PI / 2, w + 'Window_Wide_Round'], [2, 0, -1, Math.PI / 2, w + 'Window_Wide_Round'], [2, 0, 1, Math.PI / 2, w + 'Straight']];
+  for (const [a, b, c, r, n] of walls) piece(n, g, a, b, c, r);
+  const cn = plaster ? 'Corner_Exterior_Wood' : 'Corner_Exterior_Brick';
+  for (const [a, c] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) piece(cn, g, a, 0, c);
+  piece('Roof_RoundTiles_4x4', g, 0, 3, 0); piece('Roof_Front_Brick4', g, 0, 3, 2); piece('Roof_Front_Brick4', g, 0, 3, -2, Math.PI);
+  if (!plaster) piece('Prop_Chimney', g, 1.2, 3.5, -1);
+  solid(x, z, 2.2 * sc * 1.15);
+}
+
+// ---------- montagem do Reino ----------
+function buildTown() {
+  // casas em volta da praça
+  house(-9, -7, true, 0.15); house(-14, 1.5, false, Math.PI / 2 - 0.1); house(9, -8, false, -0.2); house(14, 2, true, -Math.PI / 2 + 0.15);
+  house(-7, 9, false, Math.PI - 0.1); house(-2, -15, true, 0.05);
+  // poço no centro e postes
+  sprite('well', 0, 0); solid(0, 0.1, 1.1);
+  for (const [x, z] of [[-3.2, 3.2], [3.2, 3.2], [-3.2, -3.2], [3.2, -3.2]]) sprite('lamp_post', x, z);
+  // mercado da Zara (oeste) e ferraria do Borin
+  sprite('market_stall', -6.2, -2.2); solid(-6.2, -2.2, 1.6); sprite('crate_apples', -4.6, -1.2); sprite('barrel', -7.8, -1.4); sprite('crate', -7.9, -0.6);
+  sprite('anvil', 6, 3.2); solid(6, 3.2, 0.5); sprite('woodpile', 7.4, 3.6); sprite('barrel', 4.8, 4.2); sprite('cart', 9.8, 5.2); solid(9.8, 5.2, 1.3);
+  // treino do Kiro (sul) e placas
+  sprite('training_dummy', 3, 10); sprite('training_dummy', 5, 11); sprite('notice_board', -2.6, 5.5); sprite('sign_post', 1.8, 6.5);
+  sprite('bench', 2.5, -4.8); sprite('haystack', -11, 6); sprite('scarecrow', -12.5, 9);
+  for (let i = 0; i < 6; i++) sprite('fence_h', -16 + i * 1.6, 11.5);
+  // bosque nas bordas
+  const trees = ['tree_oak', 'tree_oak_2', 'tree_pine', 'tree_birch', 'tree_apple', 'tree_cherry', 'tree_big', 'tree_willow'];
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 140; i++) {
+    const a = rnd() * Math.PI * 2, d = 17 + rnd() * 24; const x = Math.cos(a) * d, z = Math.sin(a) * d;
+    if (d > ISL - 1.5) continue;
+    if (Math.abs(x) < 2.2 && z < -14) continue; // estrada norte livre
+    if (Math.abs(z) < 2.2 && x > 14) continue;  // estrada leste até o portal
+    const t = trees[(rnd() * trees.length) | 0]; sprite(t, x, z); solid(x, z, 0.7);
+  }
+  for (let i = 0; i < 70; i++) {
+    const a = rnd() * Math.PI * 2, d = 7 + rnd() * 30; const x = Math.cos(a) * d, z = Math.sin(a) * d;
+    if (d > ISL - 1 || Math.abs(x) < 1.6 || Math.abs(z) < 1.6) continue;
+    sprite(['bush', 'bush_flower', 'bush_berry', 'fern', 'tall_grass', 'rock_mossy', 'stump'][(rnd() * 7) | 0], x, z, {shadow: rnd() < 0.5});
+  }
+}
+// portal roxo (leste) e portal de volta no Mundo 1
+const PORT = new THREE.Vector3(19, 0, 0), BACK = new THREE.Vector3(W1X - 17, 0, 0);
+function portal(p, col) {
+  const g = new THREE.Group(); g.position.set(p.x, groundY(p.x, p.z), p.z); S.add(g);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.22, 10, 32), new THREE.MeshLambertMaterial({color: '#5a4a6a'}));
+  ring.position.y = 1.6; ring.castShadow = true; g.add(ring);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(1.2, 32), new THREE.MeshBasicMaterial({color: col, transparent: true, opacity: 0.85, side: THREE.DoubleSide}));
+  disc.position.y = 1.6; g.add(disc);
+  const L = new THREE.PointLight(col, 18, 8, 2); L.position.set(0, 1.6, 1); g.add(L);
+  return {g, disc, L};
+}
+let portals = [];
+function buildW1() {
+  let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 110; i++) {
+    const a = rnd() * Math.PI * 2, d = 6 + rnd() * 34; const x = W1X + Math.cos(a) * d, z = Math.sin(a) * d;
+    if (d > ISL - 1.5 || (Math.abs(z) < 2 && x < W1X - 8)) continue;
+    const r = rnd();
+    if (r < 0.35) { sprite(rnd() < 0.7 ? 'tree_dead' : 'tree_pine', x, z); solid(x, z, 0.7); }
+    else if (r < 0.65) sprite(rnd() < 0.5 ? 'tombstone' : 'tombstone_cross', x, z);
+    else if (r < 0.8) sprite('grave_mound', x, z, {shadow: false});
+    else sprite('mushrooms_glow', x, z, {shadow: false});
+  }
+  sprite('ruins', W1X + 6, -9); solid(W1X + 6, -9, 2.5); sprite('campfire_unlit', W1X - 10, 4);
+  for (let i = 0; i < 5; i++) { const L = new THREE.PointLight('#8a6aff', 6, 9, 2); L.position.set(W1X + (rnd() - 0.5) * 30, 1.5, (rnd() - 0.5) * 30); S.add(L); }
+}
+
+// ---------- personagens 2D com animação por folha (4 direções) ----------
+const DIR = {up: 0, left: 1, down: 2, right: 3};
+class Actor {
+  constructor(key, x, z, opts = {}) {
+    this.key = key; this.walk = tex(key + '_walk'); this.atkT = opts.noAtk ? null : tex(key + '_atk');
+    this.mat = new THREE.MeshLambertMaterial({map: this.walk.clone(), alphaTest: 0.5, side: THREE.DoubleSide, emissive: new THREE.Color('#000')});
+    this.mat.map.magFilter = THREE.NearestFilter; this.mat.map.minFilter = THREE.NearestFilter; this.mat.map.colorSpace = THREE.SRGBColorSpace;
+    const g = new THREE.PlaneGeometry(1, 1); g.translate(0, 0.5, 0);
+    this.m = new THREE.Mesh(g, this.mat); this.m.castShadow = true; S.add(this.m);
+    const sz = 64 * PX * 0.5 * (opts.scale || 1.6); // folhas são arte ampliada 2x
+    this.m.scale.set(sz, sz, 1);
+    this.feet = 3 / 64 * sz; // pés ficam 3 px acima da base do quadro
+    this.pos = new THREE.Vector3(x, 0, z); this.dir = DIR.down; this.moving = false; this.t = 0; this.atk = 0; this.flash = 0;
+    this.setSheet(false);
+  }
+  setSheet(atk) {
+    const src = atk && this.atkT ? this.atkT : this.walk;
+    if (this.mat.map.image !== src.image) { this.mat.map.image = src.image; this.mat.map.needsUpdate = true; }
+    this.isAtk = atk;
+  }
+  face(dx, dz) { if (Math.abs(dx) > Math.abs(dz)) this.dir = dx > 0 ? DIR.right : DIR.left; else this.dir = dz > 0 ? DIR.down : DIR.up; }
+  update(dt) {
+    this.t += dt; this.atk = Math.max(0, this.atk - dt); this.flash = Math.max(0, this.flash - dt);
+    const img = this.mat.map.image; if (!img || !img.width) return;
+    const atkOn = this.atk > 0 && this.atkT && this.atkT.image;
+    this.setSheet(!!atkOn);
+    const im = this.mat.map.image, F = im.height / 4, n = im.width / F;
+    let fr = 0;
+    if (atkOn) fr = Math.min(n - 1, ((1 - this.atk / this.atkDur) * n) | 0);
+    else if (this.moving) fr = 1 + ((this.t * 12) | 0) % (n - 1);
+    const map = this.mat.map; map.repeat.set(1 / n, 1 / 4); map.offset.set(fr / n, 1 - (this.dir + 1) / 4);
+    this.mat.emissive.setScalar(this.flash > 0 ? 0.9 : 0);
+    this.m.position.set(this.pos.x, groundY(this.pos.x, this.pos.z) - this.feet, this.pos.z);
+  }
+  attack(d = 0.42) { this.atk = this.atkDur = d; }
+}
+
+// ---------- jogo ----------
+let hero, heroHP = 100, kills = 0, quest = 0, zone = 'town', msgT = 0;
+const npcs = [], foes = [], pops = [];
+const target = new THREE.Vector3(); let hasTarget = false;
+function label(text, cls = 'lbl') { const d = document.createElement('div'); d.className = cls; d.innerHTML = text; document.body.appendChild(d); return d; }
+function say(t) { const d = $('#msg'); d.textContent = t; d.style.display = 'block'; msgT = 4; }
+function spawn() {
+  const kinds = [['n_slime', 30, 1.7], ['n_goblin', 40, 2.3], ['n_skeleton', 55, 2.0]];
+  const [key, hp, sp] = kinds[(Math.random() * 3) | 0];
+  const a = Math.random() * Math.PI * 2, d = 5 + Math.random() * 17;
+  const f = new Actor(key, W1X + Math.cos(a) * d, Math.sin(a) * d);
+  f.hp = f.max = hp; f.sp = sp; f.cd = 1; f.bar = label('<i></i>', 'bar'); foes.push(f);
+}
+function setZone(z) {
+  zone = z; hasTarget = false;
+  const sky = z === 'w1' ? SKY_W1 : SKY_TOWN;
+  S.background.copy(sky); S.fog.color.copy(sky);
+  hemi.intensity = z === 'w1' ? 0.55 : 1.15; sun.intensity = z === 'w1' ? 0.9 : 2.4; sun.color.set(z === 'w1' ? '#b9a6ff' : '#ffe2b0');
+  $('#zone').textContent = z === 'w1' ? 'Mundo 1 · Cemitério Esquecido' : 'Reino de Valdoria';
+}
+function pop(p, txt, col) { const d = label(txt, 'pop'); d.style.color = col; pops.push({d, p: p.clone().setY(groundY(p.x, p.z) + 2.4), t: 0}); }
+function attack() {
+  if (!hero || hero.atk > 0) return; hero.attack();
+  const fx = {guerreiro: 2.0, mago: 5.5, arqueiro: 7}[hero.key] || 2;
+  setTimeout(() => {
+    const fwd = [[0, -1], [-1, 0], [0, 1], [1, 0]][hero.dir];
+    for (const f of foes) {
+      if (f.hp <= 0) continue;
+      const dx = f.pos.x - hero.pos.x, dz = f.pos.z - hero.pos.z, d = Math.hypot(dx, dz);
+      if (d < fx && (dx * fwd[0] + dz * fwd[1]) / (d || 1) > 0.3) {
+        const dmg = 10 + ((Math.random() * 10) | 0); f.hp -= dmg; f.flash = 0.12; pop(f.pos, dmg, '#fff');
+        if (hero.key === 'guerreiro') { f.pos.x += dx / d * 0.7; f.pos.z += dz / d * 0.7; }
+        if (f.hp <= 0) {
+          kills++; $('#kills').textContent = kills + ' abates'; $('#lv').textContent = 'Nv ' + (1 + ((kills / 3) | 0)); f.bar.remove();
+          if (quest < 5) { quest++; say(quest < 5 ? `Missão do Kiro: ${quest}/5 monstros` : 'Missão completa! Volte pelo portal azul e fale com o Kiro.'); }
+          setTimeout(() => { S.remove(f.m); foes.splice(foes.indexOf(f), 1); spawn(); }, 350);
+        }
+      }
+    }
+  }, 160);
+}
+function setHero(key) {
+  const p = hero ? hero.pos.clone() : new THREE.Vector3(0, 0, 4), dir = hero ? hero.dir : DIR.up;
+  if (hero) S.remove(hero.m);
+  hero = new Actor(key, p.x, p.z); hero.dir = dir;
+  document.querySelectorAll('#cls button').forEach(b => b.classList.toggle('on', b.dataset.c === key));
+}
+function blocked(x, z) {
+  const lx = x > W1X / 2 ? x - W1X : x;
+  if (Math.hypot(lx, z) > ISL - 0.8) return true;
+  for (const [bx, bz, r] of blockers) if (Math.hypot(x - bx, z - bz) < r) return true;
+  return false;
+}
+
+// ---------- entrada ----------
+const keys = {};
+addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (e.key === ' ') { e.preventDefault(); attack(); } });
+addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+const ray = new THREE.Raycaster(); let groundMeshes = [];
+R.domElement.addEventListener('contextmenu', e => e.preventDefault());
+R.domElement.addEventListener('pointerdown', e => {
+  if (e.button === 2) { attack(); return; }
+  if (e.pointerType === 'touch') return;
+  ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), C);
+  const hit = ray.intersectObjects(groundMeshes)[0]; if (hit) { target.copy(hit.point); hasTarget = true; }
+});
+$('#atk').addEventListener('pointerdown', e => { e.preventDefault(); attack(); });
+document.querySelectorAll('#cls button').forEach(b => b.addEventListener('click', () => setHero(b.dataset.c)));
+const joy = {x: 0, y: 0, id: null}, jb = $('#joy'), jk = jb.firstElementChild;
+jb.addEventListener('pointerdown', e => { joy.id = e.pointerId; jb.setPointerCapture(e.pointerId); jm(e); });
+jb.addEventListener('pointermove', e => { if (e.pointerId === joy.id) jm(e); });
+const jend = () => { joy.id = null; joy.x = joy.y = 0; jk.style.transform = ''; };
+jb.addEventListener('pointerup', jend); jb.addEventListener('pointercancel', jend);
+function jm(e) { const r = jb.getBoundingClientRect(), dx = e.clientX - r.left - 60, dy = e.clientY - r.top - 60, d = Math.min(40, Math.hypot(dx, dy)), a = Math.atan2(dy, dx); joy.x = Math.cos(a) * d / 40; joy.y = Math.sin(a) * d / 40; jk.style.transform = `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px)`; }
+
+// ---------- laço principal ----------
+const v3 = new THREE.Vector3();
+function toScreen(p, y) { v3.set(p.x, y, p.z).project(C); return [(v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight, v3.z < 1]; }
+const clk = new THREE.Clock();
+function tick() {
+  const dt = Math.min(clk.getDelta(), 0.05), t = clk.elapsedTime;
+  for (const p of portals) { p.disc.material.opacity = 0.7 + Math.sin(t * 3) * 0.15; p.L.intensity = 16 + Math.sin(t * 4) * 4; }
+  // herói
+  let mx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + joy.x;
+  let mz = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0) + joy.y;
+  if (Math.hypot(mx, mz) > 0.15) hasTarget = false;
+  else if (hasTarget) { mx = target.x - hero.pos.x; mz = target.z - hero.pos.z; if (Math.hypot(mx, mz) < 0.2) { hasTarget = false; mx = mz = 0; } }
+  const len = Math.hypot(mx, mz);
+  hero.moving = len > 0.15 && hero.atk <= 0.1;
+  if (hero.moving) {
+    const sp = 5.2 * dt / len, nx = hero.pos.x + mx * sp, nz = hero.pos.z + mz * sp;
+    if (!blocked(nx, hero.pos.z)) hero.pos.x = nx; if (!blocked(hero.pos.x, nz)) hero.pos.z = nz;
+    hero.face(mx, mz);
+  }
+  hero.update(dt);
+  if (zone === 'town' && hero.pos.distanceTo(PORT) < 1.6) { setZone('w1'); hero.pos.set(BACK.x + 3, 0, 0); say('Você entrou no Mundo 1! Cuidado com os monstros.'); }
+  if (zone === 'w1' && hero.pos.distanceTo(BACK) < 1.6) { setZone('town'); hero.pos.set(PORT.x - 3, 0, 0); }
+  // câmera segue
+  C.position.set(hero.pos.x + CAM.x, groundY(hero.pos.x, hero.pos.z) + CAM.y, hero.pos.z + CAM.z);
+  C.lookAt(hero.pos.x, groundY(hero.pos.x, hero.pos.z) + 0.8, hero.pos.z);
+  sun.position.set(hero.pos.x - 14, 26, hero.pos.z + 10); sun.target.position.set(hero.pos.x, 0, hero.pos.z);
+  // billboards olham para a câmera (só giram no eixo vertical + leve inclinação)
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.35, 0, 0));
+  for (const b of billboards) b.quaternion.copy(q);
+  // NPCs
+  for (const n of npcs) {
+    n.a.t += dt; n.a.moving = false; n.a.update(dt); n.a.m.quaternion.copy(q);
+    const [sx, sy, vis] = toScreen(n.a.pos, groundY(n.a.pos.x, n.a.pos.z) + 2.3); n.tag.style.left = sx + 'px'; n.tag.style.top = sy + 'px';
+    n.tag.style.display = zone === 'town' && vis ? '' : 'none';
+    if (zone === 'town' && n.a.pos.distanceTo(hero.pos) < 1.8 && msgT <= 0) { n.a.face(hero.pos.x - n.a.pos.x, hero.pos.z - n.a.pos.z); say(n.name === 'Batedor Kiro' && quest >= 5 ? 'Kiro: Muito bem, herói! Missão concluída. (+100 moedas)' : n.text); }
+  }
+  hero.m.quaternion.copy(q);
+  // monstros
+  for (const f of foes) {
+    if (zone === 'w1' && f.hp > 0) {
+      const dx = hero.pos.x - f.pos.x, dz = hero.pos.z - f.pos.z, d = Math.hypot(dx, dz); f.cd -= dt;
+      f.moving = d < 9 && d > 1.1;
+      if (f.moving) { const nx = f.pos.x + dx / d * f.sp * dt, nz = f.pos.z + dz / d * f.sp * dt; if (!blocked(nx, nz)) { f.pos.x = nx; f.pos.z = nz; } f.face(dx, dz); }
+      if (d < 1.3 && f.cd <= 0) {
+        f.cd = 1.3; f.face(dx, dz); f.attack(0.45); heroHP = Math.max(0, heroHP - 7); hero.flash = 0.1; pop(hero.pos, '-7', '#ff6a5a'); $('#hp i').style.width = heroHP + '%';
+        if (heroHP <= 0) { heroHP = 100; $('#hp i').style.width = '100%'; setZone('town'); hero.pos.set(0, 0, 4); }
+      }
+    }
+    f.update(dt); f.m.quaternion.copy(q); f.m.visible = zone === 'w1';
+    if (f.bar.isConnected) { const [sx, sy, vis] = toScreen(f.pos, groundY(f.pos.x, f.pos.z) + 2.0); f.bar.style.left = sx + 'px'; f.bar.style.top = sy + 'px'; f.bar.style.display = zone === 'w1' && vis ? '' : 'none'; f.bar.firstChild.style.width = Math.max(0, f.hp / f.max * 100) + '%'; }
+  }
+  for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; p.t += dt; p.p.y += dt * 1.4; v3.copy(p.p).project(C); p.d.style.left = (v3.x + 1) / 2 * innerWidth + 'px'; p.d.style.top = (1 - v3.y) / 2 * innerHeight + 'px'; p.d.style.opacity = 1 - p.t; if (p.t > 1) { p.d.remove(); pops.splice(i, 1); } }
+  if (msgT > 0) { msgT -= dt; if (msgT <= 0) $('#msg').style.display = 'none'; }
+  R.render(S, C); requestAnimationFrame(tick);
+}
+
+// ---------- início ----------
+(async () => {
+  const sprites = 'chao_reino chao_mundo1 tree_oak tree_oak_2 tree_pine tree_birch tree_big tree_apple tree_cherry tree_dead tree_willow bush bush_large bush_flower bush_berry rock_big rock_mossy boulder lamp_post torch_post well market_stall barrel crate crate_apples cart haystack sign_post notice_board anvil training_dummy tombstone tombstone_cross grave_mound mushrooms_glow fern tall_grass fence_h stump woodpile bench flower_box scarecrow ruins campfire_unlit tent'.split(' ');
+  const sheets = []; for (const k of 'guerreiro mago arqueiro n_slime n_goblin n_skeleton'.split(' ')) sheets.push(k + '_walk', k + '_atk');
+  for (const k of 'npc_kiro npc_ferreiro npc_mercador'.split(' ')) sheets.push(k + '_walk');
+  await Promise.all([preload(sprites.concat(sheets)), loadKit().catch(e => console.error('kit', e))]);
+  buildGround();
+  groundMeshes = S.children.filter(o => o.isMesh && o.geometry.type === 'PlaneGeometry' && o.material.map);
+  buildTown(); buildW1();
+  portals = [portal(PORT, '#b06aff'), portal(BACK, '#6ac8ff')];
+  const NPCS = [['npc_kiro', 'Batedor Kiro', 2, 8.5, 'Kiro: O portal roxo a leste leva ao Mundo 1. Derrote 5 monstros e volte aqui!'],
+    ['npc_ferreiro', 'Borin, o Ferreiro', 6.2, 2.0, 'Borin: Traga minério do Mundo 1 que eu forjo sua próxima arma.'],
+    ['npc_mercador', 'Zara, a Mercadora', -5.2, -1.1, 'Zara: Poções frescas! Maçãs também, se a viagem for longa.']];
+  for (const [k, name, x, z, text] of NPCS) { const a = new Actor(k, x, z, {noAtk: true}); a.dir = DIR.down; npcs.push({a, name, text, tag: label('<b style="color:#ffc94a;font-size:16px">!</b><br>' + name)}); solid(x, z, 0.5); }
+  setHero('guerreiro');
+  for (let i = 0; i < 10; i++) spawn();
+  const h = location.hash; if (h === '#mundo') { setZone('w1'); hero.pos.set(BACK.x + 4, 0, 0); }
+  $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 400);
+  tick();
+})();
+</script>
+</body>
+</html>
