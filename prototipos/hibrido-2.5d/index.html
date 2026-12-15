@@ -27,6 +27,8 @@ canvas{display:block}
 .lbl{position:fixed;transform:translate(-50%,-100%);font:700 12px system-ui;text-shadow:0 1px 0 #000,0 0 3px #000;pointer-events:none;z-index:4;text-align:center;white-space:nowrap}
 .bar{position:fixed;width:34px;height:5px;background:#2a1010;border:1px solid #000;transform:translateX(-50%);pointer-events:none;z-index:4}.bar i{display:block;height:100%;background:#7aff7a}
 .pop{position:fixed;font:800 18px system-ui;text-shadow:0 2px 0 #000;pointer-events:none;z-index:6;transform:translateX(-50%)}
+#turn{position:fixed;inset:0;display:none;place-items:center;text-align:center;background:rgba(10,16,22,.88);z-index:8;font:700 20px system-ui}
+@media(max-width:700px){#tag{font-size:11px;max-width:200px}#cls button{padding:5px 7px;font-size:11px}#cls{right:100px;bottom:24px}}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#1d2a33;z-index:9;font-size:18px;transition:opacity .4s}
 </style>
 </head>
@@ -36,6 +38,7 @@ canvas{display:block}
 <div id="zone" class="box">Reino de Valdoria</div>
 <div id="tag" class="box"><b>Teste 2.5D híbrido</b> — mundo 3D com relevo, luz e sombra; heróis, NPCs, monstros, árvores e objetos são a arte 2D do Tiny Tileset. Ande: WASD/setas, clique no chão ou joystick. Ataque: espaço, clique direito ou botão. Troque o herói nos botões. Entre no portal roxo.</div>
 <div id="msg" class="box"></div>
+<div id="turn">📱↻ Vire o celular e jogue deitado<br><small>toque para fechar</small></div>
 <div id="cls"><button data-c="guerreiro" class="on">Guerreiro</button><button data-c="mago">Mago</button><button data-c="arqueiro">Arqueiro</button></div>
 <button id="atk">ATACAR</button>
 <div id="joy"><i></i></div>
@@ -55,14 +58,16 @@ const SKY_TOWN = new THREE.Color('#9fd3ea'), SKY_W1 = new THREE.Color('#3a2f52')
 S.background = SKY_TOWN.clone(); S.fog = new THREE.Fog(SKY_TOWN.clone(), 45, 95);
 // câmera: perspectiva fechada, olhando para o norte e inclinada (estilo Ragnarok/Octopath)
 const C = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.5, 200);
-const CAM = new THREE.Vector3(0, 21, 23);
-addEventListener('resize', () => { C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix(); R.setSize(innerWidth, innerHeight); });
+const CAM_DIR = new THREE.Vector3(0, 21, 23).normalize(); const CAM = new THREE.Vector3();
+function fitCam() { const a = innerWidth / innerHeight, d = Math.min(58, Math.max(33, 13 / (Math.tan(THREE.MathUtils.degToRad(C.fov / 2)) * a))); CAM.copy(CAM_DIR).multiplyScalar(d); S.fog.near = d + 8; S.fog.far = d + 55; }
+fitCam();
+addEventListener('resize', () => { C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix(); R.setSize(innerWidth, innerHeight); fitCam(); checkTurn(); });
 
 // luz: sol de fim de tarde + céu
 const hemi = new THREE.HemisphereLight('#fff1d8', '#3c5a3a', 1.15); S.add(hemi);
 const sun = new THREE.DirectionalLight('#ffe2b0', 2.4);
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, {left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 90});
+Object.assign(sun.shadow.camera, {left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 110});
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; S.add(sun, sun.target);
 
 // ---------- texturas pixel art ----------
@@ -220,9 +225,10 @@ function buildW1() {
 const DIR = {up: 0, left: 1, down: 2, right: 3};
 class Actor {
   constructor(key, x, z, opts = {}) {
-    this.key = key; this.walk = tex(key + '_walk'); this.atkT = opts.noAtk ? null : tex(key + '_atk');
-    this.mat = new THREE.MeshLambertMaterial({map: this.walk.clone(), alphaTest: 0.5, side: THREE.DoubleSide, emissive: new THREE.Color('#000')});
-    this.mat.map.magFilter = THREE.NearestFilter; this.mat.map.minFilter = THREE.NearestFilter; this.mat.map.colorSpace = THREE.SRGBColorSpace;
+    this.key = key;
+    const mk = n => { const t = tex(n).clone(); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+    this.walk = mk(key + '_walk'); this.atkT = opts.noAtk ? null : mk(key + '_atk');
+    this.mat = new THREE.MeshLambertMaterial({map: this.walk, alphaTest: 0.5, side: THREE.DoubleSide, emissive: new THREE.Color('#000')});
     const g = new THREE.PlaneGeometry(1, 1); g.translate(0, 0.5, 0);
     this.m = new THREE.Mesh(g, this.mat); this.m.castShadow = true; S.add(this.m);
     const sz = 64 * PX * 0.5 * (opts.scale || 1.6); // folhas são arte ampliada 2x
@@ -233,14 +239,14 @@ class Actor {
   }
   setSheet(atk) {
     const src = atk && this.atkT ? this.atkT : this.walk;
-    if (this.mat.map.image !== src.image) { this.mat.map.image = src.image; this.mat.map.needsUpdate = true; }
+    if (this.mat.map !== src) this.mat.map = src;
     this.isAtk = atk;
   }
   face(dx, dz) { if (Math.abs(dx) > Math.abs(dz)) this.dir = dx > 0 ? DIR.right : DIR.left; else this.dir = dz > 0 ? DIR.down : DIR.up; }
   update(dt) {
     this.t += dt; this.atk = Math.max(0, this.atk - dt); this.flash = Math.max(0, this.flash - dt);
     const img = this.mat.map.image; if (!img || !img.width) return;
-    const atkOn = this.atk > 0 && this.atkT && this.atkT.image;
+    const atkOn = this.atk > 0 && !!this.atkT;
     this.setSheet(!!atkOn);
     const im = this.mat.map.image, F = im.height / 4, n = im.width / F;
     let fr = 0;
@@ -262,7 +268,8 @@ function say(t) { const d = $('#msg'); d.textContent = t; d.style.display = 'blo
 function spawn() {
   const kinds = [['n_slime', 30, 1.7], ['n_goblin', 40, 2.3], ['n_skeleton', 55, 2.0]];
   const [key, hp, sp] = kinds[(Math.random() * 3) | 0];
-  const a = Math.random() * Math.PI * 2, d = 5 + Math.random() * 17;
+  const a = Math.random() * Math.PI * 2, d = 6 + Math.random() * 16;
+  if (Math.cos(a) < -0.6 && d > 10) return spawn();
   const f = new Actor(key, W1X + Math.cos(a) * d, Math.sin(a) * d);
   f.hp = f.max = hp; f.sp = sp; f.cd = 1; f.bar = label('<i></i>', 'bar'); foes.push(f);
 }
@@ -275,7 +282,7 @@ function setZone(z) {
 }
 function pop(p, txt, col) { const d = label(txt, 'pop'); d.style.color = col; pops.push({d, p: p.clone().setY(groundY(p.x, p.z) + 2.4), t: 0}); }
 function attack() {
-  if (!hero || hero.atk > 0) return; hero.attack();
+  if (!hero || hero.atk > 0) return; hero.attack(); slashFx();
   const fx = {guerreiro: 2.0, mago: 5.5, arqueiro: 7}[hero.key] || 2;
   setTimeout(() => {
     const fwd = [[0, -1], [-1, 0], [0, 1], [1, 0]][hero.dir];
@@ -294,6 +301,9 @@ function attack() {
     }
   }, 160);
 }
+const fxMat = new THREE.MeshBasicMaterial({color: '#fff7c0', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false});
+const fx = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.25, 24, 1, 0, Math.PI * 0.9), fxMat); fx.rotation.x = -Math.PI / 2; S.add(fx); let fxT = 0;
+function slashFx() { fxT = 0.22; const a = [Math.PI / 2, Math.PI, -Math.PI / 2, 0][hero.dir]; fx.rotation.z = a - Math.PI * 0.45; }
 function setHero(key) {
   const p = hero ? hero.pos.clone() : new THREE.Vector3(0, 0, 4), dir = hero ? hero.dir : DIR.up;
   if (hero) S.remove(hero.m);
@@ -352,6 +362,7 @@ function tick() {
     hero.face(mx, mz);
   }
   hero.update(dt);
+  fxT = Math.max(0, fxT - dt); fxMat.opacity = fxT / 0.22 * 0.9; fx.position.set(hero.pos.x, groundY(hero.pos.x, hero.pos.z) + 0.25, hero.pos.z); fx.scale.setScalar(hero.key === 'guerreiro' ? 1.4 : 2.2);
   if (zone === 'town' && hero.pos.distanceTo(PORT) < 1.6) { setZone('w1'); hero.pos.set(BACK.x + 3, 0, 0); say('Você entrou no Mundo 1! Cuidado com os monstros.'); }
   if (zone === 'w1' && hero.pos.distanceTo(BACK) < 1.6) { setZone('town'); hero.pos.set(PORT.x - 3, 0, 0); }
   // câmera segue
@@ -376,7 +387,7 @@ function tick() {
       f.moving = d < 9 && d > 1.1;
       if (f.moving) { const nx = f.pos.x + dx / d * f.sp * dt, nz = f.pos.z + dz / d * f.sp * dt; if (!blocked(nx, nz)) { f.pos.x = nx; f.pos.z = nz; } f.face(dx, dz); }
       if (d < 1.3 && f.cd <= 0) {
-        f.cd = 1.3; f.face(dx, dz); f.attack(0.45); heroHP = Math.max(0, heroHP - 7); hero.flash = 0.1; pop(hero.pos, '-7', '#ff6a5a'); $('#hp i').style.width = heroHP + '%';
+        f.cd = 1.7; f.face(dx, dz); f.attack(0.45); heroHP = Math.max(0, heroHP - 5); hero.flash = 0.1; pop(hero.pos, '-5', '#ff6a5a'); $('#hp i').style.width = heroHP + '%';
         if (heroHP <= 0) { heroHP = 100; $('#hp i').style.width = '100%'; setZone('town'); hero.pos.set(0, 0, 4); }
       }
     }
@@ -389,6 +400,10 @@ function tick() {
 }
 
 // ---------- início ----------
+let turnClosed = false;
+function checkTurn() { const t = $('#turn'); if (!t) return; t.style.display = !turnClosed && matchMedia('(pointer:coarse)').matches && innerHeight > innerWidth ? 'grid' : 'none'; }
+$('#turn').addEventListener('pointerdown', () => { turnClosed = true; checkTurn(); });
+setTimeout(() => { $('#tag').style.display = 'none'; }, 9000);
 (async () => {
   const sprites = 'chao_reino chao_mundo1 tree_oak tree_oak_2 tree_pine tree_birch tree_big tree_apple tree_cherry tree_dead tree_willow bush bush_large bush_flower bush_berry rock_big rock_mossy boulder lamp_post torch_post well market_stall barrel crate crate_apples cart haystack sign_post notice_board anvil training_dummy tombstone tombstone_cross grave_mound mushrooms_glow fern tall_grass fence_h stump woodpile bench flower_box scarecrow ruins campfire_unlit tent'.split(' ');
   const sheets = []; for (const k of 'guerreiro mago arqueiro n_slime n_goblin n_skeleton'.split(' ')) sheets.push(k + '_walk', k + '_atk');
@@ -405,6 +420,7 @@ function tick() {
   setHero('guerreiro');
   for (let i = 0; i < 10; i++) spawn();
   const h = location.hash; if (h === '#mundo') { setZone('w1'); hero.pos.set(BACK.x + 4, 0, 0); }
+  checkTurn(); try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch (e) {}
   $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 400);
   tick();
 })();
