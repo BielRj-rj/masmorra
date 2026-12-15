@@ -8,6 +8,8 @@ export type LightSource = [x: number, y: number, radius: number, rgb: string, al
 /** Main canvas plus the camera snapshot the renderer stores on it every frame. */
 export interface ViewportCanvas extends HTMLCanvasElement {
   _v: { Z: number; camX: number; camY: number; vw: number; vh: number; dpr?: number };
+  /** v2 2.5D view: maps a client point on the 3D overlay to town world coordinates. */
+  _pick?: (clientX: number, clientY: number) => { x: number; y: number } | null;
 }
 
 declare global {
