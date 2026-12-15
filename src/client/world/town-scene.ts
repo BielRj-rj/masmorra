@@ -21,9 +21,10 @@ import { buildTownBackground, townBackgroundChunk } from './town-background';
 import { getTownColliderSpace } from './town-colliders';
 import { relocationOffset, type RelocatedBuildingId, TOWN_ARCH, TOWN_BARN, TOWN_DOORS, TOWN_GUARD_POST, TOWN_HEIGHT, TOWN_MIN_X, TOWN_OBELISK, TOWN_QUICK_TRAVEL_SPOT, TOWN_WELL, TOWN_WIDTH, TOWN_WINDMILL, WORLD_PORTALS } from './town-layout';
 import { drawTownNpc, TOWN_NPCS } from './town-npcs';
-import { drawAmbientLife, drawArcaneTower, drawArcaneTowerFront, drawArenaFloor, drawArenaWall, drawArenaWallFront, drawBarn, drawCastle, drawDockFront, drawForge, drawForgeFront, drawFountain, drawGuardPost, drawKiroCamp, drawKiroFront, drawMarketStall, drawMarketStallFront, drawObelisk, drawPlazaArch, drawPlazaFloor, drawQuestBoard, drawScarecrow, drawShip, drawTree, drawWell, drawWindmill, drawWorkshop, drawWorkshopFront, drawWorldPortal, townLightSources } from './town-render';
+import { isTown3DReady } from '../render3d/town3d';
+import { drawAmbientLife, drawArcaneTower, drawArcaneTowerFront, drawArenaFloor, drawArenaWall, drawArenaWallFront, drawBarn, drawCastle, drawDockFront, drawForge, drawForgeFront, drawFountain, drawGuardPost, drawKiroCamp, drawKiroFront, drawMarketStall, drawMarketStallFront, drawObelisk, drawPlazaArch, drawPlazaFloor, drawQuestBoard, drawScarecrow, drawShip, drawTree, drawWell, drawWindmill, drawWorkshop, drawWorkshopFront, drawWorldPortal, stepTownWalker, townLightSources } from './town-render';
 import { queueTownScenery } from './town-scenery';
-import { townCamera, townHero, townInput, townScene, type TownPendingAction } from './town-state';
+import { townCamera, townHero, townInput, townScene, townWalkers, type TownPendingAction } from './town-state';
 import { drawZone } from './zone-scene';
 import { LIMBO_TOWN_PORTAL } from '../limbo/limbo-arena';
 import { drawLimboTownPortal } from '../limbo/limbo-render';
@@ -41,6 +42,8 @@ export function drawTown(t: number){const c=getElement<ViewportCanvas>('town');i
  if(townInput.pendingAction&&!townHero.mv&&near&&near.k===townInput.pendingAction.k&&near.id===townInput.pendingAction.id&&near.d===townInput.pendingAction.d&&near.w===townInput.pendingAction.w&&near.n===townInput.pendingAction.n){const q=townInput.pendingAction;townInput.pendingAction=null;runTownAction(q)}else if(townInput.pendingAction&&!townHero.mv&&Math.hypot(townHero.x-townHero.tx,townHero.y-townHero.ty)<4)townInput.pendingAction=null;
  // câmera
  const Z=Math.max(.62,Math.min(1.15,c.clientWidth/560))*dpr,vw=cw/Z,vh=ch/Z;townCamera.x+=(townHero.x-townCamera.x)*Math.min(1,dt*8);townCamera.y+=(townHero.y-30-townCamera.y)*Math.min(1,dt*8);const camX=Math.max(TOWN_MIN_X+vw/2,Math.min(TOWN_WIDTH-vw/2,townCamera.x)),camY=Math.max(vh/2,Math.min(TOWN_HEIGHT-vh/2,townCamera.y));c._v={Z,camX,camY,vw,vh,dpr};
+ // When the 2.5D Three.js overlay is active and ready, skip the hidden 2D town draw pass (keep walker sim running)
+ if(isTown3DReady()){for(const w of townWalkers)stepTownWalker(w,dt);return}
  const g=c.getContext('2d')!;g.setTransform(1,0,0,1,0,0);g.fillStyle='#1d3a14';g.fillRect(0,0,cw,ch);g.setTransform(Z,0,0,Z,-(camX-vw/2)*Z,-(camY-vh/2)*Z);g.imageSmoothingEnabled=false;
  const x0=camX-vw/2-120,x1=camX+vw/2+120,y0=camY-vh/2-160,y1=camY+vh/2+200;
  for(let cy=Math.floor(Math.max(0,y0)/512);cy*512<Math.min(TOWN_HEIGHT+100,y1);cy++)for(let cx=Math.floor(Math.max(TOWN_MIN_X,x0)/512);cx*512<Math.min(TOWN_WIDTH,x1);cx++)g.drawImage(townBackgroundChunk(cx,cy),cx*512,cy*512);

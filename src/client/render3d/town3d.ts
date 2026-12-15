@@ -64,6 +64,23 @@ export function isVisual3D(): boolean {
   }
 }
 
+export type TownCameraMode = 'persp34' | 'persp26' | 'ortho';
+
+function getTownCameraMode(): TownCameraMode {
+  try {
+    const v = localStorage.getItem('masmorra_cam');
+    if (v === 'persp26' || v === 'ortho') return v;
+  } catch {
+    // ignore storage errors
+  }
+  return 'persp34';
+}
+
+/** True when the 2.5D town canvas is built and actively covering the legacy 2D town canvas. */
+export function isTown3DReady(): boolean {
+  return isVisual3D() && !!T && T.ready && T.canvas.style.display !== 'none';
+}
+
 interface Billboard {
   mesh: THREE.Mesh;
   tex: THREE.Texture;
@@ -75,6 +92,8 @@ interface Town3D {
   canvas: HTMLCanvasElement;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
+  orthoCamera: THREE.OrthographicCamera;
+  camMode: TownCameraMode;
   sun: THREE.DirectionalLight;
   billboards: THREE.Mesh[];
   actors: Map<string, Billboard>;
@@ -83,12 +102,107 @@ interface Town3D {
   limboPortal?: THREE.Mesh;
   ready: boolean;
   camDist: number;
+  lastBox: string;
 }
 
 let T: Town3D | null = null;
 let assembling = false;
 let animFrame = 0;
 const texCache = new Map<string, Promise<THREE.Texture>>();
+const UNIT_SPRITE_GEO = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
+const CAM_DIR_UNIT = new THREE.Vector3(0, 21, 23).normalize();
+const SCRATCH_CAM_OFFSET = new THREE.Vector3();
+const SCRATCH_LABEL_POS = new THREE.Vector3();
+const PICK_RAY = new THREE.Raycaster();
+const PICK_NDC = new THREE.Vector2();
+const PICK_HIT = new THREE.Vector3();
+const GROUND_PLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+/**
+ * Collapses hundreds of cloned static meshes (castle wall, houses, landmarks) into
+ * spatially-chunked `THREE.InstancedMesh` batches grouped by (cellX, cellZ, geometry,
+ * material, shadow flags) with computed bounding spheres so Three.js frustum-culls
+ * offscreen chunks on BOTH the main camera and the sun shadow camera.
+ */
+function batchStaticMeshes(target: THREE.Scene, root: THREE.Group, cellSize = 32): void {
+  root.updateMatrixWorld(true);
+  type Bucket = {
+    geo: THREE.BufferGeometry;
+    mat: THREE.Material;
+    castShadow: boolean;
+    receiveShadow: boolean;
+    matrices: THREE.Matrix4[];
+  };
+  const buckets = new Map<string, Bucket>();
+  const singletons: THREE.Mesh[] = [];
+  const geoIds = new WeakMap<THREE.BufferGeometry, number>();
+  const matIds = new WeakMap<THREE.Material, number>();
+  const pos = new THREE.Vector3();
+  let nextId = 1;
+  const idOf = <K extends object>(map: WeakMap<K, number>, obj: K): number => {
+    let id = map.get(obj);
+    if (!id) { id = nextId++; map.set(obj, id); }
+    return id;
+  };
+
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    if (Array.isArray(mesh.material)) {
+      singletons.push(mesh);
+      return;
+    }
+    pos.setFromMatrixPosition(mesh.matrixWorld);
+    const cx = Math.floor(pos.x / cellSize);
+    const cz = Math.floor(pos.z / cellSize);
+    const key = `${cx},${cz}:${idOf(geoIds, mesh.geometry)}:${idOf(matIds, mesh.material)}:${mesh.castShadow ? 1 : 0}:${mesh.receiveShadow ? 1 : 0}`;
+    let bucket = buckets.get(key);
+    if (!bucket) {
+      bucket = {
+        geo: mesh.geometry,
+        mat: mesh.material,
+        castShadow: mesh.castShadow,
+        receiveShadow: mesh.receiveShadow,
+        matrices: [],
+      };
+      buckets.set(key, bucket);
+    }
+    bucket.matrices.push(mesh.matrixWorld.clone());
+  });
+
+  for (const b of buckets.values()) {
+    if (b.matrices.length === 1) {
+      const m = new THREE.Mesh(b.geo, b.mat);
+      m.applyMatrix4(b.matrices[0]);
+      m.castShadow = b.castShadow;
+      m.receiveShadow = b.receiveShadow;
+      m.matrixAutoUpdate = false;
+      m.updateMatrix();
+      target.add(m);
+      continue;
+    }
+    const im = new THREE.InstancedMesh(b.geo, b.mat, b.matrices.length);
+    for (let i = 0; i < b.matrices.length; i++) im.setMatrixAt(i, b.matrices[i]);
+    im.instanceMatrix.needsUpdate = true;
+    im.castShadow = b.castShadow;
+    im.receiveShadow = b.receiveShadow;
+    im.computeBoundingSphere();
+    im.frustumCulled = true;
+    im.matrixAutoUpdate = false;
+    im.updateMatrix();
+    target.add(im);
+  }
+
+  for (const mesh of singletons) {
+    const clone = new THREE.Mesh(mesh.geometry, mesh.material);
+    clone.applyMatrix4(mesh.matrixWorld);
+    clone.castShadow = mesh.castShadow;
+    clone.receiveShadow = mesh.receiveShadow;
+    clone.matrixAutoUpdate = false;
+    clone.updateMatrix();
+    target.add(clone);
+  }
+}
 
 function loadTex(url: string): Promise<THREE.Texture> {
   let p = texCache.get(url);
@@ -136,6 +250,7 @@ function buildGround(scene: THREE.Scene): void {
   const CH = 1024;
   const x0 = TOWN_MIN_X - 512, x1 = TOWN_WIDTH + 512, y0 = 0, y1 = TOWN_HEIGHT + 512;
   const [ax, ay] = relocationOffset('rack');
+  const chunkGeo = new THREE.PlaneGeometry(CH * U, CH * U);
   for (let cy = y0; cy < y1; cy += CH) {
     for (let cx = x0; cx < x1; cx += CH) {
       const cv = renderTownBackgroundArea(cx, cy, CH, CH);
@@ -148,10 +263,12 @@ function buildGround(scene: THREE.Scene): void {
       g.restore();
       const t = new THREE.CanvasTexture(cv);
       t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace;
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(CH * U, CH * U), new THREE.MeshLambertMaterial({ map: t }));
+      const m = new THREE.Mesh(chunkGeo, new THREE.MeshLambertMaterial({ map: t }));
       m.rotation.x = -Math.PI / 2;
       m.position.set((cx + CH / 2) * U, 0, (cy + CH / 2) * U);
       m.receiveShadow = true;
+      m.matrixAutoUpdate = false;
+      m.updateMatrix();
       scene.add(m);
     }
   }
@@ -209,11 +326,11 @@ function bake(scene: THREE.Scene, draw: (g: CanvasRenderingContext2D) => void, w
   return mesh;
 }
 
-/** Re-draws animated billboards (portals, windmill, fountain) near the hero a few times a second. */
+/** Re-draws animated billboards (portals) near the hero at ~10 Hz to avoid GPU upload stalls. */
 function tickAnimated(hx: number, hy: number, frame: number): void {
-  if (frame % 3) return;
+  if (frame % 6) return;
   for (const b of animated) {
-    if (!b.mesh.visible || Math.abs(b.x0 + b.w / 2 - hx) > 1100 || Math.abs(b.y0 + b.h / 2 - hy) > 900) continue;
+    if (!b.mesh.visible || Math.abs(b.x0 + b.w / 2 - hx) > 760 || Math.abs(b.y0 + b.h / 2 - hy) > 620) continue;
     const g = b.ctx;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, b.w, b.h);
@@ -226,17 +343,67 @@ function tickAnimated(hx: number, hy: number, frame: number): void {
 // ---------- 3D buildings (Medieval Village MegaKit, CC0) ----------
 const kit: Record<string, THREE.Object3D> = {};
 
+function toSharedLambert(
+  src: THREE.Material,
+  side: THREE.Side,
+  cache: Map<string, THREE.MeshLambertMaterial>,
+): THREE.MeshLambertMaterial {
+  const std = src as THREE.MeshStandardMaterial;
+  const key = `${src.name || 'anon'}:${side}`;
+  const existing = cache.get(key);
+  if (existing) {
+    // Release duplicate embedded textures from repeated GLB pieces
+    std.map?.dispose();
+    std.normalMap?.dispose();
+    std.roughnessMap?.dispose();
+    std.metalnessMap?.dispose();
+    src.dispose();
+    return existing;
+  }
+  const lambert = new THREE.MeshLambertMaterial({
+    name: src.name,
+    color: std.color ? std.color.clone() : new THREE.Color('#ffffff'),
+    map: std.map ?? null,
+    transparent: std.transparent,
+    opacity: std.opacity,
+    alphaTest: std.alphaTest,
+    side,
+  });
+  std.normalMap?.dispose();
+  std.roughnessMap?.dispose();
+  std.metalnessMap?.dispose();
+  src.dispose();
+  cache.set(key, lambert);
+  return lambert;
+}
+
 async function loadKit(): Promise<void> {
   const res = await fetch(BASE + 'kit.json');
   const js = (await res.json()) as Record<string, string>;
   const gl = new GLTFLoader();
+  const matCache = new Map<string, THREE.MeshLambertMaterial>();
+  const lowPolyBrickCornerGeo = new THREE.BoxGeometry(0.46, 3.02, 0.46).translate(0, 1.51, 0);
+
   await Promise.all(Object.entries(js).map(([k, b64]) => new Promise<void>((ok) => {
     const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     gl.parse(bin.buffer, '', (g) => {
-      // walls are single faces: draw both sides so no building can be seen through
+      // Only walls are single-sided planes; closed roofs and props stay FrontSide.
+      const side = k.startsWith('Wall_') ? THREE.DoubleSide : THREE.FrontSide;
       g.scene.traverse((c) => {
-        const m = (c as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
-        if (m) for (const x of Array.isArray(m) ? m : [m]) x.side = THREE.DoubleSide;
+        const mesh = c as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const m = mesh.material as THREE.Material | THREE.Material[] | undefined;
+        if (m) {
+          mesh.material = Array.isArray(m)
+            ? m.map((x) => toSharedLambert(x, side, matCache))
+            : toSharedLambert(m, side, matCache);
+        }
+        // Corner_Exterior_Brick has 3,102 tris per corner (~165 instances = ~511K tris).
+        // Replace with a 12-tri pillar reusing the exact same MI_RockTrim texture.
+        if (k === 'Corner_Exterior_Brick') {
+          mesh.geometry.dispose();
+          mesh.geometry = lowPolyBrickCornerGeo;
+        }
       });
       kit[k] = g.scene; ok();
     }, () => ok());
@@ -292,7 +459,7 @@ function signBoard(text: string): THREE.Mesh {
  * Real 3D building that fills a 2D collider box [x0, y0, x1, y1] exactly (so what you see is what blocks you).
  * The door faces south, at the box's horizontal centre like the 2D door.
  */
-function building(scene: THREE.Scene, box: readonly number[], spec: BuildingSpec = {}): THREE.Group {
+function building(scene: THREE.Object3D, box: readonly number[], spec: BuildingSpec = {}): THREE.Group {
   const { floors = 1, plaster = true, chimney = false, tower = false, tall = 1, balcony = false, vines = false, sign, open = false } = spec;
   const Wm = (box[2] - box[0]) * U, Dm = (box[3] - box[1]) * U;
   let nx = Math.max(1, Math.round(Wm / 2.2)), nz = Math.max(1, Math.round(Dm / 2.2));
@@ -370,7 +537,7 @@ function building(scene: THREE.Scene, box: readonly number[], spec: BuildingSpec
 }
 
 /** Castle along the north edge: tall curtain wall with gate and towers, keep rising behind it. */
-function castle(scene: THREE.Scene): void {
+function castle(scene: THREE.Object3D): void {
   const gateX = 480, wallY = 410;
   // keep behind the gate
   building(scene, [gateX - 170, 170, gateX + 170, wallY - 40], { floors: 3, plaster: false, tall: 1.35, vines: true });
@@ -430,70 +597,83 @@ function signAt(scene: THREE.Object3D, text: string, x: number, y: number, h: nu
 }
 
 /** Zara's market stall: posts, counter with goods, striped awning, crates and barrels. */
-function marketStall(scene: THREE.Scene, b: number[]): void {
+function marketStall(scene: THREE.Object3D, b: number[]): void {
   const x0 = b[0] + 10, x1 = b[2] - 10, y0 = b[1] + 20, y1 = b[3] - 40;
   const cx = (x0 + x1) / 2, w = (x1 - x0) * U, d = (y1 - y0) * U;
-  for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) put(scene, new THREE.BoxGeometry(0.25, 3, 0.25), M.wood, x, y, 1.5);
+  const postGeo = new THREE.BoxGeometry(0.25, 3, 0.25);
+  for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) put(scene, postGeo, M.wood, x, y, 1.5);
   put(scene, new THREE.BoxGeometry(w, 1.1, 0.8), M.wood, cx, y1 - 10, 0.55);
   put(scene, new THREE.BoxGeometry(w + 0.2, 0.12, 1), M.darkWood, cx, y1 - 10, 1.15);
   put(scene, new THREE.BoxGeometry(w, 2.4, 0.2), M.darkWood, cx, y0, 1.2);
   const fruit = ['#d8402a', '#f0a030', '#7ac040', '#ffd040', '#a040c0'];
+  const fruitGeo = new THREE.SphereGeometry(0.16, 8, 6);
+  const fruitMats = fruit.map((c) => new THREE.MeshLambertMaterial({ color: c }));
   for (let i = 0; i < 10; i++) {
-    const m = new THREE.MeshLambertMaterial({ color: fruit[i % fruit.length] });
-    put(scene, new THREE.SphereGeometry(0.16, 8, 6), m, x0 + 14 + i * ((x1 - x0 - 28) / 9), y1 - 12, 1.32);
+    put(scene, fruitGeo, fruitMats[i % fruitMats.length], x0 + 14 + i * ((x1 - x0 - 28) / 9), y1 - 12, 1.32);
   }
   const awning = put(scene, new THREE.BoxGeometry(w + 0.8, 0.08, d + 1.2), stripes('#c8302a', '#f4ecd8', 10), cx, (y0 + y1) / 2 + 6, 3.15);
   awning.rotation.x = 0.22;
   const cr = kit['Prop_Crate'];
   for (const [x, y] of [[b[0] + 6, b[3] - 10], [b[2] - 4, b[3] - 16]]) { if (cr) piece('Prop_Crate', scene, x * U, 0, y * U); }
-  for (const [x, y] of [[b[0] - 6, y1 - 30], [b[2] + 8, y1 - 40]]) put(scene, new THREE.CylinderGeometry(0.42, 0.42, 1, 12), M.darkWood, x, y, 0.5);
+  const barrelGeo = new THREE.CylinderGeometry(0.42, 0.42, 1, 12);
+  for (const [x, y] of [[b[0] - 6, y1 - 30], [b[2] + 8, y1 - 40]]) put(scene, barrelGeo, M.darkWood, x, y, 0.5);
   signAt(scene, 'Mercado da Zara', cx, y0 - 4, 3.9);
 }
 
 /** Gruk's arena: stone gatehouse with towers and banners in front of the sand ring. */
-function arena(scene: THREE.Scene, b: number[]): void {
+function arena(scene: THREE.Object3D, b: number[]): void {
   const gate = [b[0] + 30, b[1], b[2] - 30, b[1] + 80];
   building(scene, gate, { floors: 1, plaster: false, tall: 1.25, sign: 'Arena do Gruk' });
   for (const x of [b[0] + 14, b[2] - 14]) building(scene, [x - 24, b[1] + 10, x + 24, b[1] + 70], { floors: 2, plaster: false, tower: true });
-  for (const x of [gate[0] + 22, gate[2] - 22]) put(scene, new THREE.BoxGeometry(0.9, 2.2, 0.05), M.red, x, gate[3] + 3, 2.2);
+  const bannerGeo = new THREE.BoxGeometry(0.9, 2.2, 0.05);
+  for (const x of [gate[0] + 22, gate[2] - 22]) put(scene, bannerGeo, M.red, x, gate[3] + 3, 2.2);
   // low wall around the ring
   const rcx = (b[0] + b[2]) / 2, rcy = b[3] + 58;
+  const ringStoneGeo = new THREE.BoxGeometry(0.7, 0.6, 0.7);
   for (let i = 0; i < 30; i++) {
     const a = (i / 30) * Math.PI * 2;
     if (Math.abs(Math.sin(a) - 1) < 0.08 || Math.abs(Math.sin(a) + 1) < 0.25) continue;
-    put(scene, new THREE.BoxGeometry(0.7, 0.6, 0.7), M.stone, rcx + Math.cos(a) * 150, rcy + Math.sin(a) * 66, 0.3, -a);
+    put(scene, ringStoneGeo, M.stone, rcx + Math.cos(a) * 150, rcy + Math.sin(a) * 66, 0.3, -a);
   }
   // training dummies
+  const poleGeo = new THREE.CylinderGeometry(0.08, 0.08, 1.6, 6);
+  const torsoGeo = new THREE.CylinderGeometry(0.32, 0.3, 0.8, 8);
+  const headGeo = new THREE.SphereGeometry(0.22, 8, 6);
+  const armGeo = new THREE.BoxGeometry(1.1, 0.12, 0.12);
   for (const dx of [-48, 48]) {
     const x = (b[0] + b[2]) / 2 + dx, y = b[1] + 110;
-    put(scene, new THREE.CylinderGeometry(0.08, 0.08, 1.6, 6), M.wood, x, y, 0.8);
-    put(scene, new THREE.CylinderGeometry(0.32, 0.3, 0.8, 8), M.canvas, x, y, 1.35);
-    put(scene, new THREE.SphereGeometry(0.22, 8, 6), M.canvas, x, y, 1.95);
-    put(scene, new THREE.BoxGeometry(1.1, 0.12, 0.12), M.wood, x, y, 1.45);
+    put(scene, poleGeo, M.wood, x, y, 0.8);
+    put(scene, torsoGeo, M.canvas, x, y, 1.35);
+    put(scene, headGeo, M.canvas, x, y, 1.95);
+    put(scene, armGeo, M.wood, x, y, 1.45);
   }
 }
 
 /** Kiro's scout camp: tent, map table, campfire. */
-function kiroCamp(scene: THREE.Scene, b: number[]): void {
+function kiroCamp(scene: THREE.Object3D, b: number[]): void {
   const t = put(scene, new THREE.ConeGeometry(2.2, 2.6, 4), new THREE.MeshLambertMaterial({ color: '#2f5fb0' }), b[0] - 40, b[1] + 6, 1.3, Math.PI / 4);
   t.scale.set(1.2, 1, 0.9);
   put(scene, new THREE.BoxGeometry(1.4, 0.1, 0.8), M.wood, b[2] - 16, b[3] - 10, 0.85);
-  for (const dx of [-0.6, 0.6]) put(scene, new THREE.BoxGeometry(0.1, 0.85, 0.6), M.darkWood, b[2] - 16 + dx / U, b[3] - 10, 0.42);
+  const legGeo = new THREE.BoxGeometry(0.1, 0.85, 0.6);
+  for (const dx of [-0.6, 0.6]) put(scene, legGeo, M.darkWood, b[2] - 16 + dx / U, b[3] - 10, 0.42);
   const map = put(scene, new THREE.BoxGeometry(1, 0.02, 0.6), M.canvas, b[2] - 16, b[3] - 10, 0.92);
   map.rotation.y = 0.2;
   const fx = b[0] + 20, fy = b[3] - 12;
-  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; put(scene, new THREE.SphereGeometry(0.16, 6, 5), M.darkStone, fx + Math.cos(a) * 12, fy + Math.sin(a) * 12, 0.1); }
+  const rockGeo = new THREE.SphereGeometry(0.16, 6, 5);
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; put(scene, rockGeo, M.darkStone, fx + Math.cos(a) * 12, fy + Math.sin(a) * 12, 0.1); }
   put(scene, new THREE.ConeGeometry(0.35, 0.8, 6), M.glow, fx, fy, 0.4);
 }
 
-function questBoard(scene: THREE.Scene, x: number, y: number): void {
-  for (const dx of [-22, 22]) put(scene, new THREE.BoxGeometry(0.18, 2.4, 0.18), M.darkWood, x + dx, y, 1.2);
+function questBoard(scene: THREE.Object3D, x: number, y: number): void {
+  const postGeo = new THREE.BoxGeometry(0.18, 2.4, 0.18);
+  for (const dx of [-22, 22]) put(scene, postGeo, M.darkWood, x + dx, y, 1.2);
   put(scene, new THREE.BoxGeometry(2.4, 1.4, 0.12), M.wood, x, y - 2, 1.7);
-  for (let i = 0; i < 4; i++) put(scene, new THREE.BoxGeometry(0.42, 0.52, 0.02), M.canvas, x - 18 + i * 12, y + 1, 1.7 + (i % 2) * 0.12);
+  const paperGeo = new THREE.BoxGeometry(0.42, 0.52, 0.02);
+  for (let i = 0; i < 4; i++) put(scene, paperGeo, M.canvas, x - 18 + i * 12, y + 1, 1.7 + (i % 2) * 0.12);
   signAt(scene, 'Missões', x, y + 2, 2.7, 2.4);
 }
 
-function fountain(scene: THREE.Scene, x: number, y: number): void {
+function fountain(scene: THREE.Object3D, x: number, y: number): void {
   put(scene, new THREE.CylinderGeometry(4.2, 4.4, 0.8, 32), M.stone, x, y, 0.4);
   put(scene, new THREE.CylinderGeometry(3.8, 3.8, 0.1, 32), M.water, x, y, 0.75);
   put(scene, new THREE.CylinderGeometry(0.45, 0.6, 2.2, 12), M.stone, x, y, 1.6);
@@ -502,46 +682,55 @@ function fountain(scene: THREE.Scene, x: number, y: number): void {
   put(scene, new THREE.SphereGeometry(0.35, 10, 8), M.water, x, y, 3.05);
 }
 
-function plazaArch(scene: THREE.Scene, x: number, y: number): void {
-  for (const dx of [-58, 58]) put(scene, new THREE.BoxGeometry(1.4, 5, 1.2), M.stone, x + dx, y - 6, 2.5);
+function plazaArch(scene: THREE.Object3D, x: number, y: number): void {
+  const pillarGeo = new THREE.BoxGeometry(1.4, 5, 1.2);
+  for (const dx of [-58, 58]) put(scene, pillarGeo, M.stone, x + dx, y - 6, 2.5);
   put(scene, new THREE.BoxGeometry(7.6, 0.9, 1.4), M.stone, x, y - 6, 5.2);
-  for (const dx of [-30, 30]) put(scene, new THREE.BoxGeometry(0.8, 2, 0.05), new THREE.MeshLambertMaterial({ color: '#5a2a8a' }), x + dx, y + 8, 3.8);
+  const bannerGeo = new THREE.BoxGeometry(0.8, 2, 0.05);
+  const bannerMat = new THREE.MeshLambertMaterial({ color: '#5a2a8a' });
+  for (const dx of [-30, 30]) put(scene, bannerGeo, bannerMat, x + dx, y + 8, 3.8);
   signAt(scene, 'Praça dos Portais', x, y + 10, 5.2, 5.4);
 }
 
-function obelisk(scene: THREE.Scene, x: number, y: number): void {
+function obelisk(scene: THREE.Object3D, x: number, y: number): void {
   put(scene, new THREE.BoxGeometry(3.2, 0.6, 1.6), M.darkStone, x, y, 0.3);
   const o = put(scene, new THREE.CylinderGeometry(0.35, 1, 7, 4), M.iron, x, y, 4, Math.PI / 4);
   o.scale.z = 0.7;
   put(scene, new THREE.OctahedronGeometry(0.5), M.crystal, x, y, 8);
 }
 
-function windmill(scene: THREE.Scene, x: number, y: number): void {
-  put(scene, new THREE.CylinderGeometry(1.6, 2.3, 6.5, 10), M.stone, x, y - 30, 3.25);
-  put(scene, new THREE.ConeGeometry(2.1, 2, 10), M.red, x, y - 30, 7.5);
+function windmill(staticTarget: THREE.Object3D, dynamicTarget: THREE.Scene, x: number, y: number): void {
+  put(staticTarget, new THREE.CylinderGeometry(1.6, 2.3, 6.5, 10), M.stone, x, y - 30, 3.25);
+  put(staticTarget, new THREE.ConeGeometry(2.1, 2, 10), M.red, x, y - 30, 7.5);
   const hub = new THREE.Group();
   hub.position.set(x * U, 5.4, (y - 30) * U + 2.2);
-  scene.add(hub);
+  dynamicTarget.add(hub);
+  const bladeGeo = new THREE.BoxGeometry(0.5, 3.6, 0.06);
   for (let i = 0; i < 4; i++) {
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.6, 0.06), M.canvas);
+    const blade = new THREE.Mesh(bladeGeo, M.canvas);
     blade.position.y = 1.9; blade.castShadow = true;
     const arm = new THREE.Group(); arm.rotation.z = (i * Math.PI) / 2; arm.add(blade); hub.add(arm);
   }
   spinners.push(hub);
 }
 
-function well(scene: THREE.Scene, x: number, y: number): void {
+function well(scene: THREE.Object3D, x: number, y: number): void {
   put(scene, new THREE.CylinderGeometry(1.1, 1.2, 0.9, 16), M.stone, x, y - 10, 0.45);
   put(scene, new THREE.CylinderGeometry(0.9, 0.9, 0.05, 16), M.water, x, y - 10, 0.8);
-  for (const dx of [-20, 20]) put(scene, new THREE.BoxGeometry(0.15, 2.2, 0.15), M.darkWood, x + dx, y - 10, 1.4);
+  const postGeo = new THREE.BoxGeometry(0.15, 2.2, 0.15);
+  for (const dx of [-20, 20]) put(scene, postGeo, M.darkWood, x + dx, y - 10, 1.4);
   const r = put(scene, new THREE.ConeGeometry(1.7, 0.9, 4), M.red, x, y - 10, 2.7, Math.PI / 4);
   r.scale.z = 0.7;
 }
 
-function streetLamp(scene: THREE.Scene, x: number, y: number): void {
-  put(scene, new THREE.CylinderGeometry(0.08, 0.12, 3, 6), M.iron, x, y, 1.5);
-  put(scene, new THREE.BoxGeometry(0.42, 0.5, 0.42), M.glow, x, y, 3.1);
-  put(scene, new THREE.ConeGeometry(0.38, 0.3, 4), M.iron, x, y, 3.5, Math.PI / 4);
+const LAMP_POLE_GEO = new THREE.CylinderGeometry(0.08, 0.12, 3, 6);
+const LAMP_HEAD_GEO = new THREE.BoxGeometry(0.42, 0.5, 0.42);
+const LAMP_CAP_GEO = new THREE.ConeGeometry(0.38, 0.3, 4);
+
+function streetLamp(scene: THREE.Object3D, x: number, y: number): void {
+  put(scene, LAMP_POLE_GEO, M.iron, x, y, 1.5);
+  put(scene, LAMP_HEAD_GEO, M.glow, x, y, 3.1);
+  put(scene, LAMP_CAP_GEO, M.iron, x, y, 3.5, Math.PI / 4);
 }
 
 const spinners: THREE.Object3D[] = [];
@@ -550,20 +739,60 @@ const spinners: THREE.Object3D[] = [];
 const SPRITE_TILT = new THREE.Euler(-0.35, 0, 0);
 const spriteMats = new Map<string, THREE.MeshLambertMaterial>();
 
-function sprite(scene: THREE.Scene, list: THREE.Mesh[], name: string, x: number, y: number, s = 1): void {
-  void loadTex(BASE + 'o_' + name + '.png').then((t) => {
-    if (!t.image) return;
-    let mat = spriteMats.get(name);
-    if (!mat) { mat = new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide }); spriteMats.set(name, mat); }
-    const geo = new THREE.PlaneGeometry(1, 1); geo.translate(0, 0.5, 0);
-    const m = new THREE.Mesh(geo, mat);
-    const im = t.image as HTMLImageElement;
-    m.scale.set(im.width * U * s, im.height * U * s, 1);
-    m.position.set(x * U, 0, y * U);
-    m.rotation.copy(SPRITE_TILT);
-    m.castShadow = true;
-    scene.add(m); list.push(m);
-  });
+/**
+ * Batches all standing tree billboards into spatially-chunked `InstancedMesh`es
+ * grouped by `(treeType, spatialCell)` so ~180 trees become ~8-16 visible draw calls
+ * and offscreen trees are frustum-culled by both main and shadow cameras.
+ */
+function buildTrees(scene: THREE.Scene, trees: readonly (readonly [number, number, boolean])[], scale = 0.95, cellSize = 32): void {
+  const TREES = ['tree_oak', 'tree_oak_2', 'tree_birch', 'tree_apple', 'tree_cherry', 'tree_big', 'tree_willow'];
+  const byType = new Map<string, Array<[number, number]>>();
+  for (const [x, y, pine] of trees) {
+    const name = pine ? 'tree_pine' : TREES[(hash(x, y) * TREES.length) | 0];
+    let list = byType.get(name);
+    if (!list) { list = []; byType.set(name, list); }
+    list.push([x, y + 6]);
+  }
+  const quat = new THREE.Quaternion().setFromEuler(SPRITE_TILT);
+  const pos = new THREE.Vector3();
+  const scl = new THREE.Vector3();
+  const mat4 = new THREE.Matrix4();
+
+  for (const [name, coords] of byType) {
+    void loadTex(BASE + 'o_' + name + '.png').then((t) => {
+      if (!t.image) return;
+      let mat = spriteMats.get(name);
+      if (!mat) {
+        mat = new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide });
+        spriteMats.set(name, mat);
+      }
+      const im = t.image as HTMLImageElement;
+      scl.set(im.width * U * scale, im.height * U * scale, 1);
+
+      const cells = new Map<string, Array<[number, number]>>();
+      for (const pt of coords) {
+        const key = `${Math.floor((pt[0] * U) / cellSize)},${Math.floor((pt[1] * U) / cellSize)}`;
+        let c = cells.get(key);
+        if (!c) { c = []; cells.set(key, c); }
+        c.push(pt);
+      }
+      for (const pts of cells.values()) {
+        const inst = new THREE.InstancedMesh(UNIT_SPRITE_GEO, mat, pts.length);
+        for (let i = 0; i < pts.length; i++) {
+          pos.set(pts[i][0] * U, 0, pts[i][1] * U);
+          mat4.compose(pos, quat, scl);
+          inst.setMatrixAt(i, mat4);
+        }
+        inst.instanceMatrix.needsUpdate = true;
+        inst.castShadow = true;
+        inst.computeBoundingSphere();
+        inst.frustumCulled = true;
+        inst.matrixAutoUpdate = false;
+        inst.updateMatrix();
+        scene.add(inst);
+      }
+    });
+  }
 }
 
 // ---------- scene assembly ----------
@@ -576,7 +805,7 @@ async function build(host: HTMLCanvasElement): Promise<void> {
   labelLayer.style.cssText = 'position:absolute;pointer-events:none;overflow:hidden;z-index:1';
   canvas.insertAdjacentElement('afterend', labelLayer);
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -584,19 +813,20 @@ async function build(host: HTMLCanvasElement): Promise<void> {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#9fd3ea');
   scene.fog = new THREE.Fog('#9fd3ea', 45, 100);
-  const camera = new THREE.PerspectiveCamera(34, 1, 0.5, 220);
+  const camMode = getTownCameraMode();
+  const camera = new THREE.PerspectiveCamera(camMode === 'persp26' ? 26 : 34, 1, 0.5, 220);
+  const orthoCamera = new THREE.OrthographicCamera(-20, 20, 15, -15, 0.5, 240);
   scene.add(new THREE.HemisphereLight('#fff1d8', '#3c5a3a', 1.15));
   const sun = new THREE.DirectionalLight('#ffe2b0', 2.4);
-  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 140 });
-  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+  sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 120 });
+  sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.025;
   scene.add(sun, sun.target);
 
-  T = { renderer, canvas, scene, camera, sun, billboards: [], actors: new Map(), labels: new Map(), labelLayer, ready: false, camDist: 40 };
+  T = { renderer, canvas, scene, camera, orthoCamera, camMode, sun, billboards: [], actors: new Map(), labels: new Map(), labelLayer, ready: false, camDist: 40, lastBox: '' };
 
   buildGround(scene);
   await loadKit().catch(() => undefined);
-  const B = T.billboards;
   const box = (k: RelocatedBuildingId, b: number[]) => relocateBox(k, b);
   const moved = (k: RelocatedBuildingId, fn: (g: CanvasRenderingContext2D) => void) => (g: CanvasRenderingContext2D) => {
     const [dx, dy] = relocationOffset(k); g.save(); g.translate(dx, dy); fn(g); g.restore();
@@ -604,43 +834,46 @@ async function build(host: HTMLCanvasElement): Promise<void> {
   const around = (x: number, y: number, rx = 340, up = 520, down = 140): [number, number, number, number] => [x - rx, y - up, x + rx, y + down];
   const mid = (b: number[]): [number, number] => [(b[0] + b[2]) / 2, b[3]];
 
+  // Collect repeated static GLTF buildings, castle, landmarks & lamps into one group and batch into spatially-culled InstancedMeshes
+  const staticRoot = new THREE.Group();
   // castle
-  castle(scene);
+  castle(staticRoot);
   // houses on exactly the 2D collider boxes; the tavern and the hero's house have doors you can enter
   const hb = (H: { x: number; y: number; w: number; h: number }) => [H.x - H.w / 2 - 4, H.y - H.h - 20, H.x + H.w / 2 + 4, H.y + 4];
-  building(scene, hb(TOWN_HOUSES[0]), { floors: 2, plaster: true, chimney: true, balcony: true, vines: true, sign: 'Taverna do Javali' });
-  building(scene, hb(TOWN_HOUSES[1]), { floors: 1, plaster: true, chimney: true, sign: 'Sua Casa' });
+  building(staticRoot, hb(TOWN_HOUSES[0]), { floors: 2, plaster: true, chimney: true, balcony: true, vines: true, sign: 'Taverna do Javali' });
+  building(staticRoot, hb(TOWN_HOUSES[1]), { floors: 1, plaster: true, chimney: true, sign: 'Sua Casa' });
   try { bake(scene, (g) => drawHomeGarden(g, TOWN_HOUSES[1]), around(TOWN_HOUSES[1].x, TOWN_HOUSES[1].y, 260, 260, 160)); } catch { /* optional */ }
-  TOWN_EAST_HOUSES.forEach((H, i) => building(scene, hb(H), { floors: 1, plaster: i % 2 === 0, chimney: true, vines: i % 2 === 1 }));
-  building(scene, [TOWN_GUILD_HALL.x - 85, TOWN_GUILD_HALL.y - 85, TOWN_GUILD_HALL.x + 85, TOWN_GUILD_HALL.y + 25], { floors: 2, plaster: false, chimney: true, sign: 'Guilda' });
+  TOWN_EAST_HOUSES.forEach((H, i) => building(staticRoot, hb(H), { floors: 1, plaster: i % 2 === 0, chimney: true, vines: i % 2 === 1 }));
+  building(staticRoot, [TOWN_GUILD_HALL.x - 85, TOWN_GUILD_HALL.y - 85, TOWN_GUILD_HALL.x + 85, TOWN_GUILD_HALL.y + 25], { floors: 2, plaster: false, chimney: true, sign: 'Guilda' });
   bake(scene, drawGuildHallFront, around(TOWN_GUILD_HALL.x, TOWN_GUILD_HALL.y + 50, 260, 160, 120));
-  building(scene, [TOWN_PET_SHOP.x - 75, TOWN_PET_SHOP.y - 85, TOWN_PET_SHOP.x + 75, TOWN_PET_SHOP.y + 5], { floors: 1, plaster: true, vines: true, sign: 'Pet Shop' });
+  building(staticRoot, [TOWN_PET_SHOP.x - 75, TOWN_PET_SHOP.y - 85, TOWN_PET_SHOP.x + 75, TOWN_PET_SHOP.y + 5], { floors: 1, plaster: true, vines: true, sign: 'Pet Shop' });
   // forge: Borin works inside (enter through the door)
   const fb = box('forge', [66, 560, 234, 728]);
-  building(scene, fb, { floors: 1, plaster: false, chimney: true, sign: 'Ferraria do Borin' });
+  building(staticRoot, fb, { floors: 1, plaster: false, chimney: true, sign: 'Ferraria do Borin' });
   // arcane tower, workshop, guard post, barn
   const mb = box('magic', [90, 880, 250, 1016]);
-  building(scene, [mb[0] + 20, mb[1], mb[2] - 20, mb[3] - 40], { floors: 4, plaster: true, tower: true, vines: true, sign: 'Torre Arcana' });
+  building(staticRoot, [mb[0] + 20, mb[1], mb[2] - 20, mb[3] - 40], { floors: 4, plaster: true, tower: true, vines: true, sign: 'Torre Arcana' });
   bake(scene, moved('magic', drawArcaneTowerFront), around(...mid(mb), 260, 200, 120));
   const wb = box('work', [566, 505, 694, 572]);
-  building(scene, wb, { floors: 1, plaster: false, chimney: true, sign: 'Marcenaria' });
+  building(staticRoot, wb, { floors: 1, plaster: false, chimney: true, sign: 'Marcenaria' });
   bake(scene, moved('work', drawWorkshopFront), around(...mid(wb), 260, 200, 140));
-  building(scene, [TOWN_GUARD_POST.x - 48, TOWN_GUARD_POST.y - 46, TOWN_GUARD_POST.x + 48, TOWN_GUARD_POST.y + 2], { floors: 2, plaster: false, tower: true });
-  building(scene, [TOWN_BARN.x - 90, TOWN_BARN.y - 70, TOWN_BARN.x + 90, TOWN_BARN.y + 4], { floors: 1, plaster: true, tall: 1.4, sign: 'Celeiro' });
+  building(staticRoot, [TOWN_GUARD_POST.x - 48, TOWN_GUARD_POST.y - 46, TOWN_GUARD_POST.x + 48, TOWN_GUARD_POST.y + 2], { floors: 2, plaster: false, tower: true });
+  building(staticRoot, [TOWN_BARN.x - 90, TOWN_BARN.y - 70, TOWN_BARN.x + 90, TOWN_BARN.y + 4], { floors: 1, plaster: true, tall: 1.4, sign: 'Celeiro' });
+  for (const [x, y] of TOWN_STREET_LAMPS) streetLamp(staticRoot, x, y);
   // landmarks rebuilt in 3D on the same spots/colliders as the 2D art
   const sb = box('stall', [724, 570, 896, 694]);
-  marketStall(scene, sb);
+  marketStall(staticRoot, sb);
   const rb = box('rack', [690, 860, 890, 1014]);
-  arena(scene, rb);
+  arena(staticRoot, rb);
   const kb = box('kiro', [160, 1218, 272, 1292]);
-  kiroCamp(scene, kb);
-  questBoard(scene, TOWN_QUEST_BOARD.x, TOWN_QUEST_BOARD.y);
-  fountain(scene, 480, 660);
-  plazaArch(scene, TOWN_ARCH.x, TOWN_ARCH.y);
-  obelisk(scene, TOWN_OBELISK.x, TOWN_OBELISK.y);
-  windmill(scene, TOWN_WINDMILL.x, TOWN_WINDMILL.y);
-  if (TOWN_WELL.x > -900) well(scene, TOWN_WELL.x, TOWN_WELL.y);
-  for (const [x, y] of TOWN_STREET_LAMPS) streetLamp(scene, x, y);
+  kiroCamp(staticRoot, kb);
+  questBoard(staticRoot, TOWN_QUEST_BOARD.x, TOWN_QUEST_BOARD.y);
+  fountain(staticRoot, 480, 660);
+  plazaArch(staticRoot, TOWN_ARCH.x, TOWN_ARCH.y);
+  obelisk(staticRoot, TOWN_OBELISK.x, TOWN_OBELISK.y);
+  windmill(staticRoot, scene, TOWN_WINDMILL.x, TOWN_WINDMILL.y);
+  if (TOWN_WELL.x > -900) well(staticRoot, TOWN_WELL.x, TOWN_WELL.y);
+  batchStaticMeshes(scene, staticRoot);
   bake(scene, drawScarecrow, [TOWN_FARM.x0, TOWN_FARM.y0, TOWN_FARM.x1, TOWN_FARM.y1 + 100]);
   bake(scene, drawShip, [1300, 1900, 2400, 2700]);
   bake(scene, drawDockFront, [1300, 1900, 2400, 2700]);
@@ -648,13 +881,23 @@ async function build(host: HTMLCanvasElement): Promise<void> {
   for (const P of WORLD_PORTALS) bake(scene, (g) => drawWorldPortal(g, P), around(P.x, P.y, 160, 260, 90), true);
   T.limboPortal = bake(scene, drawLimboTownPortal, around(LIMBO_TOWN_PORTAL.x, LIMBO_TOWN_PORTAL.y, 170, 260, 90), true) ?? undefined;
   if (T.limboPortal) T.limboPortal.visible = canSeeLimboPortal();
-  // same tree trunks the 2D collision uses
-  const TREES = ['tree_oak', 'tree_oak_2', 'tree_birch', 'tree_apple', 'tree_cherry', 'tree_big', 'tree_willow'];
-  for (const [x, y, pine] of townScene.trees) {
-    const h = hash(x, y);
-    sprite(scene, B, pine ? 'tree_pine' : TREES[(h * TREES.length) | 0], x, y + 6, 0.95);
-  }
+  // same tree trunks the 2D collision uses (spatially-chunked instanced billboards)
+  buildTrees(scene, townScene.trees, 0.95);
   T.ready = true;
+  (window as unknown as Record<string, unknown>).__town3d = {
+    info: () => T ? { calls: T.renderer.info.render.calls, triangles: T.renderer.info.render.triangles, geometries: T.renderer.info.memory.geometries, textures: T.renderer.info.memory.textures, camMode: T.camMode } : null,
+    setCamera: (mode: TownCameraMode) => {
+      try { localStorage.setItem('masmorra_cam', mode); } catch { /* ignore */ }
+      if (!T) return;
+      T.camMode = mode;
+      if (mode !== 'ortho') {
+        T.camera.fov = mode === 'persp26' ? 26 : 34;
+        T.camera.updateProjectionMatrix();
+      }
+      // force projection recalc next frame
+      T.canvas.width = 0;
+    },
+  };
 }
 
 // ---------- actors (hero, NPCs, townsfolk, remote players) ----------
@@ -662,9 +905,8 @@ function actor(key: string, sheet: string): Billboard | null {
   if (!T) return null;
   let a = T.actors.get(key);
   if (a) return a;
-  const geo = new THREE.PlaneGeometry(1, 1); geo.translate(0, 0.5, 0);
   const mat = new THREE.MeshLambertMaterial({ alphaTest: 0.5, side: THREE.DoubleSide, transparent: false });
-  const mesh = new THREE.Mesh(geo, mat);
+  const mesh = new THREE.Mesh(UNIT_SPRITE_GEO, mat);
   mesh.castShadow = true; mesh.rotation.copy(SPRITE_TILT);
   const sz = 64 * U * 0.5 * 2.5;
   mesh.scale.set(sz, sz, 1);
@@ -691,7 +933,11 @@ function placeActor(key: string, sheet: string, x: number, y: number, dir: numbe
   a.mesh.position.set(x * U, -a.mesh.scale.y * 3 / 64, y * U);
 }
 
-function label(id: string, text: string, color: string, x: number, y: number): void {
+function activeCamera(t3: Town3D): THREE.Camera {
+  return t3.camMode === 'ortho' ? t3.orthoCamera : t3.camera;
+}
+
+function label(id: string, text: string, color: string, x: number, y: number, w: number, h: number): void {
   if (!T) return;
   let d = T.labels.get(id);
   if (!d) {
@@ -699,13 +945,17 @@ function label(id: string, text: string, color: string, x: number, y: number): v
     d.style.cssText = 'position:absolute;transform:translate(-50%,-100%);font:700 11px Fredoka,system-ui,sans-serif;text-shadow:0 1px 0 #000,0 0 3px #000;white-space:nowrap;text-align:center';
     T.labelLayer.appendChild(d); T.labels.set(id, d);
   }
+  SCRATCH_LABEL_POS.set(x * U, 4.3, y * U).project(activeCamera(T));
+  const vis = SCRATCH_LABEL_POS.z < 1 && Math.abs(SCRATCH_LABEL_POS.x) < 1.1 && Math.abs(SCRATCH_LABEL_POS.y) < 1.1;
+  if (!vis) {
+    if (d.style.display !== 'none') d.style.display = 'none';
+    return;
+  }
+  if (d.style.display === 'none') d.style.display = '';
   if (d.textContent !== text) d.textContent = text;
-  d.style.color = color;
-  const v = new THREE.Vector3(x * U, 4.3, y * U).project(T.camera);
-  const w = T.canvas.clientWidth, h = T.canvas.clientHeight;
-  d.style.left = ((v.x + 1) / 2) * w + 'px';
-  d.style.top = ((1 - v.y) / 2) * h + 'px';
-  d.style.display = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 ? '' : 'none';
+  if (d.style.color !== color) d.style.color = color;
+  d.style.left = (((SCRATCH_LABEL_POS.x + 1) / 2) * w | 0) + 'px';
+  d.style.top = (((1 - SCRATCH_LABEL_POS.y) / 2) * h | 0) + 'px';
 }
 
 // ---------- API used by the frame loop ----------
@@ -721,21 +971,40 @@ export function renderTown3D(host: HTMLCanvasElement & { _pick?: (cx: number, cy
     return;
   }
   if (!T.ready) return;
-  const { renderer, canvas, scene, camera, sun, labelLayer } = T;
-  canvas.style.display = ''; labelLayer.style.display = '';
-  for (const el of [canvas, labelLayer]) {
-    el.style.left = host.offsetLeft + 'px'; el.style.top = host.offsetTop + 'px';
-    el.style.width = host.clientWidth + 'px'; el.style.height = host.clientHeight + 'px';
+  const { renderer, canvas, scene, camera, orthoCamera, sun, labelLayer } = T;
+  if (canvas.style.display === 'none') { canvas.style.display = ''; labelLayer.style.display = ''; }
+  const l = host.offsetLeft, t = host.offsetTop, w = host.clientWidth, h = host.clientHeight;
+  const boxKey = `${l},${t},${w},${h}`;
+  if (T.lastBox !== boxKey) {
+    T.lastBox = boxKey;
+    for (const el of [canvas, labelLayer]) {
+      el.style.left = l + 'px'; el.style.top = t + 'px';
+      el.style.width = w + 'px'; el.style.height = h + 'px';
+    }
   }
-  const w = host.clientWidth, h = host.clientHeight, dpr = Math.min(1.5, devicePixelRatio || 1);
+  const dpr = Math.min(1.25, devicePixelRatio || 1);
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
-    camera.aspect = w / h; camera.updateProjectionMatrix();
-    T.camDist = Math.min(80, Math.max(50, 20 / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect)));
-    (scene.fog as THREE.Fog).near = T.camDist + 12; (scene.fog as THREE.Fog).far = T.camDist + 70;
+    const aspect = w / h;
+    camera.fov = T.camMode === 'persp26' ? 26 : 34;
+    camera.aspect = aspect; camera.updateProjectionMatrix();
+    T.camDist = Math.min(80, Math.max(50, 20 / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect)));
+    const halfH = Math.tan(THREE.MathUtils.degToRad(17)) * 56;
+    orthoCamera.left = -halfH * aspect;
+    orthoCamera.right = halfH * aspect;
+    orthoCamera.top = halfH;
+    orthoCamera.bottom = -halfH;
+    orthoCamera.updateProjectionMatrix();
+    (scene.fog as THREE.Fog).near = T.camDist + 14; (scene.fog as THREE.Fog).far = T.camDist + 76;
   }
-  // hero
+  // hero + camera position first so labels project with current-frame matrices
   const hx = townHero.x, hy = townHero.y;
+  const cam = activeCamera(T);
+  SCRATCH_CAM_OFFSET.copy(CAM_DIR_UNIT).multiplyScalar(T.camMode === 'ortho' ? 62 : T.camDist);
+  cam.position.set(hx * U + SCRATCH_CAM_OFFSET.x, SCRATCH_CAM_OFFSET.y, hy * U + SCRATCH_CAM_OFFSET.z);
+  cam.lookAt(hx * U, 0.8, hy * U);
+  cam.updateMatrixWorld();
+
   const cls = session.heroClass || 'guerreiro';
   for (const [k, a] of T.actors) if (k.startsWith('hero:') && k !== 'hero:' + cls) a.mesh.visible = false;
   placeActor('hero:' + cls, cls, hx, hy, townHero.dir, townHero.mv ? 1 + ((townHero.wt * 11) | 0) % 8 : 0);
@@ -745,7 +1014,7 @@ export function renderTown3D(host: HTMLCanvasElement & { _pick?: (cx: number, cy
     const near = Math.hypot(hx - N.x, hy - N.y) < 110;
     const dir = near ? (Math.abs(hx - N.x) > Math.abs(hy - N.y) ? (hx > N.x ? 3 : 1) : (hy > N.y ? 2 : 0)) : N.dir;
     placeActor('npc:' + id, N.spr, N.x, N.y, dir, 0);
-    label('npc:' + id, N.n, '#ffe9a8', N.x, N.y);
+    label('npc:' + id, N.n, '#ffe9a8', N.x, N.y, w, h);
   }
   // wandering townsfolk
   townWalkers.forEach((wk, i) => placeActor('walker:' + i, wk.spr, wk.x, wk.y, wk.dir, wk.mv ? 1 + ((wk.wt * 10) | 0) % 8 : 0));
@@ -757,7 +1026,7 @@ export function renderTown3D(host: HTMLCanvasElement & { _pick?: (cx: number, cy
       if (u === netSession.user || q.wh !== 'town' || !q.c) continue;
       const x = q.lx ?? q.x, y = q.ly ?? q.y;
       placeActor('p:' + u, q.c, x, y, (q.d ?? 0) | 0, q.m ? 1 + ((performance.now() / 90) | 0) % 8 : 0);
-      label('p:' + u, (q.tag ? `[${q.tag}] ` : '') + q.n + ' · Nv ' + q.l, netSession.party.includes(u) ? '#7dffb0' : '#9ad5ff', x, y);
+      label('p:' + u, (q.tag ? `[${q.tag}] ` : '') + q.n + ' · Nv ' + q.l, netSession.party.includes(u) ? '#7dffb0' : '#9ad5ff', x, y, w, h);
       seen.add('p:' + u);
     }
   }
@@ -769,19 +1038,14 @@ export function renderTown3D(host: HTMLCanvasElement & { _pick?: (cx: number, cy
   }
   tickAnimated(hx, hy, ++animFrame);
   for (const sp of spinners) sp.rotation.z += 0.01;
-  // camera follows the hero, looking north with a fixed tilt
-  const dir = new THREE.Vector3(0, 21, 23).normalize().multiplyScalar(T.camDist);
-  camera.position.set(hx * U + dir.x, dir.y, hy * U + dir.z);
-  camera.lookAt(hx * U, 0.8, hy * U);
   sun.position.set(hx * U - 14, 26, hy * U + 10); sun.target.position.set(hx * U, 0, hy * U);
-  renderer.render(scene, camera);
+  renderer.render(scene, cam);
   // click/tap on the 3D ground becomes a 2D world coordinate
   host._pick = (cx, cy) => {
     const r = canvas.getBoundingClientRect();
-    const ray = new THREE.Raycaster();
-    ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), camera);
-    const p = new THREE.Vector3();
-    if (!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p)) return null;
-    return { x: p.x / U, y: p.z / U };
+    PICK_NDC.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+    PICK_RAY.setFromCamera(PICK_NDC, activeCamera(T!));
+    if (!PICK_RAY.ray.intersectPlane(GROUND_PLANE, PICK_HIT)) return null;
+    return { x: PICK_HIT.x / U, y: PICK_HIT.z / U };
   };
 }

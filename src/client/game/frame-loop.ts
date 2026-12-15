@@ -1,10 +1,11 @@
-import { renderCombat3D } from '../render3d/combat3d';
+import { hideCombat3D, renderCombat3D } from '../render3d/combat3d';
 /** Main requestAnimationFrame loop tying the fixed-timestep simulation clock to rendering and HUD ticks. */
 
 
 import { drawCombatScene } from '../render/combat-scene';
 import { renderMenuPortraits } from '../render/portraits';
 import { updateCombatHud } from '../ui/combat-hud';
+import { recordFpsFrame } from '../ui/fps-meter';
 import { getElement, requireElement } from '../ui/dom';
 import { menuState } from '../ui/menu-state';
 import { hubLocation } from '../world/hub-location';
@@ -23,6 +24,6 @@ export const simulationClock=createFixedStepController(SIMULATION_STEP_SECONDS,0
   else if(session.screen==='menu'&&session.heroClass&&session.save.chars&&session.save.chars.length&&!requireElement('cc').classList.contains('on')){frameTimers.autosaveCountdown-=fixedDt;if(frameTimers.autosaveCountdown<=0){frameTimers.autosaveCountdown=3;const o=getClassSave();if(menuState.tab==='mapa'&&!hubLocation.room&&!hubLocation.zone){o.tpos=[townHero.x|0,townHero.y|0]}o.loc='town';persistSave()}}
 });
 
-export function runMainLoop(ts: number){const dt=Math.min(.05,(ts-frameTimers.lastFrameTimestamp)/1000||0);frameTimers.lastFrameTimestamp=ts;
- try{simulationClock.step(dt);drawCombatScene(ts);renderCombat3D();if(session.screen==='menu')renderMenuPortraits(ts/1000);frameTimers.hudRefreshCountdown-=dt;if(frameTimers.hudRefreshCountdown<=0){frameTimers.hudRefreshCountdown=.06;updateCombatHud()}}catch(err){console.error(err)}
+export function runMainLoop(ts: number){recordFpsFrame(ts);const dt=Math.min(.05,(ts-frameTimers.lastFrameTimestamp)/1000||0);frameTimers.lastFrameTimestamp=ts;
+ try{simulationClock.step(dt);if(session.screen==='menu'){hideCombat3D();renderMenuPortraits(ts/1000)}else{drawCombatScene(ts);renderCombat3D()}frameTimers.hudRefreshCountdown-=dt;if(frameTimers.hudRefreshCountdown<=0){frameTimers.hudRefreshCountdown=.06;updateCombatHud()}}catch(err){console.error(err)}
  requestAnimationFrame(runMainLoop)}

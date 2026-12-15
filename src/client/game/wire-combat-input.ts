@@ -9,6 +9,7 @@ import { toggleDebugOverlay } from '../render/debug-overlay';
 import { view } from '../render/view';
 import { closeContextMenu, isContextMenuOpen } from '../ui/context-menu';
 import { getElement, requireElement } from '../ui/dom';
+import { toggleFpsMeter } from '../ui/fps-meter';
 import { showGameOverScreen } from '../ui/game-over';
 import { chooseUpgradeCard } from '../ui/level-up';
 import { refreshMainMenu, returnToMainMenu } from '../ui/menu';
@@ -29,8 +30,13 @@ export function wireCombatInput(): void {
     if (b) chooseUpgradeCard(Number(b.dataset.i));
   });
 
-  // Keyboard movement, level-up hotkeys, F3 debug overlay and pause
+  // Keyboard movement, level-up hotkeys, F2 FPS meter, F3 debug overlay and pause
   addEventListener('keydown', (e) => {
+    if (e.key === 'F2') {
+      e.preventDefault();
+      toggleFpsMeter();
+      return;
+    }
     if (e.key === 'F3') {
       e.preventDefault();
       toggleDebugOverlay();

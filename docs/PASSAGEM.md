@@ -84,3 +84,49 @@
   pra redirecionar cada desenho pro canvas do billboard.
 - Já em 2.5D: Reino, mapas de zona, mundo aberto, masmorras e Limbo. Ainda 2D: interiores (room-scene).
 - Próximo: interiores → paredes 3D das masmorras → otimização → sistema Aura/Pactos/PvP.
+
+## 15/12 10h — v2: Reino 2.5D refeito fiel ao 2D + Ferraria com interior (commit 2762705 na v2-hibrido)
+- Reclamação do Gabriel: lago no lugar errado (boneco travava), arena do Gruk e mercado sumidos, portais feios,
+  prédios "de papelão" e dava pra ver dentro das casas, travamento ao entrar num reino.
+- `town3d.ts` agora usa como chão o MESMO mapa 2D (`renderTownBackgroundArea` + lago/praça/arena) e o resto da arte
+  original 2D vira billboard (`bake()`: mercado, arena, Kiro, portais animados, fonte, obelisco, moinho, postes…).
+  Prédios 3D (`building(box)`) ocupam exatamente as caixas de colisão do 2D; paredes dos dois lados + interior escuro.
+  Placas com nome (Taverna do Javali, Ferraria do Borin, Guilda, Pet Shop…). `ferramentas-arte/v2/build_kit.py` gera o kit.json.
+- Borin mora dentro da Ferraria: porta `TOWN_DOORS.ferraria`, sala `ferraria` em `rooms.ts`, desenho em `room-scene.ts`,
+  `NPC_HOMES` (town-layout) tira o NPC da rua e o tutorial aponta pra porta.
+- Travamento: canvases de captura com `willReadFrequently` (evita leitura da GPU a cada frame), sombras 1024, pixel ratio ≤1.5.
+- Falta: interiores em 2.5D, outras casas com interior (pedido do Gabriel: todos), paredes 3D das masmorras,
+  sistema Aura/Pactos/PvP.
+
+## 15/12 10h40 — v2: mundos voltaram pro 2D rápido (v2-hibrido)
+- Gabriel: "nos mundos tá tudo travando, fps muito baixo". O 2.5D do combate (`combat3d.ts`) redesenha o chão inteiro e
+  cada monstro em texturas a cada frame — pesado demais. `combat3DActive()` agora só liga com
+  `localStorage.masmorra_combat3d='1'`; padrão = renderizador 2D (teste local: ~4 FPS → ~60 FPS).
+- Reino continua 2.5D. Pra voltar o combate em 2.5D precisa reescrever: chão estático como textura única
+  e monstros como sprites (sheets) em vez de capturar canvas por frame.
+
+## 15/12 11h — v2: mais coisas em 3D, mochila no combate (v2-hibrido)
+- Pedido do Gabriel (voz): bonecos pequenos, lentos, sem inventário no meio do mundo, pistola do arqueiro atirando flecha,
+  mercado/arena "voando" (billboards 2D misturados com prédios 3D), barra de "Falar com" gigante.
+- `town3d.ts`: mercado da Zara, arena do Gruk (portaria + anel de pedras + bonecos de treino), fonte, arco da Praça dos Portais,
+  obelisco, postes, moinho (pás girando), poço, quadro de missões e acampamento do Kiro feitos em 3D. Ainda 2D: portais,
+  navio, cais, espantalho, árvores (sprites do Tiny Tileset).
+- Atores do Reino 2.5D ~56% maiores; zoom do combate até 1.9 (`viewport.ts`). Velocidades base +20% (`progression.ts`),
+  Reino/zonas 215, interiores 175.
+- Mochila no combate: botão `#bagbtn` 🎒 + tecla I → aba "Mochila" do menu de pausa; `game/midrun-equip.ts` troca o item e
+  reescala os atributos da partida (proporção herói novo/velho, mantém bônus de cartas).
+- Arqueiro com arma tier ≥3 (Pistola de Pederneira, Bacamarte Dourado) atira `bullet` em vez de flecha (`auto-abilities.ts`).
+- Próximos pedidos: tela do Herói mais bonita (itens mostrando o que são; fundir só no Borin?), inimigos com ataques
+  diferentes (orc ≠ esqueleto), sprites de itens que mudam a roupa do boneco.
+
+## 15/12 12h15 — v2: otimização do Reino 2.5D + contador de FPS (Vetto, v2-hibrido)
+- Diagnóstico (`diagnosing-bugs` + `performance-tuning`): a aba fechava no Reino 2.5D porque `Corner_Exterior_Brick`
+  tinha 3.102 triângulos × ~165 peças (~511 mil tris), 56 materiais PBR duplicados e 3 renderers rodando juntos.
+- `town3d.ts`, `town-scene.ts` e `frame-loop.ts`: pilar de tijolo de 12 tris mantendo a textura `MI_RockTrim`,
+  deduplicação para 9 `MeshLambertMaterial` compartilhados, `InstancedMesh` espacial (32m) com `frustumCulled = true`
+  para prédios/landmarks/árvores, sombra 1024, DPR ≤ 1.25 e skip do canvas 2D oculto (680k → 110k tris, 80 → 49 texturas).
+- Adicionado seletor de câmera (`persp34` / `persp26` / `ortho`) e contador de FPS com detector de travadas (`F2`,
+  `src/client/ui/fps-meter.ts` + testes unitários em `tests/client/fps-meter.test.ts`).
+- **Decisão dos sócios:** após teste de protótipo em **Godot 4.8**, o cliente vai migrar para **Godot 4.8** em
+  `client-godot/` na branch **`v3-godot`** (mantendo `src/server/` intacto e a Web atual congelada como referência).
+
