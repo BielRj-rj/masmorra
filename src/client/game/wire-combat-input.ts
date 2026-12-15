@@ -14,6 +14,7 @@ import { refreshMainMenu, returnToMainMenu } from '../ui/menu';
 import { menuState } from '../ui/menu-state';
 import { showOverlay } from '../ui/overlays';
 import { renderPauseStatsPanel, togglePause } from '../ui/pause-menu';
+import { exitLimbo, isInLimbo } from '../limbo/limbo-session';
 import { currentRun } from './current-run';
 import { attackInput, pressedKeys, releaseJoystick, resetInput, syncAttackButton, virtualJoystick } from './input-state';
 import { continueRun, nextPhase, startRun } from './run-flow';
@@ -251,10 +252,18 @@ export function wireCombatInput(): void {
   requireElement('pbtn').onclick = togglePause;
   requireElement('resume').onclick = togglePause;
   requireElement('quit').onclick = () => {
+    if (isInLimbo()) {
+      exitLimbo();
+      return;
+    }
     session.screen = 'play';
     showGameOverScreen();
   };
   requireElement('lobby').onclick = () => {
+    if (isInLimbo()) {
+      exitLimbo();
+      return;
+    }
     clearSavedRun();
     currentRun.player = null;
     session.screen = 'menu';
@@ -276,7 +285,7 @@ export function wireCombatInput(): void {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       resetInput();
-      if (session.screen === 'play' || session.screen === 'levelup' || session.screen === 'pause') persistRun();
+      if (!isInLimbo() && (session.screen === 'play' || session.screen === 'levelup' || session.screen === 'pause')) persistRun();
     }
   });
   addEventListener('pagehide', () => {

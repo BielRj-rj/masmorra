@@ -222,6 +222,23 @@ describe('admin commands', () => {
     expect(joao.received.some((m) => m.t === 'admin')).toBe(false);
   });
 
+  it('allows only admins (debug.tools) to enter World 0 with /limbo', () => {
+    const world = createWorld({ ana: 'admin', mia: 'mod', joao: 'player' });
+    const ana = world.connect('ana');
+    const mia = world.connect('mia');
+    const joao = world.connect('joao');
+
+    world.say(ana, '/limbo');
+    world.say(mia, '/limbo');
+    world.say(joao, '/limbo');
+
+    expect(ana.received).toContainEqual({ t: 'admin', action: 'limbo' });
+    expect(mia.received.some((m) => m.t === 'admin')).toBe(false);
+    expect(joao.received.some((m) => m.t === 'admin')).toBe(false);
+    expect(systemLines(mia).some((line) => line.includes('Sem permissão'))).toBe(true);
+    expect(world.store.listAudit(5).some((entry) => entry.actor === 'ana' && entry.action === 'limbo')).toBe(true);
+  });
+
   it('announce reaches everyone online', () => {
     const world = createWorld({ ana: 'admin', joao: 'player' });
     const ana = world.connect('ana');

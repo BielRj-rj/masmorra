@@ -13,9 +13,10 @@ import { drawBat, drawGolem, drawLich, drawOgre, drawSkeleton } from './procedur
 import { loadedImages, spriteSheetState } from './sprites';
 import { view } from './view';
 import { fillWorldCircle } from './world-shapes';
+import { drawTrainingDummy } from '../limbo/limbo-render';
 import { TAU } from '@shared/math';
 
-export function drawEnemy(e: Enemy){view.ctx.save();view.ctx.translate(e.x,e.y);if(e.type==='ore'){drawOreVein(e);view.ctx.restore();return}if(e.moving&&!e.boss){const ph=clock.time*11+(e.ph||0);view.ctx.translate(0,-Math.abs(Math.sin(ph))*2.2);view.ctx.rotate(Math.sin(ph)*.05)}
+export function drawEnemy(e: Enemy){if(e.dummy){drawTrainingDummy(view.ctx,e);return}view.ctx.save();view.ctx.translate(e.x,e.y);if(e.type==='ore'){drawOreVein(e);view.ctx.restore();return}if(e.moving&&!e.boss){const ph=clock.time*11+(e.ph||0);view.ctx.translate(0,-Math.abs(Math.sin(ph))*2.2);view.ctx.rotate(Math.sin(ph)*.05)}
  const sp=e.spT>0?1-e.spT/.45:1;if(sp<1){view.ctx.globalAlpha=sp;view.ctx.translate(0,(1-sp)*18)}
  const LSC: Record<string, number>={esq:1,arq:1,garq:1,skmago:1,ogro:1.35,golem:2,lich:1.8},CRE: Record<string, readonly [string, number, number]>={slime:['c_slime',32,32],snake:['c_snake',32,32],eye:['c_eyeball',32,38],bee:['c_bee',32,32],ghost:['c_ghost',40,46],flor:['c_man_eater_flower',60,76],bat:['bat',32,32]},edir=currentRun.player?dirOfA(Math.atan2(currentRun.player.y-e.y,currentRun.player.x-e.x)):2,fly=e.type==='bat'||e.type==='bee'||e.type==='ghost'||e.type==='eye'||FLYING_ENEMY_TYPES.has(e.type);
  // shadow

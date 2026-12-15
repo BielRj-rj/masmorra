@@ -86,7 +86,8 @@ export type AccountRole = (typeof ACCOUNT_ROLES)[number];
 export type AdminDebugAction =
   | { action: 'god' }
   | { action: 'tp'; x: number; y: number }
-  | { action: 'give'; kind: 'coins' | 'xp' | 'item'; amount: number };
+  | { action: 'give'; kind: 'coins' | 'xp' | 'item'; amount: number }
+  | { action: 'limbo' };
 
 export const HERO_CLASS_NAMES: Record<HeroClassId, string> = {
   mago: 'Mago',

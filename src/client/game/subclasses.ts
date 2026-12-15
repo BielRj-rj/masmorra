@@ -24,4 +24,6 @@ export function getSubclassProgress(c?: string): SubclassProgress | null{return 
 
 export function getUnlockedSubclass(c?: string): Subclass | null{const s=getSubclassProgress(c);if(!s||s.st!=='done')return null;return SUBCLASSES_BY_CLASS[c||session.heroClass].find(x=>x.id===s.id)||null}
 
-export function getSubclassAbility(c?: string): string | null{const d=getUnlockedSubclass(c);return d?d.ab:null}
+import { currentRun } from './current-run';
+
+export function getSubclassAbility(c?: string): string | null{if(currentRun.player?.limboSubAb)return currentRun.player.limboSubAb;const d=getUnlockedSubclass(c);return d?d.ab:null}

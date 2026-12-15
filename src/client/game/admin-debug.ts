@@ -10,6 +10,7 @@ import { addToInventory, getClassSave } from './character-save';
 import { currentRun } from './current-run';
 import { createItem } from './item-factory';
 import { persistSave } from './save-storage';
+import { enterLimbo } from '../limbo/limbo-session';
 import { session } from './session';
 
 export const adminDebug = { invulnerable: false };
@@ -31,6 +32,9 @@ export function applyAdminDebugAction(debug: AdminDebugAction): string {
       return `Teleportado para ${debug.x}, ${debug.y}.`;
     case 'give':
       return giveToCurrentHero(debug.kind, debug.amount);
+    case 'limbo':
+      enterLimbo();
+      return 'Entrando no Mundo 0 · Limbo dos Portais.';
   }
 }
 

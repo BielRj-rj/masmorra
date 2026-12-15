@@ -15,6 +15,7 @@ import { openAttributePanel } from './attribute-panel';
 import { getElement, requireElement } from './dom';
 import { menuState } from './menu-state';
 import { showOverlay } from './overlays';
+import { isInLimbo } from '../limbo/limbo-session';
 import { updateSkillButtons } from './skill-buttons';
 
 export function renderPauseStatsPanel(){const pc=(v: number)=>(v>=0?'+':'')+Math.round(v*100)+'%',o=getClassSave(),L=getCharacterLevel(session.heroClass),x0=xpRequiredForLevel(L),x1=xpRequiredForLevel(L+1),xp=o.xp||0,pr=Math.max(0,Math.min(1,(xp-x0)/Math.max(1,x1-x0))),ap=unspentAttributePoints(session.heroClass);
@@ -70,4 +71,4 @@ function syncPauseAudioControls(): void {
   }
 }
 
-export function togglePause(){if(session.screen==='pause'){session.screen='play';menuState.isPauseMenuOpen=false;showOverlay(null)}else if(session.screen==='play'){menuState.isPauseMenuOpen=!requireElement('pause').classList.contains('show');if(menuState.isPauseMenuOpen){persistRun();syncPauseAudioControls();renderPauseStatsPanel();showOverlay('pause')}else showOverlay(null)}try{updateSkillButtons()}catch(e){}}
+export function togglePause(){if(session.screen==='pause'){session.screen='play';menuState.isPauseMenuOpen=false;showOverlay(null)}else if(session.screen==='play'){menuState.isPauseMenuOpen=!requireElement('pause').classList.contains('show');if(menuState.isPauseMenuOpen){if(!isInLimbo())persistRun();syncPauseAudioControls();renderPauseStatsPanel();showOverlay('pause')}else showOverlay(null)}try{updateSkillButtons()}catch(e){}}

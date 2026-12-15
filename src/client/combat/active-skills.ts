@@ -22,7 +22,9 @@ export interface SkillLoadout {
   eq: (string | null)[];
 }
 
-export function getSkillLoadout(c?: string): SkillLoadout{const o=getClassSave(c||session.heroClass);if(!o.sk){const f=ACTIVE_SKILLS_BY_CLASS[c||session.heroClass][0][0];o.sk={own:[f],eq:[f,null,null]}}while(o.sk.eq.length<3)o.sk.eq.push(null);return o.sk}
+import { getLimboSkillLoadout, isInLimbo } from '../limbo/limbo-session';
+
+export function getSkillLoadout(c?: string): SkillLoadout{if(isInLimbo())return getLimboSkillLoadout();const o=getClassSave(c||session.heroClass);if(!o.sk){const f=ACTIVE_SKILLS_BY_CLASS[c||session.heroClass][0][0];o.sk={own:[f],eq:[f,null,null]}}while(o.sk.eq.length<3)o.sk.eq.push(null);return o.sk}
 
 export const skillPowerMultiplier=(): number=>(1+(currentRun.player.lvl-1)*.12)*(1+(currentEpisode()-1)*.25);
 

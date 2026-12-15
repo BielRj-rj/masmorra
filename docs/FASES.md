@@ -197,9 +197,10 @@ Pesquisa em [pesquisa/mecanicas-poe-diablo.md](pesquisa/mecanicas-poe-diablo.md)
 - [ ] [#18](https://github.com/BielRj-rj/masmorra/issues/18) — Loot enxuto e legível: brilho e som por raridade + filtro simples *(desbloqueado)*
 - [ ] [#19](https://github.com/BielRj-rj/masmorra/issues/19) — Dash vira esquiva: cargas, invulnerabilidade seletiva e cancelamento *(blocked by `#7`)*
 
-### Contas e moderação
+### Contas, moderação e ferramentas de teste
 
 - [x] [#20](https://github.com/BielRj-rj/masmorra/issues/20) — Cargos `player`/`mod`/`admin`, comandos no chat e auditoria *(entregue 2026-12-14: porta `AccountAuthority` + permissões em `src/server/permissions.ts`, prontas para o RBAC do `gvi_auth` ([ADR-0004](adr/0004-cargos-moderacao-e-porta-account-authority.md)); `/mute`, `/kick`, `/ban`, `/unban`, `/role`, `/announce`, `/audit`, `/tp`, `/god`, `/give` e `/ajuda`; banido não loga nem pega ticket do WebSocket; primeiro admin via `npm run set-role`)*
+- [x] [#21](https://github.com/BielRj-rj/masmorra/issues/21) — Mundo 0: Limbo dos Portais (sandbox de testes para admins) *(entregue 2026-12-15 na branch `v2-hibrido`: comando `/limbo` validado por `debug.tools` + Portal 0 na Praça dos Portais em 2D e 2.5D, módulos isolados em `src/client/limbo/`, visual Vazio Arcano com grade 64/256 px, pista de movimento integrada ao `F3`, bonecos de treino com vida infinita e DPS/último golpe, invocador de monstros/elites/chefes dos Mundos 1–10, customizador de classe/subclasse/nível/skills/cartas/cooldowns, câmera lenta `0.25×–2×`, teste dos 12 SFX, painel HTML recolhível e isolamento total do save + 12 testes headless)*
 
 ---
 

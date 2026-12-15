@@ -18,6 +18,8 @@ import { hubLocation } from './hub-location';
 import { handleRoomPointerDown, handleZonePointerDown } from './hub-pointer';
 import { runRoomAction } from './room-scene';
 import { openTownContextMenu } from './town-context-menu';
+import { LIMBO_TOWN_PORTAL } from '../limbo/limbo-arena';
+import { canSeeLimboPortal } from '../limbo/limbo-session';
 import { TOWN_DOORS, TOWN_QUICK_TRAVEL_SPOT, WORLD_PORTALS } from './town-layout';
 import { isTownBlocked, TOWN_NPCS } from './town-npcs';
 import { runTownAction } from './town-scene';
@@ -149,6 +151,15 @@ export function wireTownInput(): void {
         townHero.tx = tx;
         townHero.ty = ty;
         townInput.pendingAction = { k: 'npc', id };
+        return;
+      }
+    }
+    if (canSeeLimboPortal()) {
+      const lp = LIMBO_TOWN_PORTAL;
+      if (Math.abs(p2.x - lp.x) < 54 && p2.y < lp.y + 44 && p2.y > lp.y - 140) {
+        townHero.tx = lp.x;
+        townHero.ty = lp.y + 34;
+        townInput.pendingAction = { k: 'por', w: 0 };
         return;
       }
     }

@@ -55,3 +55,10 @@
   habilidades montáveis (formato + efeito), "Pactos de Risco" e mundo aberto sandbox sem partes chatas; testar no Mundo 0 (#21).
 - Gabriel pediu o jogo em **2.5D híbrido**: feito um teste separado (`prototipos/hibrido-2.5d/`), publicado como artefato
   "Masmorra — teste 2.5D híbrido". Aguardando a opinião dele e do sócio antes de abrir Issue e mexer no jogo.
+
+## 15/12 01h — Mundo 0 (Limbo dos Portais) entregue na branch `v2-hibrido` (Issue #21 — Vetto)
+- Feito por VitorKaeZ (Vetto) em módulos isolados (`src/client/limbo/`), sem conflitar com o 2.5D da #23:
+  - Comando `/limbo` protegido por `debug.tools` (`admin`) no servidor + Portal 0 (`M0 · Limbo (Dev)`) na Praça dos Portais (funciona em 2D e no 2.5D de `town3d.ts`).
+  - Sandbox 100% isolado (não grava save, XP, moedas, itens nem missões).
+  - Visual próprio "Vazio Arcano" (grade 64/256 px + 10 portais ao norte), pista de movimento (quina 90°, corredor estreito, parede e pilares redondos no `F3`), 2 bonecos de treino (`∞ HP`, DPS 5s e último golpe), invocador de monstros/elites/chefes dos Mundos 1–10, troca instantânea de classe/subclasse/nível/skills QER/cartas/cooldowns, câmera lenta (`0.25×`–`2×`), teste dos 12 SFX e painel HTML recolhível.
+  - Validação: `tsc --noEmit` 0 erros, 107/107 testes passando (`+12` novos), `npm run build` OK. Issue #21 fechada.

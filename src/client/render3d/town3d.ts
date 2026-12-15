@@ -30,6 +30,8 @@ import {
   WORLD_PORTALS,
   relocateBox,
 } from '../world/town-layout';
+import { LIMBO_TOWN_PORTAL } from '../limbo/limbo-arena';
+import { canSeeLimboPortal } from '../limbo/limbo-session';
 import { TOWN_NPCS } from '../world/town-npcs';
 import { townHero, townScene, townWalkers } from '../world/town-state';
 
@@ -62,6 +64,7 @@ interface Town3D {
   actors: Map<string, Billboard>;
   labels: Map<string, HTMLDivElement>;
   labelLayer: HTMLDivElement;
+  limboPortal?: THREE.Group;
   ready: boolean;
   camDist: number;
 }
@@ -232,12 +235,13 @@ function sprite(scene: THREE.Scene, list: THREE.Mesh[], name: string, x: number,
   });
 }
 
-function portal(scene: THREE.Scene, x: number, y: number, open: boolean): void {
+function portal(scene: THREE.Scene, x: number, y: number, open: boolean, color = '#b06aff'): THREE.Group {
   const g = new THREE.Group(); g.position.set(x * U, 0, y * U); scene.add(g);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.18, 10, 28), new THREE.MeshLambertMaterial({ color: '#5a4a6a' }));
   ring.position.y = 1.35; ring.castShadow = true; g.add(ring);
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.MeshBasicMaterial({ color: open ? '#b06aff' : '#4a4a58', transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.MeshBasicMaterial({ color: open ? color : '#4a4a58', transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
   disc.position.y = 1.35; g.add(disc);
+  return g;
 }
 
 // ---------- scene assembly ----------
@@ -304,6 +308,8 @@ async function build(host: HTMLCanvasElement): Promise<void> {
   // world portals
   const unlocked = Math.max(1, session.save.mundo || 1);
   for (const P of WORLD_PORTALS) portal(scene, P.x, P.y, P.w <= unlocked);
+  T.limboPortal = portal(scene, LIMBO_TOWN_PORTAL.x, LIMBO_TOWN_PORTAL.y, true, '#5ad1ff');
+  T.limboPortal.visible = canSeeLimboPortal();
   // same tree trunks the 2D collision uses
   const TREES = ['tree_oak', 'tree_oak_2', 'tree_birch', 'tree_apple', 'tree_cherry', 'tree_big', 'tree_willow'];
   for (const [x, y, pine] of townScene.trees) {
@@ -424,6 +430,13 @@ export function renderTown3D(host: HTMLCanvasElement & { _pick?: (cx: number, cy
     }
   }
   for (const [k, a] of T.actors) if (k.startsWith('p:') && !seen.has(k)) { a.mesh.visible = false; T.labels.get(k)?.remove(); T.labels.delete(k); }
+  // World 0 (Limbo) portal visibility synced with admin role
+  if (T.limboPortal) {
+    const showLimbo = canSeeLimboPortal();
+    T.limboPortal.visible = showLimbo;
+    if (showLimbo) label('portal:limbo', '🌀 M0 · Limbo (Dev)', '#d8b4fe', LIMBO_TOWN_PORTAL.x, LIMBO_TOWN_PORTAL.y);
+    else { T.labels.get('portal:limbo')?.remove(); T.labels.delete('portal:limbo'); }
+  }
   // camera follows the hero, looking north with a fixed tilt
   const dir = new THREE.Vector3(0, 21, 23).normalize().multiplyScalar(T.camDist);
   camera.position.set(hx * U + dir.x, dir.y, hy * U + dir.z);

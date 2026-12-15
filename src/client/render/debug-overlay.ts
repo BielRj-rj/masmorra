@@ -2,6 +2,8 @@
 
 import { TAU } from '@shared/math';
 import { currentRun } from '../game/current-run';
+import { LIMBO_OBSTACLE_BOXES, LIMBO_OBSTACLE_PILLARS } from '../limbo/limbo-arena';
+import { isInLimbo } from '../limbo/limbo-session';
 import type { ColliderSpace } from '../world/town-colliders';
 import { townHero } from '../world/town-state';
 
@@ -94,6 +96,20 @@ export function drawCombatDebugOverlay(ctx: CanvasRenderingContext2D): void {
       const obstacle = obs[i];
       ctx.beginPath();
       ctx.arc(obstacle.x, obstacle.y, obstacle.r, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+  if (isInLimbo()) {
+    for (let i = 0; i < LIMBO_OBSTACLE_BOXES.length; i++) {
+      const box = LIMBO_OBSTACLE_BOXES[i];
+      ctx.fillRect(box.x, box.y, box.w, box.h);
+      ctx.strokeRect(box.x, box.y, box.w, box.h);
+    }
+    for (let i = 0; i < LIMBO_OBSTACLE_PILLARS.length; i++) {
+      const pillar = LIMBO_OBSTACLE_PILLARS[i];
+      ctx.beginPath();
+      ctx.arc(pillar.x, pillar.y, pillar.r, 0, TAU);
       ctx.fill();
       ctx.stroke();
     }

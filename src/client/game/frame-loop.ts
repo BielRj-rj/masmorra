@@ -12,12 +12,13 @@ import { getClassSave } from './character-save';
 import { frameTimers } from './frame-timers';
 import { createFixedStepController } from './loop';
 import { persistRun, persistSave } from './save-storage';
+import { getLimboTimeScale, isInLimbo } from '../limbo/limbo-session';
 import { SIMULATION_STEP_SECONDS } from './clock';
 import { session } from './session';
 import { stepCombatSimulation } from './simulation-step';
 
 export const simulationClock=createFixedStepController(SIMULATION_STEP_SECONDS,0.05,(fixedDt)=>{
-  if(session.screen==='play'){stepCombatSimulation(fixedDt);frameTimers.autosaveCountdown-=fixedDt;if(frameTimers.autosaveCountdown<=0&&session.screen==='play'){frameTimers.autosaveCountdown=2;getClassSave().loc='run';persistRun()}}
+  if(session.screen==='play'){stepCombatSimulation(fixedDt*getLimboTimeScale());if(!isInLimbo()){frameTimers.autosaveCountdown-=fixedDt;if(frameTimers.autosaveCountdown<=0&&session.screen==='play'){frameTimers.autosaveCountdown=2;getClassSave().loc='run';persistRun()}}}
   else if(session.screen==='menu'&&session.heroClass&&session.save.chars&&session.save.chars.length&&!requireElement('cc').classList.contains('on')){frameTimers.autosaveCountdown-=fixedDt;if(frameTimers.autosaveCountdown<=0){frameTimers.autosaveCountdown=3;const o=getClassSave();if(menuState.tab==='mapa'&&!hubLocation.room&&!hubLocation.zone){o.tpos=[townHero.x|0,townHero.y|0]}o.loc='town';persistSave()}}
 });
 

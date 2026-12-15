@@ -1002,6 +1002,16 @@ var COMMANDS = [
       ctx.host.sendDebugAction({ action: "give", kind, amount });
       ctx.host.authority.record({ actor: ctx.actor, action: "give", detail: `${amount} ${ctx.args[0]}` });
     }
+  },
+  {
+    name: "limbo",
+    usage: "/limbo",
+    description: "entra no Mundo 0 \xB7 Limbo dos Portais (teste)",
+    permission: "debug.tools",
+    run(ctx) {
+      ctx.host.sendDebugAction({ action: "limbo" });
+      ctx.host.authority.record({ actor: ctx.actor, action: "limbo" });
+    }
   }
 ];
 var COMMANDS_BY_NAME = new Map(COMMANDS.map((command) => [command.name, command]));

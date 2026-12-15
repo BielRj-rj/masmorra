@@ -2,7 +2,7 @@ import type { HeroClassId } from '@shared/types';
 import type { SaveData } from './legacy-types';
 
 /** Available run modes in the client. */
-export type RunMode = 'open' | 'hist' | 'boss' | 'gold' | 'inf';
+export type RunMode = 'open' | 'hist' | 'boss' | 'gold' | 'inf' | 'limbo';
 
 /** What the player is doing right now, independent of any single run. */
 export interface SessionState {

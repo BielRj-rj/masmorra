@@ -5,6 +5,7 @@ import { initSoundEngineLifecycle } from '../audio/sound-engine';
 import { onHeroDefeated } from '../combat/hero-defeat';
 import { registerSubclassAbilities } from '../combat/subclass-abilities';
 import { LPC_MANIFEST } from '../data/assets';
+import { initLimboUi } from '../limbo/limbo-panel';
 import { wireOnlineEvents } from '../net/wire-online-events';
 import { gameContext } from '../render/game-canvas';
 import { drawHero } from '../render/hero-sprites';
@@ -141,6 +142,7 @@ export function startGame(): void {
   wireTownInput();
   wireDialogueEvents();
   wireCharacterEvents();
+  initLimboUi();
 
   initCharacterRoster();
   try {
