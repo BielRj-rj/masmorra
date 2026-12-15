@@ -62,3 +62,10 @@
 - Trabalho na branch **`v2-hibrido`** (a `main` continua sendo o jogo atual que o servidor do Gabriel baixa).
   Spec completa: `docs/fases/v2/spec.md` (na branch v2-hibrido).
 - #6 e #10 do sócio mudam de rumo (renderização passa a ser Three.js) — avisado na #23.
+
+## 14/12 23h50 — v2 começou (branch v2-hibrido)
+- Feito: `src/client/render3d/town3d.ts` desenha o Reino em 2.5D por cima do canvas 2D (simulação continua a do 2D).
+  Assets em `jogo/lpc/v2/` (tiles `t_*`, objetos `o_*`, `kit.json` com casas 3D). Clique no chão 3D via `ViewportCanvas._pick`.
+  `localStorage.masmorra_visual='2d'` volta pro visual antigo. Testado com servidor local + Playwright (conta de teste local).
+- Falta (ordem): interiores e zonas/mundo aberto em 2.5D → criação nova (arma + estilo de Aura) → habilidades montáveis
+  e pactos → PvP → migração de saves → merge na main.
