@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Masmorra em 2.5D — demo</title>
+<meta name="claude:search" content="Demonstração jogável em 3D com câmera isométrica fixa, no estilo de MMORPGs como Tales of Pirates. Versão mínima do jogo Masmorra: um reino com castelo, praça dos portais, NPCs com missões e um portal que leva ao Mundo 1, onde o herói enfrenta gosmas, caranguejos, esqueletos e um chefe. Visual low-poly com sombreamento de desenho animado.">
+<style>
+:root{color-scheme:dark;--ink:#fff4dc;--gold:#ffc94a;--deep:#0f2a3a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#7fd0e8;font:15px/1.4 'Fredoka',system-ui,sans-serif;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
+</head>
+<body>
+<style>
+#hud{position:fixed;left:12px;top:12px;display:flex;gap:10px;align-items:center;background:rgba(15,42,58,.78);border:2px solid #0a1a24;border-radius:14px;padding:8px 12px;z-index:5}
+#hud b{font-size:18px}#hp{width:150px;height:12px;background:#2a1010;border-radius:7px;overflow:hidden}#hp i{display:block;height:100%;width:100%;background:linear-gradient(#ff7a6a,#d63a2e)}
+#tag{position:fixed;right:12px;top:12px;background:rgba(15,42,58,.78);border-radius:12px;padding:8px 12px;font-size:13px;max-width:280px;z-index:5}
+#tag strong{color:var(--gold)}
+#atk{position:fixed;right:18px;bottom:22px;width:84px;height:84px;border-radius:50%;border:3px solid #2a0a06;background:radial-gradient(circle at 50% 35%,#ff9a6b,#d8432e 60%,#8a1d14);color:#fff;font:700 15px 'Fredoka',sans-serif;box-shadow:0 5px 0 #5a120c;z-index:5;touch-action:none}
+#atk:active{transform:translateY(3px);box-shadow:0 2px 0 #5a120c}
+#joy{position:fixed;left:22px;bottom:26px;width:120px;height:120px;border-radius:50%;background:rgba(15,42,58,.35);border:2px solid rgba(255,255,255,.35);z-index:5;touch-action:none}
+#joy i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,244,220,.85)}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#0f2a3a;z-index:9;font-size:20px;transition:opacity .5s}
+@media(hover:hover) and (pointer:fine){#joy{display:none}}
+</style>
+<div id="load">Carregando a ilha…</div>
+<div id="hud"><b id="lv">Nv 1</b><div id="hp"><i></i></div><span id="kills">0 abates</span></div><div id="zone" style="position:fixed;left:50%;top:14px;transform:translateX(-50%);background:rgba(15,42,58,.85);border:2px solid #0a1a24;border-radius:14px;padding:6px 16px;font:700 16px Fredoka,sans-serif;z-index:5;color:#ffc94a">Reino de Valdoria</div><div id="msg" style="position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:rgba(15,42,58,.92);border:2px solid #ffc94a;border-radius:14px;padding:10px 16px;max-width:min(90vw,460px);z-index:6;display:none"></div>
+<div id="tag"><strong>Demo de estilo 2.5D</strong> — personagem 3D grátis (CC0), cenário montado por código. Ande com WASD/setas, clique no chão ou joystick. Ataque: espaço, clique direito ou botão. Fale com os NPCs e entre no portal roxo pro Mundo 1.</div>
+<button id="atk" aria-label="Atacar">ATACAR</button>
+<div id="joy"><i></i></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+{
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputColorSpace=THREE.SRGBColorSpace;document.body.prepend(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color('#8fd6ec');S.fog=new THREE.Fog('#8fd6ec',65,120);
+// câmera isométrica fixa (ortográfica), seguindo o herói
+const VIEW=15;let asp=innerWidth/innerHeight;const C=new THREE.OrthographicCamera(-VIEW*asp,VIEW*asp,VIEW,-VIEW,-100,200);const CAMOFF=new THREE.Vector3(30,32,30);
+addEventListener('resize',()=>{asp=innerWidth/innerHeight;C.left=-VIEW*asp;C.right=VIEW*asp;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
+// luz de sol + céu
+S.add(new THREE.HemisphereLight('#fff4e0','#4a7a5a',1.1));
+const sun=new THREE.DirectionalLight('#fff1d0',2.2);sun.position.set(18,30,8);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:90});sun.shadow.bias=-.0005;S.add(sun,sun.target);
+// gradiente "toon" de 3 tons
+const g3=new THREE.DataTexture(new Uint8Array([90,90,90,255,175,175,175,255,255,255,255,255]),3,1);g3.minFilter=g3.magFilter=THREE.NearestFilter;g3.needsUpdate=true;
+const M=c=>new THREE.MeshToonMaterial({color:c,gradientMap:g3});
+const OUT=new THREE.MeshBasicMaterial({color:'#1b1420',side:THREE.BackSide});
+function add(geo,col,x,y,z,o={}){const m=new THREE.Mesh(geo,M(col));m.position.set(x,y,z);m.castShadow=o.cast!==false;m.receiveShadow=true;if(o.ry)m.rotation.y=o.ry;if(o.outline!==false){const e=new THREE.Mesh(geo,OUT);e.scale.setScalar(1.06);m.add(e)}S.add(m);return m}
+// ilha: grama, areia e mar animado
+const rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(7);
+const isl=new THREE.Mesh(new THREE.CylinderGeometry(26,28,2,40),M('#6cc35a'));isl.position.y=-1;isl.receiveShadow=true;S.add(isl);
+const sand=new THREE.Mesh(new THREE.CylinderGeometry(29,31,1.6,40),M('#f2d79a'));sand.position.y=-1.3;sand.receiveShadow=true;S.add(sand);
+const wg=new THREE.PlaneGeometry(220,220,70,70);wg.rotateX(-Math.PI/2);const water=new THREE.Mesh(wg,new THREE.MeshToonMaterial({color:'#2aa7d6',gradientMap:g3,transparent:true,opacity:.92}));water.position.y=-1.6;water.receiveShadow=true;S.add(water);const wpos=wg.attributes.position,w0=Float32Array.from(wpos.array);
+// caminho de pedra até o porto
+for(let i=0;i<16;i++)add(new THREE.CylinderGeometry(.9,.9,.12,7),'#c9b89a',-2+i*1.55,.06,4+Math.sin(i*.6)*1.2,{outline:false,cast:false});
+// casas
+const houses=[[-10,-7,'#e8d4b0','#c0473a'],[-14,2,'#f0e2c8','#3a6ab8'],[-6,-14,'#e0c8a0','#5a8a3a'],[2,-12,'#efe0c8','#8a3aa8']];
+for(const[x,z,w,r]of houses){add(new THREE.BoxGeometry(4.2,3,3.6),w,x,1.5,z);const roof=add(new THREE.ConeGeometry(3.6,2.4,4),r,x,4.2,z,{ry:Math.PI/4});add(new THREE.BoxGeometry(.9,1.6,.1),'#6a4426',x,.8,z+1.82,{outline:false});add(new THREE.BoxGeometry(.8,.8,.1),'#ffd77a',x+1.2,1.9,z+1.82,{outline:false})}
+// árvores
+const trees=[];for(let i=0;i<34;i++){const a=rnd()*Math.PI*2,d=8+rnd()*16,x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.hypot(x-10,z-6)<7||houses.some(h=>Math.hypot(h[0]-x,h[1]-z)<4.5)||Math.abs(z-4)<2.5&&x>-3)continue;const s=.8+rnd()*.6;add(new THREE.CylinderGeometry(.25*s,.35*s,1.6*s,6),'#7a4a26',x,.8*s,z);const pine=rnd()<.5;if(pine){add(new THREE.ConeGeometry(1.5*s,2.4*s,7),'#2f8a4a',x,2.4*s,z);add(new THREE.ConeGeometry(1.1*s,1.9*s,7),'#3fa65a',x,3.5*s,z)}else add(new THREE.IcosahedronGeometry(1.5*s,0),'#56b04a',x,2.6*s,z);trees.push([x,z,1.1*s])}
+// pedras e flores
+for(let i=0;i<14;i++){const a=rnd()*6.28,d=6+rnd()*19;add(new THREE.DodecahedronGeometry(.4+rnd()*.5,0),'#9a9aa2',Math.cos(a)*d,.2,Math.sin(a)*d)}
+for(let i=0;i<60;i++){const a=rnd()*6.28,d=3+rnd()*22;add(new THREE.SphereGeometry(.14,5,4),['#ff7aa8','#ffe35a','#ffffff','#7ab8ff'][i%4],Math.cos(a)*d,.12,Math.sin(a)*d,{outline:false,cast:false})}
+// postes com luz quente
+const lamps=[[0,7],[8,2],[-8,-2]];for(const[x,z]of lamps){add(new THREE.CylinderGeometry(.1,.14,3,6),'#3a3040',x,1.5,z);add(new THREE.BoxGeometry(.6,.6,.6),'#ffd77a',x,3.1,z);const L=new THREE.PointLight('#ffb86a',6,9,2);L.position.set(x,3.1,z);S.add(L)}
+// castelo do rei ao norte
+{const cx=0,cz=-20;add(new THREE.BoxGeometry(14,7,5),'#cfc6d8',cx,3.5,cz);for(const x of[-7,7]){add(new THREE.CylinderGeometry(1.8,2,10,8),'#bdb3c8',cx+x,5,cz);add(new THREE.ConeGeometry(2.3,3.4,8),'#3a4ab8',cx+x,11.7,cz)}add(new THREE.CylinderGeometry(2.4,2.6,13,8),'#c8bed4',cx,6.5,cz-1);add(new THREE.ConeGeometry(3,4.4,8),'#3a4ab8',cx,15.2,cz-1);add(new THREE.BoxGeometry(3,4.2,.3),'#5a3a20',cx,2.1,cz+2.55,{outline:false});for(let k=-6;k<=6;k+=2)add(new THREE.BoxGeometry(1,1,1),'#cfc6d8',cx+k,7.5,cz+2);for(const x of[-7,7]){const f=add(new THREE.PlaneGeometry(1.6,1),'#d0303a',cx+x+.8,14.5,cz,{outline:false,cast:false});f.material.side=THREE.DoubleSide}}
+// praça dos portais com o portal do Mundo 1
+const PORT=new THREE.Vector3(12,0,8);add(new THREE.CylinderGeometry(5,5.2,.25,24),'#b8b0c0',PORT.x,.12,PORT.z,{outline:false,cast:false});
+add(new THREE.TorusGeometry(2.2,.45,10,28),'#5a4a7a',PORT.x,2.6,PORT.z,{ry:Math.PI/4});
+const vort=new THREE.Mesh(new THREE.CircleGeometry(2,28),new THREE.MeshBasicMaterial({color:'#b06aff',transparent:true,opacity:.85,side:THREE.DoubleSide}));vort.position.set(PORT.x,2.6,PORT.z);vort.rotation.y=Math.PI/4;S.add(vort);const PL=new THREE.PointLight('#b06aff',10,12,2);PL.position.set(PORT.x,2.6,PORT.z+1);S.add(PL);
+// MUNDO 1: chão escuro de cemitério, longe do reino
+const W1=new THREE.Vector3(120,0,0);{const gnd=new THREE.Mesh(new THREE.CylinderGeometry(30,32,2,40),M('#4a5a3a'));gnd.position.set(W1.x,-1,W1.z);gnd.receiveShadow=true;S.add(gnd);for(let i=0;i<26;i++){const a=rnd()*6.28,d=6+rnd()*20,x=W1.x+Math.cos(a)*d,z=W1.z+Math.sin(a)*d;if(i%3)add(new THREE.BoxGeometry(.9,1.4,.25),'#8a8a96',x,.7,z,{ry:rnd()});else{add(new THREE.CylinderGeometry(.2,.3,2,5),'#4a3a2a',x,1,z);add(new THREE.IcosahedronGeometry(1.2,0),'#3a4a2a',x,2.4,z)}}
+ add(new THREE.TorusGeometry(2.2,.45,10,28),'#3a6ab8',W1.x-20,2.6,W1.z,{ry:Math.PI/2});const v2=new THREE.Mesh(new THREE.CircleGeometry(2,28),new THREE.MeshBasicMaterial({color:'#6ac8ff',transparent:true,opacity:.85,side:THREE.DoubleSide}));v2.position.set(W1.x-20,2.6,W1.z);v2.rotation.y=Math.PI/2;S.add(v2)}
+const BACK=new THREE.Vector3(W1.x-20,0,W1.z);let zone='town';
+// herói: robô 3D grátis (CC0)
+const keys={};let hero,mixer,acts={},cur,heroHP=100,kills=0,atkT=0;const target=new THREE.Vector3();let hasTarget=false;
+function play(n,fade=.2){const a=acts[n];if(!a||cur===a)return;a.reset().fadeIn(fade).play();if(cur)cur.fadeOut(fade);cur=a}
+const failLoad=()=>{document.getElementById('load').textContent='Não consegui carregar o personagem 3D.'};
+fetch(new URL('robot.json',location.href)).then(r=>r.json()).then(js=>{const b64=js.buffers[0].uri.split(',')[1];delete js.buffers[0].uri;const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+ let jb=new TextEncoder().encode(JSON.stringify(js));const jp=(4-jb.length%4)%4,bp=(4-bin.length%4)%4;const J=new Uint8Array(jb.length+jp).fill(32);J.set(jb);const B=new Uint8Array(bin.length+bp);B.set(bin);
+ const out=new Uint8Array(12+8+J.length+8+B.length),dv=new DataView(out.buffer);dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,out.length,true);dv.setUint32(12,J.length,true);dv.setUint32(16,0x4E4F534A,true);out.set(J,20);dv.setUint32(20+J.length,B.length,true);dv.setUint32(24+J.length,0x004E4942,true);out.set(B,28+J.length);
+ new GLTFLoader().parse(out.buffer,'',g=>{hero=g.scene;hero.scale.setScalar(.55);hero.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});S.add(hero);mixer=new THREE.AnimationMixer(hero);for(const c of g.animations)acts[c.name]=mixer.clipAction(c);acts.Punch.setLoop(THREE.LoopOnce);acts.Punch.clampWhenFinished=true;play('Idle',0);hero.position.set(0,0,6);makeNpcs(g);document.getElementById('load').style.opacity=0;setTimeout(()=>document.getElementById('load').remove(),500)},failLoad)}).catch(failLoad);
+// NPCs: clones do robô com cores próprias, nome e "!" de missão
+const npcs=[];const NPC=[['Batedor Kiro','#3a9a4a',8,11,'Kiro: O portal roxo leva ao Mundo 1. Derrote 5 monstros e volte aqui!'],['Borin, o Ferreiro','#c0582a',-6,6,'Borin: Na versão 3D cada arma aparece de verdade na mão do herói.'],['Zara, a Mercadora','#a04ac8',-2,-10,'Zara: Poções, capas e anéis… tudo com modelo 3D!']];
+function makeNpcs(g){for(const[n,c,x,z,t]of NPC){const m=SkeletonUtils.clone(g.scene);m.scale.setScalar(.5);m.position.set(x,0,z);m.rotation.y=Math.PI/4;m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.material=o.material.clone();if(/Main|Body|Head/i.test(o.material.name||o.name))o.material.color=new THREE.Color(c)}});S.add(m);const mx=new THREE.AnimationMixer(m);const cl=g.animations.find(a=>a.name==='Idle');mx.clipAction(cl).play();const tag=document.createElement('div');tag.innerHTML=`<b style="color:#ffc94a;font-size:20px">!</b><br>${n}`;tag.style.cssText='position:fixed;text-align:center;font:700 13px Fredoka,sans-serif;text-shadow:0 2px 0 #000;pointer-events:none;z-index:4;transform:translateX(-50%)';document.body.appendChild(tag);npcs.push({m,mx,tag,t,n})}}
+let quest=0,msgT=0;function say(t){const d=document.getElementById('msg');d.textContent=t;d.style.display='block';msgT=4}
+// inimigos: gosmas e caranguejos low-poly
+const foes=[];
+function slime(x,z){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.SphereGeometry(.9,14,10),new THREE.MeshToonMaterial({color:'#5ad06a',gradientMap:g3,transparent:true,opacity:.92}));b.position.y=.8;b.scale.y=.8;b.castShadow=true;g.add(b);const o=new THREE.Mesh(b.geometry,OUT);o.scale.setScalar(1.06);b.add(o);for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),new THREE.MeshBasicMaterial({color:'#14281a'}));e.position.set(s*.3,1.05,.72);g.add(e)}return g}
+function crab(x,z){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.SphereGeometry(.8,10,6),M('#e2563a'));b.scale.set(1.2,.55,.9);b.position.y=.6;b.castShadow=true;g.add(b);const o=new THREE.Mesh(b.geometry,OUT);o.scale.setScalar(1.07);b.add(o);for(const s of[-1,1]){const cl=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),M('#f06a48'));cl.position.set(s*1.1,.7,.6);cl.castShadow=true;g.add(cl);const e=new THREE.Mesh(new THREE.SphereGeometry(.12,6,5),new THREE.MeshBasicMaterial({color:'#111'}));e.position.set(s*.25,1.05,.5);g.add(e);for(let k=0;k<3;k++){const l=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.7,4),M('#c0402a'));l.position.set(s*(.8+k*.05),.3,-.3+k*.35);l.rotation.z=s*.9;g.add(l)}}return g}
+function spawn(){const a=rnd()*6.28,d=6+rnd()*18,x=W1.x+Math.cos(a)*d,z=W1.z+Math.sin(a)*d,cr=d>16,m=cr?crab():slime();m.position.set(x,0,z);S.add(m);const bar=document.createElement('div');bar.style.cssText='position:fixed;width:44px;height:6px;background:#2a1010;border:1px solid #000;border-radius:4px;overflow:hidden;z-index:4;pointer-events:none';bar.innerHTML='<i style="display:block;height:100%;width:100%;background:#7aff7a"></i>';document.body.appendChild(bar);foes.push({m,hp:cr?60:40,max:cr?60:40,cr,ph:rnd()*6,bar,hit:0,cd:1})}
+for(let i=0;i<9;i++)spawn();
+// números de dano flutuantes
+const pops=[];function pop(p,txt,col){const d=document.createElement('div');d.textContent=txt;d.style.cssText=`position:fixed;font:700 20px Fredoka,sans-serif;color:${col};text-shadow:0 2px 0 #000;pointer-events:none;z-index:6`;document.body.appendChild(d);pops.push({d,p:p.clone().add(new THREE.Vector3(0,2.2,0)),t:0})}
+// entrada: teclado, clique no chão, joystick, botão
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '){e.preventDefault();attack()}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+R.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+R.domElement.addEventListener('pointerdown',e=>{if(e.button===2){attack();return}if(e.pointerType==='touch')return;const v=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(v,C);if(ray.ray.intersectPlane(plane,target))hasTarget=true});
+document.getElementById('atk').addEventListener('pointerdown',e=>{e.preventDefault();attack()});
+const joy={x:0,y:0,id:null},jb=document.getElementById('joy'),jk=jb.firstElementChild;
+jb.addEventListener('pointerdown',e=>{joy.id=e.pointerId;jb.setPointerCapture(e.pointerId);jm(e)});jb.addEventListener('pointermove',e=>{if(e.pointerId===joy.id)jm(e)});
+const jend=()=>{joy.id=null;joy.x=joy.y=0;jk.style.transform=''};jb.addEventListener('pointerup',jend);jb.addEventListener('pointercancel',jend);
+function jm(e){const r=jb.getBoundingClientRect(),dx=e.clientX-r.left-60,dy=e.clientY-r.top-60,d=Math.min(40,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);joy.x=Math.cos(a)*d/40;joy.y=Math.sin(a)*d/40;jk.style.transform=`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px)`}
+function attack(){if(!hero||atkT>0)return;atkT=.6;play('Punch',.08);setTimeout(()=>{for(const f of foes){if(f.hp<=0)continue;const d=f.m.position.distanceTo(hero.position);const ang=Math.atan2(f.m.position.x-hero.position.x,f.m.position.z-hero.position.z)-hero.rotation.y;if(d<3.2&&Math.cos(ang)>.2){const dmg=12+Math.round(rnd()*10);f.hp-=dmg;f.hit=.25;pop(f.m.position,dmg,'#fff');const k=f.m.position.clone().sub(hero.position).setY(0).normalize().multiplyScalar(1.2);f.m.position.add(k);if(f.hp<=0){kills++;if(zone==='w1'&&quest<5){quest++;say(quest<5?`Missão do Kiro: ${quest}/5 monstros`:'Missão completa! Volte pelo portal azul e fale com o Kiro.')}document.getElementById('lv').textContent='Nv '+(1+Math.floor(kills/3));document.getElementById('kills').textContent=kills+' abates';f.bar.remove();setTimeout(()=>{S.remove(f.m);foes.splice(foes.indexOf(f),1);spawn()},400)}}}},220)}
+// ilha é sólida até a areia; árvores e casas bloqueiam
+function blocked(x,z){if(zone==='w1')return Math.hypot(x-W1.x,z-W1.z)>29;if(Math.hypot(x,z)>29.5)return true;if(Math.abs(x)<8&&z<-17.5&&z>-23)return true;for(const t of trees)if(Math.hypot(x-t[0],z-t[1])<t[2])return true;for(const h of houses)if(Math.abs(x-h[0])<2.6&&Math.abs(z-h[1])<2.3)return true;return false}
+const clk=new THREE.Clock(),fw=new THREE.Vector3(-1,0,-1).normalize(),rt=new THREE.Vector3(1,0,-1).normalize();
+function tick(){const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime;
+ for(let i=0;i<wpos.count;i++){const x=w0[i*3],z=w0[i*3+2];wpos.array[i*3+1]=Math.sin(x*.25+t*1.2)*.18+Math.cos(z*.3+t)*.15}wpos.needsUpdate=true;
+ vort.rotation.z=t;PL.intensity=9+Math.sin(t*3)*2;
+ if(hero){mixer.update(dt);atkT=Math.max(0,atkT-dt);
+  let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x,my=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y;
+  const dir=new THREE.Vector3();if(Math.hypot(mx,my)>.15){hasTarget=false;dir.addScaledVector(rt,mx).addScaledVector(fw,-my)}else if(hasTarget){dir.subVectors(target,hero.position).setY(0);if(dir.length()<.3){hasTarget=false;dir.set(0,0,0)}}
+  if(dir.lengthSq()>0&&atkT<=.15){dir.normalize();const sp=6.5*dt,nx=hero.position.x+dir.x*sp,nz=hero.position.z+dir.z*sp;if(!blocked(nx,hero.position.z))hero.position.x=nx;if(!blocked(hero.position.x,nz))hero.position.z=nz;const ry=Math.atan2(dir.x,dir.z);hero.rotation.y+=Math.atan2(Math.sin(ry-hero.rotation.y),Math.cos(ry-hero.rotation.y))*Math.min(1,dt*12);play('Running')}else if(atkT<=0)play('Idle');
+  if(zone==='town'&&hero.position.distanceTo(PORT)<2.2){zone='w1';hero.position.set(W1.x-16,0,W1.z);hasTarget=false;document.getElementById('zone').textContent='Mundo 1 · Castelo do Rei Lich';S.background.set('#4a3a6a');S.fog.color.set('#4a3a6a');say('Você entrou no Mundo 1! Os monstros estão por aqui.')}
+  if(zone==='w1'&&hero.position.distanceTo(BACK)<2.2){zone='town';hero.position.set(PORT.x-4,0,PORT.z+2);hasTarget=false;document.getElementById('zone').textContent='Reino de Valdoria';S.background.set('#8fd6ec');S.fog.color.set('#8fd6ec')}
+  for(const q of npcs){q.mx.update(dt);const d=q.m.position.distanceTo(hero.position);if(zone==='town'&&d<2.6&&msgT<=0)say(q.n==='Batedor Kiro'&&quest>=5?'Kiro: Muito bem, herói! Missão concluída. (+100 moedas)':q.t);const sp=q.m.position.clone().add(new THREE.Vector3(0,2.9,0)).project(C);q.tag.style.display=zone==='town'?'':'none';q.tag.style.left=((sp.x+1)/2*innerWidth)+'px';q.tag.style.top=((1-sp.y)/2*innerHeight)+'px'}
+  if(msgT>0){msgT-=dt;if(msgT<=0)document.getElementById('msg').style.display='none'}
+  C.position.copy(hero.position).add(CAMOFF);C.lookAt(hero.position);sun.position.copy(hero.position).add(new THREE.Vector3(18,30,8));sun.target.position.copy(hero.position)}
+ for(const f of foes){if(f.hp<=0){f.m.scale.multiplyScalar(.9);continue}f.ph+=dt;const b=f.m.children[0];if(!f.cr){b.scale.y=.8+Math.sin(f.ph*5)*.12;b.position.y=.8+Math.abs(Math.sin(f.ph*5))*.3}else f.m.rotation.z=Math.sin(f.ph*8)*.06;
+  if(hero&&zone==='w1'){const d=f.m.position.distanceTo(hero.position);f.cd-=dt;if(d<12&&d>1.5){const v=hero.position.clone().sub(f.m.position).setY(0).normalize().multiplyScalar((f.cr?2.4:1.8)*dt);f.m.position.add(v);f.m.rotation.y=Math.atan2(v.x,v.z)+(f.cr?Math.PI/2:0)}if(d<1.8&&f.cd<=0){f.cd=1.3;heroHP=Math.max(0,heroHP-7);pop(hero.position,'-7','#ff6a5a');document.querySelector('#hp i').style.width=heroHP+'%';if(heroHP<=0){heroHP=100;zone='town';document.getElementById('zone').textContent='Reino de Valdoria';S.background.set('#8fd6ec');S.fog.color.set('#8fd6ec');hero.position.set(0,0,6);document.querySelector('#hp i').style.width='100%'}}}
+  b.material.emissive=new THREE.Color(f.hit>0?'#ffffff':'#000000');f.hit-=dt;
+  const sp=f.m.position.clone().add(new THREE.Vector3(0,2.2,0)).project(C);f.bar.style.display=zone==='w1'?'':'none';f.bar.style.left=((sp.x+1)/2*innerWidth-22)+'px';f.bar.style.top=((1-sp.y)/2*innerHeight)+'px';f.bar.firstElementChild.style.width=Math.max(0,f.hp/f.max*100)+'%'}
+ for(let i=pops.length-1;i>=0;i--){const q=pops[i];q.t+=dt;q.p.y+=dt*1.5;const sp=q.p.clone().project(C);q.d.style.left=((sp.x+1)/2*innerWidth-10)+'px';q.d.style.top=((1-sp.y)/2*innerHeight)+'px';q.d.style.opacity=1-q.t;if(q.t>1){q.d.remove();pops.splice(i,1)}}
+ R.render(S,C);requestAnimationFrame(tick)}
+tick();
+}
+</script>
+</body>
+</html>

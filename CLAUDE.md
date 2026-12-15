@@ -8,6 +8,9 @@ execução local via `iniciar.bat` (sem dependências em runtime).
 Documentação humana em [docs/](docs/) — fases, arquitetura, segurança e ADRs.
 Glossário de domínio em [CONTEXT.md](CONTEXT.md).
 
+> **Passagem entre sessões:** leia [docs/PASSAGEM.md](docs/PASSAGEM.md) antes de
+> começar (onde o trabalho parou) e atualize-o ao terminar cada tarefa.
+
 ## Estado das Fases
 
 > **Regra de sincronização:** sempre atualizar esta seção e
