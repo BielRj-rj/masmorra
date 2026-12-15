@@ -97,3 +97,10 @@
 - Travamento: canvases de captura com `willReadFrequently` (evita leitura da GPU a cada frame), sombras 1024, pixel ratio ≤1.5.
 - Falta: interiores em 2.5D, outras casas com interior (pedido do Gabriel: todos), paredes 3D das masmorras,
   sistema Aura/Pactos/PvP.
+
+## 15/12 10h40 — v2: mundos voltaram pro 2D rápido (v2-hibrido)
+- Gabriel: "nos mundos tá tudo travando, fps muito baixo". O 2.5D do combate (`combat3d.ts`) redesenha o chão inteiro e
+  cada monstro em texturas a cada frame — pesado demais. `combat3DActive()` agora só liga com
+  `localStorage.masmorra_combat3d='1'`; padrão = renderizador 2D (teste local: ~4 FPS → ~60 FPS).
+- Reino continua 2.5D. Pra voltar o combate em 2.5D precisa reescrever: chão estático como textura única
+  e monstros como sprites (sheets) em vez de capturar canvas por frame.
