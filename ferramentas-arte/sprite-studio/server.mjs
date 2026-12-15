@@ -87,6 +87,29 @@ function sanitizeSlug(name) {
     .slice(0, 48) || 'asset';
 }
 
+function listStudioPacks() {
+  if (!fs.existsSync(STUDIO_EXPORT_DIR)) return [];
+  const packs = [];
+  for (const ent of fs.readdirSync(STUDIO_EXPORT_DIR, { withFileTypes: true })) {
+    if (!ent.isDirectory()) continue;
+    const dir = path.join(STUDIO_EXPORT_DIR, ent.name);
+    const files = fs.readdirSync(dir).sort();
+    const totalBytes = files.reduce((acc, f) => {
+      try { return acc + fs.statSync(path.join(dir, f)).size; } catch { return acc; }
+    }, 0);
+    const previewPng = files.find((f) => f === 'sheet.png' || f === 'albedo.png' || f === 'ground_clean.png' || f.endsWith('.png')) || null;
+    packs.push({
+      folder: ent.name,
+      files,
+      totalKB: Math.round(totalBytes / 102.4) / 10,
+      hasTres: files.some((f) => f.endsWith('.tres')),
+      hasTscn: files.some((f) => f.endsWith('.tscn')),
+      previewUrl: previewPng ? `/godot-assets/studio/${encodeURIComponent(ent.name)}/${encodeURIComponent(previewPng)}` : null,
+    });
+  }
+  return packs.sort((a, b) => a.folder.localeCompare(b.folder));
+}
+
 function listLibraryPngs() {
   const out = [];
   if (!fs.existsSync(GODOT_ASSETS_DIR)) return out;
@@ -231,6 +254,18 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/library' && req.method === 'GET') {
       return sendJson(res, 200, { files: listLibraryPngs() });
+    }
+    if (url.pathname === '/api/studio-packs' && req.method === 'GET') {
+      return sendJson(res, 200, { packs: listStudioPacks() });
+    }
+    if (url.pathname === '/api/studio-packs' && req.method === 'DELETE') {
+      const folder = sanitizeSlug(url.searchParams.get('folder') || '');
+      const targetDir = path.resolve(STUDIO_EXPORT_DIR, folder);
+      if (!folder || !targetDir.startsWith(STUDIO_EXPORT_DIR + path.sep) || !fs.existsSync(targetDir)) {
+        return sendJson(res, 404, { error: 'Pack não encontrado.' });
+      }
+      fs.rmSync(targetDir, { recursive: true, force: true });
+      return sendJson(res, 200, { ok: true, deleted: folder });
     }
     if (url.pathname === '/api/gemini-image' && req.method === 'POST') {
       return await handleGeminiImage(req, res);

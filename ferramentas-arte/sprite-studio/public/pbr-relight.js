@@ -1,7 +1,9 @@
 /**
- * Visualizador WebGL de Relight 2D->3D em tempo real (inspirado no Vídeo 4):
- * Ilumina qualquer sprite ou cenário 2D usando Albedo + Normal Map + Depth Map + Roughness Map
- * com luz pontual 3D arrastável colorida a 60 FPS.
+ * Visualizador WebGL de Relight 2D->3D PRO (Vídeo 4):
+ * - Albedo + Normal Map + Depth Map + Roughness Map
+ * - Luz pontual 3D arrastável + Rim Light (contraluz colorida estilo Hades/Aura)
+ * - Efeito Parallax 2.5D guiado pelo Depth Map
+ * - 5 modos de inspeção: Iluminado 3D, Dividido (Antes × Depois), Normal, Depth e Roughness
  */
 
 const VS_SRC = `
@@ -22,21 +24,49 @@ uniform sampler2D uDepth;
 uniform sampler2D uRough;
 uniform vec3 uLightPos;
 uniform vec3 uLightColor;
+uniform vec3 uRimColor;
 uniform float uLightEnergy;
 uniform float uLightRange;
 uniform float uAmbient;
 uniform float uSpecPower;
+uniform float uRimStrength;
+uniform float uParallax;
 uniform float uAspect;
+uniform float uViewMode; // 0=lit, 1=split, 2=normal, 3=depth, 4=rough
 
 void main() {
-  vec4 alb = texture2D(uAlbedo, vUv);
+  vec2 uv = vUv;
+  if (uParallax > 0.001) {
+    float d0 = texture2D(uDepth, uv).r;
+    vec2 shift = (vec2(uLightPos.x, uLightPos.y) - vec2(0.5)) * (d0 - 0.5) * uParallax * 0.045;
+    uv = clamp(uv - shift, 0.001, 0.999);
+  }
+
+  vec4 alb = texture2D(uAlbedo, uv);
   if (alb.a < 0.05) discard;
 
-  vec3 nrm = normalize(texture2D(uNormal, vUv).rgb * 2.0 - 1.0);
-  float depth = texture2D(uDepth, vUv).r;
-  float rough = clamp(texture2D(uRough, vUv).r, 0.12, 1.0);
+  vec3 nrmTex = texture2D(uNormal, uv).rgb;
+  vec3 nrm = normalize(nrmTex * 2.0 - 1.0);
+  float depth = texture2D(uDepth, uv).r;
+  float rough = clamp(texture2D(uRough, uv).r, 0.12, 1.0);
 
-  vec3 fragPos = vec3(vUv.x * uAspect, vUv.y, depth * 0.18);
+  if (uViewMode > 1.5 && uViewMode < 2.5) { gl_FragColor = vec4(nrmTex, alb.a); return; }
+  if (uViewMode > 2.5 && uViewMode < 3.5) { gl_FragColor = vec4(vec3(depth), alb.a); return; }
+  if (uViewMode > 3.5) { gl_FragColor = vec4(vec3(rough), alb.a); return; }
+
+  // Modo Split: esquerda = 2D original sem luz, direita = 3D PBR iluminado
+  if (uViewMode > 0.5 && uViewMode < 1.5) {
+    if (abs(vUv.x - 0.5) < 0.003) {
+      gl_FragColor = vec4(1.0, 0.8, 0.25, 1.0);
+      return;
+    }
+    if (vUv.x < 0.5) {
+      gl_FragColor = alb;
+      return;
+    }
+  }
+
+  vec3 fragPos = vec3(uv.x * uAspect, uv.y, depth * 0.20);
   vec3 lightPos = vec3(uLightPos.x * uAspect, uLightPos.y, uLightPos.z);
   vec3 toLight = lightPos - fragPos;
   float dist = length(toLight);
@@ -48,17 +78,19 @@ void main() {
   float ndl = max(dot(nrm, L), 0.0);
   vec3 V = vec3(0.0, 0.0, 1.0);
   vec3 H = normalize(L + V);
-  float shininess = mix(48.0, 4.0, rough);
+  float shininess = mix(52.0, 4.0, rough);
   float spec = pow(max(dot(nrm, H), 0.0), shininess) * (1.0 - rough) * uSpecPower;
 
-  // Contraste de temperatura: ambiente frio azul-ardósia vs luz pontual colorida
-  vec3 ambientCol = alb.rgb * vec3(0.65, 0.78, 1.0) * uAmbient;
+  // Rim light de borda (estilo Hades / Aura)
+  float rimFactor = pow(clamp(1.0 - max(dot(nrm, V), 0.0), 0.0, 1.0), 2.4) * uRimStrength;
+
+  vec3 ambientCol = alb.rgb * vec3(0.62, 0.76, 1.0) * uAmbient;
   vec3 litCol = alb.rgb * uLightColor * ndl * uLightEnergy * atten;
   vec3 specCol = uLightColor * spec * uLightEnergy * atten;
+  vec3 rimCol = uRimColor * rimFactor * (0.4 + 0.6 * depth);
 
-  vec3 finalCol = ambientCol + litCol + specCol;
-  // Tonemap suave estilo filmic
-  finalCol = finalCol / (finalCol + vec3(0.75)) * 1.45;
+  vec3 finalCol = ambientCol + litCol + specCol + rimCol;
+  finalCol = finalCol / (finalCol + vec3(0.72)) * 1.44;
   gl_FragColor = vec4(finalCol, alb.a);
 }
 `;
@@ -66,7 +98,7 @@ void main() {
 export class RelightRenderer {
   constructor(canvas) {
     this.canvas = canvas;
-    this.gl = canvas.getContext('webgl', { premultipliedAlpha: false, alpha: true });
+    this.gl = canvas.getContext('webgl', { premultipliedAlpha: false, alpha: true, preserveDrawingBuffer: true });
     this.ready = false;
     this.textures = {};
     this.aspect = 1;
@@ -79,6 +111,9 @@ export class RelightRenderer {
     const sh = gl.createShader(type);
     gl.shaderSource(sh, src);
     gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      console.error('Relight shader error:', gl.getShaderInfoLog(sh));
+    }
     return sh;
   }
 
@@ -113,13 +148,7 @@ export class RelightRenderer {
     if (!this.gl) return;
     const gl = this.gl;
     this.aspect = albedoImg.width / Math.max(1, albedoImg.height);
-    const mapPairs = [
-      ['albedo', albedoImg],
-      ['normal', normalImg],
-      ['depth', depthImg],
-      ['rough', roughImg],
-    ];
-    for (const [k, img] of mapPairs) {
+    for (const [k, img] of [['albedo', albedoImg], ['normal', normalImg], ['depth', depthImg], ['rough', roughImg]]) {
       gl.bindTexture(gl.TEXTURE_2D, this.textures[k]);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
     }
@@ -136,13 +165,7 @@ export class RelightRenderer {
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
     gl.useProgram(this.prog);
-    const units = [
-      ['uAlbedo', 'albedo', 0],
-      ['uNormal', 'normal', 1],
-      ['uDepth', 'depth', 2],
-      ['uRough', 'rough', 3],
-    ];
-    for (const [uName, tKey, unit] of units) {
+    for (const [uName, tKey, unit] of [['uAlbedo', 'albedo', 0], ['uNormal', 'normal', 1], ['uDepth', 'depth', 2], ['uRough', 'rough', 3]]) {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, this.textures[tKey]);
       gl.uniform1i(gl.getUniformLocation(this.prog, uName), unit);
@@ -150,11 +173,15 @@ export class RelightRenderer {
 
     gl.uniform3f(gl.getUniformLocation(this.prog, 'uLightPos'), opts.lx, opts.ly, opts.lz);
     gl.uniform3f(gl.getUniformLocation(this.prog, 'uLightColor'), opts.r, opts.g, opts.b);
+    gl.uniform3f(gl.getUniformLocation(this.prog, 'uRimColor'), opts.rimR ?? 0.35, opts.rimG ?? 0.78, opts.rimB ?? 1.0);
     gl.uniform1f(gl.getUniformLocation(this.prog, 'uLightEnergy'), opts.energy);
     gl.uniform1f(gl.getUniformLocation(this.prog, 'uLightRange'), opts.range);
     gl.uniform1f(gl.getUniformLocation(this.prog, 'uAmbient'), opts.ambient);
     gl.uniform1f(gl.getUniformLocation(this.prog, 'uSpecPower'), opts.spec);
+    gl.uniform1f(gl.getUniformLocation(this.prog, 'uRimStrength'), opts.rim ?? 0.65);
+    gl.uniform1f(gl.getUniformLocation(this.prog, 'uParallax'), opts.parallax ?? 0.45);
     gl.uniform1f(gl.getUniformLocation(this.prog, 'uAspect'), this.aspect);
+    gl.uniform1f(gl.getUniformLocation(this.prog, 'uViewMode'), Number(opts.viewMode ?? 0));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 }

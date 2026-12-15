@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Masmorra Sprite Studio — Nano Banana + Godot 4.8</title>
+  <title>Masmorra Sprite Studio PRO — Nano Banana + Godot 4.8</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="badge">MASMORRA STUDIO</span>
-      <strong>Sprite, Paper-Doll, Scene &amp; 3D Relight</strong>
+      <span class="badge">MASMORRA STUDIO PRO</span>
+      <strong>Sprite 4-Dir, Paper-Doll Rig, Cena &amp; 3D PBR Relight</strong>
     </div>
     <div class="api-bar">
       <label class="field-inline">
@@ -23,21 +23,22 @@
       </label>
       <label class="field-inline">
         <span>Gemini Key</span>
-        <input id="apiKeyInput" type="password" placeholder="Opcional (ou use Modo Offline / .env)" autocomplete="off">
+        <input id="apiKeyInput" type="password" placeholder="Opcional (ou Modo Offline / .env)" autocomplete="off">
       </label>
       <span id="envBadge" class="pill muted">Modo Offline pronto</span>
     </div>
   </header>
 
   <nav class="tabs">
-    <button class="tab-btn active" data-tab="animator">🎬 1. Sprite Animator (Sprite Hop)</button>
-    <button class="tab-btn" data-tab="paperdoll">🧩 2. Paper-Doll (17 Camadas)</button>
-    <button class="tab-btn" data-tab="scene">🗺️ 3. Cena → Assets Jogáveis</button>
-    <button class="tab-btn" data-tab="relight">💡 4. 2D → 3D PBR &amp; Luz ao Vivo</button>
+    <button class="tab-btn active" data-tab="animator">🎬 1. Sprite Animator PRO (4-Dir)</button>
+    <button class="tab-btn" data-tab="paperdoll">🧩 2. Paper-Doll &amp; Rig 2D (Vídeo 1)</button>
+    <button class="tab-btn" data-tab="scene">🗺️ 3. Cena → Godot .tscn (Vídeo 2)</button>
+    <button class="tab-btn" data-tab="relight">💡 4. 2D → 3D PBR &amp; Luz ao Vivo (Vídeo 4)</button>
+    <button class="tab-btn" data-tab="bible">✅ 5. Style Bible &amp; Packs Godot</button>
   </nav>
 
   <main class="workspace">
-    <!-- ==================== ABA 1: SPRITE ANIMATOR ==================== -->
+    <!-- ==================== ABA 1: SPRITE ANIMATOR PRO ==================== -->
     <section id="tab-animator" class="tab-panel active">
       <aside class="panel controls">
         <h3>1. Referência &amp; Geração</h3>
@@ -52,18 +53,20 @@
         </div>
 
         <div class="grid2">
-          <label>Estilo
-            <select id="animStyle">
-              <option value="hades">Hades Action Fantasy</option>
-              <option value="hd2d">HD-2D Pixel Art</option>
-              <option value="chibi">Chibi Anime 2D</option>
+          <label>Preset de Grade
+            <select id="animPreset">
+              <option value="4x1">1 Direção × 4 quadros</option>
+              <option value="6x1">1 Direção × 6 quadros</option>
+              <option value="6x4">4 Direções × 6 (Ataque Masmorra)</option>
+              <option value="8x4">4 Direções × 8 (Walk Fluido)</option>
+              <option value="9x4">4 Direções × 9 (Padrão LPC Antigo)</option>
             </select>
           </label>
-          <label>Visão
-            <select id="animView">
-              <option value="2.5D angled 26-degree isometric">2.5D Isométrico 26°</option>
-              <option value="top-down 3/4 RPG">Top-Down 3/4</option>
-              <option value="side-view platformer">Lado / Plataforma</option>
+          <label>Célula Export
+            <select id="animCellSize">
+              <option value="64">64×64 (Pixel HD-2D)</option>
+              <option value="128">128×128 (Crisp 2.5D)</option>
+              <option value="256" selected>256×256 (Hades HD)</option>
             </select>
           </label>
         </div>
@@ -71,39 +74,43 @@
         <div class="grid2">
           <label>Ação
             <select id="animAction">
-              <option value="idle">Idle (Respiração 4f)</option>
-              <option value="walk" selected>Walk / Corrida (4f)</option>
-              <option value="attack">Ataque + Smear Frame (4f)</option>
-              <option value="dash">Dash / Esquiva (4f)</option>
-              <option value="cast">Conjurar Aura Hexágono (4f)</option>
-              <option value="turnaround">4 Vistas (Frente/Lado/Costas/Atk)</option>
+              <option value="walk" selected>Walk / Corrida (Ciclo real)</option>
+              <option value="idle">Idle (Respiração)</option>
+              <option value="attack">Ataque + Smear Frame</option>
+              <option value="dash">Dash / Esquiva</option>
+              <option value="cast">Conjurar Aura Hexágono</option>
             </select>
           </label>
-          <label>Direção
+          <label>Direção / Formato
             <select id="animDir">
-              <option value="side profile facing right">Lado (Direita)</option>
-              <option value="front 3/4 facing camera">Frente 3/4</option>
-              <option value="back view facing away">Costas</option>
+              <option value="4dir">4 Direções (Costas/Esq/Frente/Dir)</option>
+              <option value="side">Lado (Direita)</option>
+              <option value="front">Frente 3/4</option>
+              <option value="back">Costas 3/4</option>
             </select>
           </label>
         </div>
 
+        <div class="row checks">
+          <label><input id="animBaldBase" type="checkbox"> Corpo careca neutro (para modular)</label>
+        </div>
+
         <label>Descrição extra (opcional)
-          <input id="animExtra" type="text" placeholder="ex: espada rúnica ciano, capa vermelha esvoaçando">
+          <input id="animExtra" type="text" placeholder="ex: guerreiro compacto 3/4, armadura prata, espada azul">
         </label>
 
         <div class="row">
           <button id="animGenerateBtn" class="btn primary grow">✨ Gerar com Nano Banana</button>
-          <button id="animCopyPromptBtn" class="btn" title="Copiar prompt otimizado para AI Studio">📋 Prompt</button>
+          <button id="animCopyPromptBtn" class="btn" title="Copiar prompt calibrado com Style Bible">📋 Prompt</button>
         </div>
 
         <hr>
-        <h3>2. Recorte &amp; Alinhamento</h3>
+        <h3>2. Recorte Anti-Halo &amp; Alinhamento</h3>
         <div class="row">
           <label class="btn sm grow">📁 Importar Sheet Pronto <input type="file" id="animSheetFile" accept="image/*" hidden></label>
         </div>
         <div class="grid2">
-          <label>Colunas <input id="animCols" type="number" min="1" max="12" value="4"></label>
+          <label>Colunas <input id="animCols" type="number" min="1" max="16" value="4"></label>
           <label>Linhas <input id="animRows" type="number" min="1" max="8" value="1"></label>
         </div>
         <label><span>Remover Fundo (Tolerância: <b id="animTolVal">34</b>)</span>
@@ -112,20 +119,33 @@
         <label><span>Suavizar Borda / Anti-Halo (<b id="animFeatherVal">16</b>)</span>
           <input id="animFeather" type="range" min="0" max="45" value="16">
         </label>
+        <div class="grid2">
+          <label><span>Defringe (<b id="animDefringeVal">2</b>x)</span>
+            <input id="animDefringe" type="range" min="0" max="5" value="2">
+          </label>
+          <label><span>Contorno (<b id="animOutlineVal">0</b>px)</span>
+            <input id="animOutline" type="range" min="0" max="2" value="0">
+          </label>
+        </div>
         <div class="row checks">
           <label><input id="animRemoveBg" type="checkbox" checked> Remover fundo</label>
+          <label><input id="animCleanSpill" type="checkbox" checked> Limpar vazamento</label>
           <label><input id="animAlignFeet" type="checkbox" checked> Alinhar pés</label>
-          <label><input id="animPixelArt" type="checkbox"> Pixel Art</label>
+          <label><input id="animPixelArt" type="checkbox"> Pixel Art nítido</label>
         </div>
-        <button id="animReprocessBtn" class="btn full">⚙️ Reprocessar &amp; Alinhar Frames</button>
+        <button id="animReprocessBtn" class="btn full">⚙️ Reprocessar &amp; Medir Qualidade (QC)</button>
 
         <hr>
         <h3>3. Exportar para Godot 4.8</h3>
-        <label>Nome do Pack <input id="animPackName" type="text" value="hero_walk_hades"></label>
+        <label>Nome do Pack <input id="animPackName" type="text" value="hero_walk_4dir"></label>
         <div class="row">
           <button id="animExportGodotBtn" class="btn accent grow">🚀 Salvar na Godot (.png + .tres)</button>
-          <button id="animDownloadPngBtn" class="btn">PNG</button>
-          <button id="animDownloadJsonBtn" class="btn">JSON</button>
+          <button id="animSendToPbrBtn" class="btn" title="Testar luz 3D PBR neste sprite">💡 3D</button>
+        </div>
+        <div class="row">
+          <button id="animDownloadPngBtn" class="btn sm grow">Baixar PNG</button>
+          <button id="animDownloadJsonBtn" class="btn sm grow">Baixar JSON</button>
+          <button id="animDownloadTresBtn" class="btn sm grow">Baixar .tres</button>
         </div>
       </aside>
 
@@ -136,7 +156,8 @@
               <button id="animPlayBtn" class="btn sm primary">⏸ Pausar</button>
               <label class="field-inline"><span>FPS</span><input id="animFps" type="range" min="2" max="24" value="10"><b id="animFpsVal">10</b></label>
               <label class="check-inline"><input id="animOnion" type="checkbox"> Onion Skin</label>
-              <label class="check-inline"><input id="animSquash" type="checkbox"> Squash/Bounce</label>
+              <label class="check-inline"><input id="animCompareLpc" type="checkbox"> 👁️ Comparar c/ Guerreiro Antigo</label>
+              <label class="check-inline"><input id="animShowGrid" type="checkbox" checked> Linha dos pés</label>
             </div>
             <div class="bg-switches">
               <button class="bg-sw active" data-bg="checker">Xadrez</button>
@@ -145,32 +166,50 @@
               <button class="bg-sw" data-bg="valdoria">Valdoria</button>
             </div>
           </div>
-          <div class="canvas-stage bg-checker" id="animStageWrap">
-            <canvas id="animPreviewCanvas" width="320" height="320"></canvas>
+
+          <div class="dir-bar" style="margin-bottom:8px;">
+            <span class="hint">Direção ativa (ou use <b>W A S D</b>):</span>
+            <button class="btn sm dir-btn active-toggle" data-row="-1">Todas</button>
+            <button class="btn sm dir-btn" data-row="0">↑ Costas (L0)</button>
+            <button class="btn sm dir-btn" data-row="1">← Esquerda (L1)</button>
+            <button class="btn sm dir-btn" data-row="2">↓ Frente (L2)</button>
+            <button class="btn sm dir-btn" data-row="3">→ Direita (L3)</button>
           </div>
+
+          <div class="canvas-stage bg-checker" id="animStageWrap">
+            <canvas id="animPreviewCanvas" width="460" height="330"></canvas>
+          </div>
+
           <div class="offset-bar">
-            <span>Frame ativo: <b id="animActiveIdx">0</b></span>
-            <label>Offset X <input id="animOffX" type="number" value="0" style="width:62px"></label>
-            <label>Offset Y <input id="animOffY" type="number" value="0" style="width:62px"></label>
-            <span class="hint">Clique num quadro abaixo para ajustar fino (dx/dy)</span>
+            <span>Frame: <b id="animActiveIdx">0</b></span>
+            <label>Offset X <input id="animOffX" type="number" value="0" style="width:60px"></label>
+            <label>Offset Y <input id="animOffY" type="number" value="0" style="width:60px"></label>
+            <button id="animFlipFrameBtn" class="btn sm">↔ Flip H</button>
+            <button id="animDupFrameBtn" class="btn sm">⧉ Duplicar</button>
+            <button id="animDelFrameBtn" class="btn sm danger">🗑 Apagar</button>
+          </div>
+
+          <div id="animQcBar" class="qc-bar" style="margin-top:8px;">
+            <span class="qc-badge qc-A" id="animQcGrade">QC pronto</span>
+            <span id="animQcText" class="hint">Carregue um sheet (ex.: sprites/guerreiro_walk.png) ou gere com Nano Banana.</span>
           </div>
         </div>
 
         <div class="panel strip-card">
           <div class="strip-head">
             <strong>Quadros extraídos</strong>
-            <span id="animStatus" class="status-msg">Carregue um sheet ou gere com Nano Banana.</span>
+            <span id="animStatus" class="status-msg">Dica: carregue sprites/guerreiro_walk.png para ver o padrão 9×4 do jogo!</span>
           </div>
           <div id="animFrameStrip" class="frame-strip"></div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== ABA 2: PAPER-DOLL 17 CAMADAS ==================== -->
+    <!-- ==================== ABA 2: PAPER-DOLL & RIG 2D ==================== -->
     <section id="tab-paperdoll" class="tab-panel">
       <aside class="panel controls">
-        <h3>Paper-Doll Decomposer (Vídeo 1)</h3>
-        <p class="desc">Separa 1 personagem de referência em camadas independentes (Corpo + Rosto/Roupas) em apenas 2 prompts para criação de personagem modular na Godot.</p>
+        <h3>Paper-Doll &amp; Rig 2D Modular (Vídeo 1)</h3>
+        <p class="desc">Prompts calibrados para <b>corpo base careca e articulado</b> (sem cabelo duplicado!), permitindo testar animação real de ossos e trocar qualquer peça de roupa/arma na hora.</p>
         <div class="dropzone" id="pdRefDrop">
           <input type="file" id="pdRefFile" accept="image/*" hidden>
           <img id="pdRefPreview" class="ref-thumb" hidden alt="">
@@ -178,41 +217,49 @@
         </div>
 
         <div class="row">
-          <button id="pdGenBodyBtn" class="btn primary grow">✨ Prompt 1: Corpo (6 camadas)</button>
-          <button id="pdCopyBodyBtn" class="btn">📋</button>
+          <button id="pdGenBodyBtn" class="btn primary grow">✨ Prompt 1: Corpo Careca (6 partes)</button>
+          <button id="pdCopyBodyBtn" class="btn" title="Copiar Prompt 1">📋</button>
         </div>
         <div class="row">
-          <button id="pdGenFaceBtn" class="btn primary grow">✨ Prompt 2: Rosto/Acess. (6 camadas)</button>
-          <button id="pdCopyFaceBtn" class="btn">📋</button>
+          <button id="pdGenFaceBtn" class="btn primary grow">✨ Prompt 2: Rosto/Cabelo/Gear (6)</button>
+          <button id="pdCopyFaceBtn" class="btn" title="Copiar Prompt 2">📋</button>
         </div>
 
         <hr>
-        <h3>Ou importar folha 2×3 pronta (Offline)</h3>
+        <h3>Ou importar folha 3×2 pronta (Offline)</h3>
         <div class="row">
           <label class="btn sm grow">📁 Folha Corpo (6) <input type="file" id="pdBodySheetFile" accept="image/*" hidden></label>
-          <label class="btn sm grow">📁 Folha Rosto (6) <input type="file" id="pdFaceSheetFile" accept="image/*" hidden></label>
+          <label class="btn sm grow">📁 Folha Rosto/Gear (6) <input type="file" id="pdFaceSheetFile" accept="image/*" hidden></label>
         </div>
         <label><span>Tolerância de fundo (<b id="pdTolVal">34</b>)</span>
           <input id="pdTol" type="range" min="0" max="100" value="34">
         </label>
-        <div class="row checks">
-          <label><input id="pdBreathe" type="checkbox" checked> Respiração Viva</label>
-          <label><input id="pdBlink" type="checkbox" checked> Piscar Olhos</label>
-        </div>
 
         <hr>
-        <label>Nome do Paper-Doll <input id="pdPackName" type="text" value="hero_paperdoll"></label>
-        <button id="pdExportGodotBtn" class="btn accent full">🚀 Salvar Camadas + layers.json na Godot</button>
+        <h3>Simulador de Rig 2D (60 FPS)</h3>
+        <div class="row">
+          <button class="btn sm pd-anim-btn active-toggle" data-anim="idle">Idle</button>
+          <button class="btn sm pd-anim-btn" data-anim="run">Correndo</button>
+          <button class="btn sm pd-anim-btn" data-anim="attack">Ataque</button>
+          <label class="check-inline"><input id="pdBlink" type="checkbox" checked> Piscar</label>
+        </div>
+        <p class="hint">Clique e arraste qualquer camada selecionada direto no palco para alinhar o encaixe fino!</p>
+
+        <hr>
+        <label>Nome do Rig <input id="pdPackName" type="text" value="hero_paperdoll_rig"></label>
+        <button id="pdExportGodotBtn" class="btn accent full">🚀 Salvar Camadas + paperdoll.tscn + layers.json na Godot</button>
         <div id="pdStatus" class="status-msg"></div>
       </aside>
 
       <div class="stage-col">
         <div class="panel pd-layout">
-          <div class="canvas-stage bg-checker" style="min-height:360px">
-            <canvas id="pdCanvas" width="380" height="380"></canvas>
+          <div class="canvas-stage bg-checker" style="min-height:390px">
+            <canvas id="pdCanvas" width="380" height="390"></canvas>
           </div>
           <div class="pd-layers-list">
-            <strong>Camadas (clique para ligar/desligar e ajustar Y)</strong>
+            <div class="strip-head">
+              <strong>Camadas do Rig (visível · X · Y · Escala · Trocar PNG)</strong>
+            </div>
             <div id="pdLayerRows"></div>
           </div>
         </div>
@@ -222,8 +269,8 @@
     <!-- ==================== ABA 3: SCENE-TO-GAME ==================== -->
     <section id="tab-scene" class="tab-panel">
       <aside class="panel controls">
-        <h3>Cena 2D → Assets Jogáveis (Vídeo 2)</h3>
-        <p class="desc">Suba 1 ilustração de mapa (ex.: Praça, Floresta, Masmorra). A ferramenta detecta objetos, reconstrói o chão limpo e recorta cada prop para a Godot.</p>
+        <h3>Cena 2D → Cena Godot .tscn (Vídeo 2)</h3>
+        <p class="desc">Suba 1 ilustração de mapa. Detecte objetos (Gemini Vision ou arraste caixas manualmente), reconstrua o chão limpo e exporte os props + <b>scene.tscn com Y-Sort</b> pronto para a Godot.</p>
         <div class="dropzone" id="scRefDrop">
           <input type="file" id="scRefFile" accept="image/*" hidden>
           <span id="scRefLabel">Clique ou arraste 1 imagem de cenário</span>
@@ -231,20 +278,26 @@
 
         <button id="scDetectBtn" class="btn primary full">🔍 1. Detectar Objetos (Gemini Vision)</button>
         <button id="scCleanGroundBtn" class="btn primary full">🧹 2. Reconstruir Chão Limpo (Nano Banana)</button>
-        <button id="scExtractBtn" class="btn full">✂️ 3. Extrair Todos os Props Recortados</button>
-        <p class="hint">Dica offline: você também pode clicar e arrastar na imagem ao lado para marcar manualmente qualquer casa/árvore/prop!</p>
+        <label><span>Tolerância do recorte de props (<b id="scTolVal">28</b>)</span>
+          <input id="scTol" type="range" min="0" max="90" value="28">
+        </label>
+        <button id="scExtractBtn" class="btn full">✂️ 3. Extrair Todos os Props (Anti-Halo)</button>
+
+        <hr>
+        <h3>Objetos Marcados (<span id="scBoxCount">0</span>)</h3>
+        <div id="scBoxList" class="sc-box-list"></div>
 
         <hr>
         <label>Nome da Cena <input id="scPackName" type="text" value="valdoria_scene"></label>
-        <button id="scExportGodotBtn" class="btn accent full">🚀 Salvar Chão + Props + scene_layout.json na Godot</button>
+        <button id="scExportGodotBtn" class="btn accent full">🚀 Salvar Chão + Props + scene.tscn na Godot</button>
         <div id="scStatus" class="status-msg"></div>
       </aside>
 
       <div class="stage-col">
         <div class="panel">
           <div class="strip-head">
-            <strong>Cena + Caixas de Detecção (arraste para adicionar caixa manual)</strong>
-            <button id="scClearBoxesBtn" class="btn sm">Limpar caixas</button>
+            <strong>Cena + Caixas de Detecção (arraste para marcar qualquer prop)</strong>
+            <button id="scClearBoxesBtn" class="btn sm danger">Limpar caixas</button>
           </div>
           <div class="scene-wrap">
             <canvas id="scCanvas" width="760" height="440"></canvas>
@@ -257,11 +310,11 @@
       </div>
     </section>
 
-    <!-- ==================== ABA 4: 2D -> 3D PBR & RELIGHT ==================== -->
+    <!-- ==================== ABA 4: 2D -> 3D PBR & RELIGHT PRO ==================== -->
     <section id="tab-relight" class="tab-panel">
       <aside class="panel controls">
         <h3>2D → 3D PBR &amp; Luz ao Vivo (Vídeo 4)</h3>
-        <p class="desc">Gera <b>Normal Map</b>, <b>Depth Map</b> e <b>Roughness Map</b> a partir de qualquer sprite ou cenário 2D (instantâneo offline!) e testa com luz 3D arrastável em tempo real.</p>
+        <p class="desc">Gera <b>Normal Map</b>, <b>Depth Map</b> e <b>Roughness Map</b> instantaneamente offline e testa com luz 3D arrastável, <b>Rim Light de Aura</b>, <b>Parallax 2.5D</b> e comparador <b>Antes × Depois</b>.</p>
         <div class="dropzone" id="rlRefDrop">
           <input type="file" id="rlRefFile" accept="image/*" hidden>
           <span id="rlRefLabel">Clique ou arraste qualquer sprite ou cenário</span>
@@ -272,7 +325,14 @@
         </div>
 
         <hr>
-        <h3>Geração de Mapas PBR</h3>
+        <h3>Mapas PBR &amp; Modo de Vista</h3>
+        <div class="row">
+          <button class="btn sm rl-view-btn active-toggle" data-mode="0">3D Lit</button>
+          <button class="btn sm rl-view-btn" data-mode="1">Antes×Depois</button>
+          <button class="btn sm rl-view-btn" data-mode="2">Normal</button>
+          <button class="btn sm rl-view-btn" data-mode="3">Depth</button>
+          <button class="btn sm rl-view-btn" data-mode="4">Rough</button>
+        </div>
         <label><span>Força do Relevo / Normal (<b id="rlNormStrVal">3.5</b>)</span>
           <input id="rlNormStr" type="range" min="0.5" max="10" step="0.1" value="3.5">
         </label>
@@ -282,10 +342,14 @@
         <label class="check-inline"><input id="rlInvertY" type="checkbox"> Inverter Normal Y (DirectX vs OpenGL/Godot)</label>
 
         <hr>
-        <h3>Luz Pontual 3D (arraste na imagem!)</h3>
+        <h3>Luz 3D + Rim Light de Aura</h3>
         <div class="grid2">
-          <label>Cor da Luz <input id="rlColor" type="color" value="#ffaa44"></label>
+          <label>Cor Luz <input id="rlColor" type="color" value="#ffaa44"></label>
+          <label>Cor Rim (Aura) <input id="rlRimColor" type="color" value="#55ccff"></label>
+        </div>
+        <div class="grid2">
           <label><span>Altura Z (<b id="rlZVal">0.28</b>)</span><input id="rlZ" type="range" min="0.06" max="0.9" step="0.02" value="0.28"></label>
+          <label><span>Parallax 3D (<b id="rlParVal">0.45</b>)</span><input id="rlPar" type="range" min="0" max="1.5" step="0.05" value="0.45"></label>
         </div>
         <label><span>Intensidade (<b id="rlEnergyVal">2.4</b>)</span>
           <input id="rlEnergy" type="range" min="0.2" max="5.0" step="0.1" value="2.4">
@@ -296,9 +360,10 @@
         <label><span>Luz Ambiente Fria (<b id="rlAmbVal">0.28</b>)</span>
           <input id="rlAmb" type="range" min="0.0" max="1.0" step="0.02" value="0.28">
         </label>
-        <label><span>Brilho Especular (<b id="rlSpecVal">0.75</b>)</span>
-          <input id="rlSpec" type="range" min="0.0" max="2.0" step="0.05" value="0.75">
-        </label>
+        <div class="grid2">
+          <label><span>Especular (<b id="rlSpecVal">0.75</b>)</span><input id="rlSpec" type="range" min="0.0" max="2.0" step="0.05" value="0.75"></label>
+          <label><span>Força Rim (<b id="rlRimVal">0.65</b>)</span><input id="rlRim" type="range" min="0.0" max="2.0" step="0.05" value="0.65"></label>
+        </div>
 
         <hr>
         <label>Nome do Material <input id="rlPackName" type="text" value="hades_pbr_sprite"></label>
@@ -309,12 +374,12 @@
       <div class="stage-col">
         <div class="panel">
           <div class="strip-head">
-            <strong>Preview WebGL 3D em Tempo Real — clique ou arraste o mouse para mover a luz!</strong>
+            <strong>Preview WebGL 3D — arraste o mouse para mover a luz e o Parallax!</strong>
             <div class="row">
-              <button class="btn sm rl-preset" data-color="#ffaa44" data-amb="0.22">🔥 Tocha</button>
-              <button class="btn sm rl-preset" data-color="#55ccff" data-amb="0.26">❄️ Arcano</button>
-              <button class="btn sm rl-preset" data-color="#55ff88" data-amb="0.18">🧪 Tóxico</button>
-              <button class="btn sm rl-preset" data-color="#fff0cc" data-amb="0.55">☀️ Dia</button>
+              <button class="btn sm rl-preset" data-color="#ffaa44" data-rim="#55ccff" data-amb="0.22">🔥 Tocha</button>
+              <button class="btn sm rl-preset" data-color="#55ccff" data-rim="#ffbb33" data-amb="0.26">❄️ Arcano</button>
+              <button class="btn sm rl-preset" data-color="#55ff88" data-rim="#b566ff" data-amb="0.18">🧪 Tóxico</button>
+              <button class="btn sm rl-preset" data-color="#fff0cc" data-rim="#7aa8ff" data-amb="0.52">☀️ Dia</button>
             </div>
           </div>
           <div class="relight-stage-wrap">
@@ -327,6 +392,47 @@
           <figure><canvas id="rlMapNormal" width="180" height="140"></canvas><figcaption>Normal Map</figcaption></figure>
           <figure><canvas id="rlMapDepth" width="180" height="140"></canvas><figcaption>Depth Map</figcaption></figure>
           <figure><canvas id="rlMapRough" width="180" height="140"></canvas><figcaption>Roughness</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 5: STYLE BIBLE & PACKS GODOT ==================== -->
+    <section id="tab-bible" class="tab-panel">
+      <aside class="panel controls">
+        <h3>Style Bible Global (Consistência Total)</h3>
+        <p class="desc">Tudo que você definir aqui é injetado automaticamente nos prompts das Abas 1, 2 e 3 — garantindo que heróis, roupas, monstros, árvores e casas tenham <b>o mesmo ângulo, proporção e traço</b>.</p>
+
+        <label>Preset de Direção de Arte
+          <select id="biblePreset">
+            <option value="hd2d_drakantos">HD-2D Pixel Art Coeso (Drakantos / Octopath — 100% compatível com Reino atual)</option>
+            <option value="hades_34">Hades / Wakfu 3/4 Estilizado (Traço limpo, cel-shading, proporção compacta 3/4)</option>
+            <option value="chibi_top">Tales of Pirates / Ragnarok Chibi 3/4 (Proporção 3 cabeças, vibrante)</option>
+          </select>
+        </label>
+
+        <label>Ângulo de Câmera Travado
+          <input id="bibleCamera" type="text" value="2.5D top-down 3/4 RPG perspective (26-degree elevation, slightly looking down at shoulders and top of head)">
+        </label>
+
+        <label>Proporção do Personagem
+          <input id="bibleProportions" type="text" value="compact heroic RPG proportions (4 to 4.5 heads tall, clear readable silhouette at game scale, sturdy boots)">
+        </label>
+
+        <label>Regras de Traço, Luz e Paleta
+          <textarea id="bibleRules" rows="5"></textarea>
+        </label>
+
+        <button id="bibleSaveBtn" class="btn primary full">💾 Salvar Style Bible (aplica em todas as abas)</button>
+        <div id="bibleStatus" class="status-msg"></div>
+      </aside>
+
+      <div class="stage-col">
+        <div class="panel">
+          <div class="strip-head">
+            <strong>Packs Exportados para a Godot (<code>client-godot/assets/studio/</code>)</strong>
+            <button id="packsRefreshBtn" class="btn sm">↻ Atualizar Lista</button>
+          </div>
+          <div id="packsGrid" class="packs-grid"></div>
         </div>
       </div>
     </section>
