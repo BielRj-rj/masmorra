@@ -384,7 +384,7 @@ export function hideTown3D(): void {
 
 /** Draws the town in 2.5D over the 2D canvas (same box) and maps clicks on the 3D ground to world coords. */
 export function renderTown3D(host: HTMLCanvasElement & { _pick?: (cx: number, cy: number) => { x: number; y: number } | null }, inTown: boolean): void {
-  if (!isVisual3D() || !inTown || !host.clientWidth) { hideTown3D(); host._pick = undefined; return; }
+  if (!isVisual3D() || !inTown || !host.clientWidth) { hideTown3D(); if (!isVisual3D()) host._pick = undefined; return; }
   if (!T) {
     if (!building && townScene.isBackgroundBuilt) { building = true; void build(host); }
     return;

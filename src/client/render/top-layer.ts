@@ -3,7 +3,8 @@
 import { drawOutlinedLabel } from './canvas-shapes';
 
 /** A draw call keyed by its ground y; scenes sort these so nearer things cover farther ones. */
-export type DepthSortedDraw = [y: number, draw: () => void];
+/** y sorts the draw; the optional x and static cache key let the 2.5D view turn it into a billboard. */
+export type DepthSortedDraw = [y: number, draw: () => void, x?: number, key?: string];
 
 export interface PlacedLabel {
   x: number;

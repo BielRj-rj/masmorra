@@ -101,7 +101,7 @@ export function wireTownInput(): void {
   // Town canvas pointer / touch joystick
   const c = requireElement<ViewportCanvas>('town');
   const w2 = (e: { clientX: number; clientY: number }): { x: number; y: number } | null => {
-    if (c._pick && !hubLocation.room && !hubLocation.zone) return c._pick(e.clientX, e.clientY);
+    if (c._pick && !hubLocation.room) return c._pick(e.clientX, e.clientY);
     const r = c.getBoundingClientRect();
     const v = c._v;
     if (!v) return null;
