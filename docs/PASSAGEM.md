@@ -55,3 +55,10 @@
   habilidades montáveis (formato + efeito), "Pactos de Risco" e mundo aberto sandbox sem partes chatas; testar no Mundo 0 (#21).
 - Gabriel pediu o jogo em **2.5D híbrido**: feito um teste separado (`prototipos/hibrido-2.5d/`), publicado como artefato
   "Masmorra — teste 2.5D híbrido". Aguardando a opinião dele e do sócio antes de abrir Issue e mexer no jogo.
+
+## 14/12 23h30 — DECIDIDO: v2 = 2.5D híbrido + sistema de Aura/Sandbox do sócio (Issue #23)
+- Gabriel aprovou mudar tudo: visual 2.5D híbrido + proposta do sócio, **tudo junto**.
+- Decisões: sem classes (100% livre), estilo de Aura escolhido livremente, zonas de PvP já agora.
+- Trabalho na branch **`v2-hibrido`** (a `main` continua sendo o jogo atual que o servidor do Gabriel baixa).
+  Spec completa: `docs/fases/v2/spec.md` (na branch v2-hibrido).
+- #6 e #10 do sócio mudam de rumo (renderização passa a ser Three.js) — avisado na #23.
