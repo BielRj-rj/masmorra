@@ -35,26 +35,13 @@ import { renderTownBackgroundArea } from '../world/town-background';
 import {
   drawArcaneTowerFront,
   drawArenaFloor,
-  drawArenaWall,
-  drawArenaWallFront,
   drawDockFront,
-  drawFountain,
   drawGuildHallFront,
   drawHomeGarden,
-  drawKiroCamp,
-  drawKiroFront,
   drawLake,
-  drawMarketStall,
-  drawMarketStallFront,
-  drawObelisk,
-  drawPlazaArch,
   drawPlazaFloor,
-  drawQuestBoard,
   drawScarecrow,
   drawShip,
-  drawStreetLamp,
-  drawWell,
-  drawWindmill,
   drawWorkshopFront,
   drawWorldPortal,
 } from '../world/town-render';
@@ -402,6 +389,163 @@ function castle(scene: THREE.Scene): void {
   }
 }
 
+// ---------- 3D landmarks built from simple shapes + kit pieces ----------
+const M = {
+  wood: new THREE.MeshLambertMaterial({ color: '#7a5230' }),
+  darkWood: new THREE.MeshLambertMaterial({ color: '#4a3020' }),
+  stone: new THREE.MeshLambertMaterial({ color: '#9a958c' }),
+  darkStone: new THREE.MeshLambertMaterial({ color: '#5d5a62' }),
+  sand: new THREE.MeshLambertMaterial({ color: '#d8b98a' }),
+  water: new THREE.MeshPhongMaterial({ color: '#3f8fd0', shininess: 90, specular: '#cfefff', transparent: true, opacity: 0.85 }),
+  iron: new THREE.MeshLambertMaterial({ color: '#2c2c34' }),
+  glow: new THREE.MeshBasicMaterial({ color: '#ffd56a' }),
+  red: new THREE.MeshLambertMaterial({ color: '#b0302a' }),
+  canvas: new THREE.MeshLambertMaterial({ color: '#e8dcc0' }),
+  crystal: new THREE.MeshPhongMaterial({ color: '#8a5cff', emissive: '#3a1a8a', shininess: 80 }),
+};
+
+/** Adds a mesh at world px coords (x, y), height h in metres, to the scene. */
+function put(scene: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, h = 0, ry = 0): THREE.Mesh {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x * U, h, y * U);
+  m.rotation.y = ry;
+  m.castShadow = true; m.receiveShadow = true;
+  scene.add(m);
+  return m;
+}
+
+function stripes(a: string, b: string, n = 8): THREE.MeshLambertMaterial {
+  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 16;
+  const g = cv.getContext('2d')!;
+  for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? b : a; g.fillRect((i * 128) / n, 0, 128 / n + 1, 16); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide });
+}
+
+function signAt(scene: THREE.Object3D, text: string, x: number, y: number, h: number, w = 4.2): void {
+  const b = signBoard(text);
+  b.scale.setScalar(w / 4.2);
+  b.position.set(x * U, h, y * U);
+  scene.add(b);
+}
+
+/** Zara's market stall: posts, counter with goods, striped awning, crates and barrels. */
+function marketStall(scene: THREE.Scene, b: number[]): void {
+  const x0 = b[0] + 10, x1 = b[2] - 10, y0 = b[1] + 20, y1 = b[3] - 40;
+  const cx = (x0 + x1) / 2, w = (x1 - x0) * U, d = (y1 - y0) * U;
+  for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) put(scene, new THREE.BoxGeometry(0.25, 3, 0.25), M.wood, x, y, 1.5);
+  put(scene, new THREE.BoxGeometry(w, 1.1, 0.8), M.wood, cx, y1 - 10, 0.55);
+  put(scene, new THREE.BoxGeometry(w + 0.2, 0.12, 1), M.darkWood, cx, y1 - 10, 1.15);
+  put(scene, new THREE.BoxGeometry(w, 2.4, 0.2), M.darkWood, cx, y0, 1.2);
+  const fruit = ['#d8402a', '#f0a030', '#7ac040', '#ffd040', '#a040c0'];
+  for (let i = 0; i < 10; i++) {
+    const m = new THREE.MeshLambertMaterial({ color: fruit[i % fruit.length] });
+    put(scene, new THREE.SphereGeometry(0.16, 8, 6), m, x0 + 14 + i * ((x1 - x0 - 28) / 9), y1 - 12, 1.32);
+  }
+  const awning = put(scene, new THREE.BoxGeometry(w + 0.8, 0.08, d + 1.2), stripes('#c8302a', '#f4ecd8', 10), cx, (y0 + y1) / 2 + 6, 3.15);
+  awning.rotation.x = 0.22;
+  const cr = kit['Prop_Crate'];
+  for (const [x, y] of [[b[0] + 6, b[3] - 10], [b[2] - 4, b[3] - 16]]) { if (cr) piece('Prop_Crate', scene, x * U, 0, y * U); }
+  for (const [x, y] of [[b[0] - 6, y1 - 30], [b[2] + 8, y1 - 40]]) put(scene, new THREE.CylinderGeometry(0.42, 0.42, 1, 12), M.darkWood, x, y, 0.5);
+  signAt(scene, 'Mercado da Zara', cx, y0 - 4, 3.9);
+}
+
+/** Gruk's arena: stone gatehouse with towers and banners in front of the sand ring. */
+function arena(scene: THREE.Scene, b: number[]): void {
+  const gate = [b[0] + 30, b[1], b[2] - 30, b[1] + 80];
+  building(scene, gate, { floors: 1, plaster: false, tall: 1.25, sign: 'Arena do Gruk' });
+  for (const x of [b[0] + 14, b[2] - 14]) building(scene, [x - 24, b[1] + 10, x + 24, b[1] + 70], { floors: 2, plaster: false, tower: true });
+  for (const x of [gate[0] + 22, gate[2] - 22]) put(scene, new THREE.BoxGeometry(0.9, 2.2, 0.05), M.red, x, gate[3] + 3, 2.2);
+  // low wall around the ring
+  const rcx = (b[0] + b[2]) / 2, rcy = b[3] + 58;
+  for (let i = 0; i < 30; i++) {
+    const a = (i / 30) * Math.PI * 2;
+    if (Math.abs(Math.sin(a) - 1) < 0.08 || Math.abs(Math.sin(a) + 1) < 0.25) continue;
+    put(scene, new THREE.BoxGeometry(0.7, 0.6, 0.7), M.stone, rcx + Math.cos(a) * 150, rcy + Math.sin(a) * 66, 0.3, -a);
+  }
+  // training dummies
+  for (const dx of [-48, 48]) {
+    const x = (b[0] + b[2]) / 2 + dx, y = b[1] + 110;
+    put(scene, new THREE.CylinderGeometry(0.08, 0.08, 1.6, 6), M.wood, x, y, 0.8);
+    put(scene, new THREE.CylinderGeometry(0.32, 0.3, 0.8, 8), M.canvas, x, y, 1.35);
+    put(scene, new THREE.SphereGeometry(0.22, 8, 6), M.canvas, x, y, 1.95);
+    put(scene, new THREE.BoxGeometry(1.1, 0.12, 0.12), M.wood, x, y, 1.45);
+  }
+}
+
+/** Kiro's scout camp: tent, map table, campfire. */
+function kiroCamp(scene: THREE.Scene, b: number[]): void {
+  const t = put(scene, new THREE.ConeGeometry(2.2, 2.6, 4), new THREE.MeshLambertMaterial({ color: '#2f5fb0' }), b[0] - 40, b[1] + 6, 1.3, Math.PI / 4);
+  t.scale.set(1.2, 1, 0.9);
+  put(scene, new THREE.BoxGeometry(1.4, 0.1, 0.8), M.wood, b[2] - 16, b[3] - 10, 0.85);
+  for (const dx of [-0.6, 0.6]) put(scene, new THREE.BoxGeometry(0.1, 0.85, 0.6), M.darkWood, b[2] - 16 + dx / U, b[3] - 10, 0.42);
+  const map = put(scene, new THREE.BoxGeometry(1, 0.02, 0.6), M.canvas, b[2] - 16, b[3] - 10, 0.92);
+  map.rotation.y = 0.2;
+  const fx = b[0] + 20, fy = b[3] - 12;
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; put(scene, new THREE.SphereGeometry(0.16, 6, 5), M.darkStone, fx + Math.cos(a) * 12, fy + Math.sin(a) * 12, 0.1); }
+  put(scene, new THREE.ConeGeometry(0.35, 0.8, 6), M.glow, fx, fy, 0.4);
+}
+
+function questBoard(scene: THREE.Scene, x: number, y: number): void {
+  for (const dx of [-22, 22]) put(scene, new THREE.BoxGeometry(0.18, 2.4, 0.18), M.darkWood, x + dx, y, 1.2);
+  put(scene, new THREE.BoxGeometry(2.4, 1.4, 0.12), M.wood, x, y - 2, 1.7);
+  for (let i = 0; i < 4; i++) put(scene, new THREE.BoxGeometry(0.42, 0.52, 0.02), M.canvas, x - 18 + i * 12, y + 1, 1.7 + (i % 2) * 0.12);
+  signAt(scene, 'Missões', x, y + 2, 2.7, 2.4);
+}
+
+function fountain(scene: THREE.Scene, x: number, y: number): void {
+  put(scene, new THREE.CylinderGeometry(4.2, 4.4, 0.8, 32), M.stone, x, y, 0.4);
+  put(scene, new THREE.CylinderGeometry(3.8, 3.8, 0.1, 32), M.water, x, y, 0.75);
+  put(scene, new THREE.CylinderGeometry(0.45, 0.6, 2.2, 12), M.stone, x, y, 1.6);
+  put(scene, new THREE.CylinderGeometry(1.4, 0.5, 0.4, 20), M.stone, x, y, 2.6);
+  put(scene, new THREE.CylinderGeometry(1.2, 1.2, 0.06, 20), M.water, x, y, 2.78);
+  put(scene, new THREE.SphereGeometry(0.35, 10, 8), M.water, x, y, 3.05);
+}
+
+function plazaArch(scene: THREE.Scene, x: number, y: number): void {
+  for (const dx of [-58, 58]) put(scene, new THREE.BoxGeometry(1.4, 5, 1.2), M.stone, x + dx, y - 6, 2.5);
+  put(scene, new THREE.BoxGeometry(7.6, 0.9, 1.4), M.stone, x, y - 6, 5.2);
+  for (const dx of [-30, 30]) put(scene, new THREE.BoxGeometry(0.8, 2, 0.05), new THREE.MeshLambertMaterial({ color: '#5a2a8a' }), x + dx, y + 8, 3.8);
+  signAt(scene, 'Praça dos Portais', x, y + 10, 5.2, 5.4);
+}
+
+function obelisk(scene: THREE.Scene, x: number, y: number): void {
+  put(scene, new THREE.BoxGeometry(3.2, 0.6, 1.6), M.darkStone, x, y, 0.3);
+  const o = put(scene, new THREE.CylinderGeometry(0.35, 1, 7, 4), M.iron, x, y, 4, Math.PI / 4);
+  o.scale.z = 0.7;
+  put(scene, new THREE.OctahedronGeometry(0.5), M.crystal, x, y, 8);
+}
+
+function windmill(scene: THREE.Scene, x: number, y: number): void {
+  put(scene, new THREE.CylinderGeometry(1.6, 2.3, 6.5, 10), M.stone, x, y - 30, 3.25);
+  put(scene, new THREE.ConeGeometry(2.1, 2, 10), M.red, x, y - 30, 7.5);
+  const hub = new THREE.Group();
+  hub.position.set(x * U, 5.4, (y - 30) * U + 2.2);
+  scene.add(hub);
+  for (let i = 0; i < 4; i++) {
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.6, 0.06), M.canvas);
+    blade.position.y = 1.9; blade.castShadow = true;
+    const arm = new THREE.Group(); arm.rotation.z = (i * Math.PI) / 2; arm.add(blade); hub.add(arm);
+  }
+  spinners.push(hub);
+}
+
+function well(scene: THREE.Scene, x: number, y: number): void {
+  put(scene, new THREE.CylinderGeometry(1.1, 1.2, 0.9, 16), M.stone, x, y - 10, 0.45);
+  put(scene, new THREE.CylinderGeometry(0.9, 0.9, 0.05, 16), M.water, x, y - 10, 0.8);
+  for (const dx of [-20, 20]) put(scene, new THREE.BoxGeometry(0.15, 2.2, 0.15), M.darkWood, x + dx, y - 10, 1.4);
+  const r = put(scene, new THREE.ConeGeometry(1.7, 0.9, 4), M.red, x, y - 10, 2.7, Math.PI / 4);
+  r.scale.z = 0.7;
+}
+
+function streetLamp(scene: THREE.Scene, x: number, y: number): void {
+  put(scene, new THREE.CylinderGeometry(0.08, 0.12, 3, 6), M.iron, x, y, 1.5);
+  put(scene, new THREE.BoxGeometry(0.42, 0.5, 0.42), M.glow, x, y, 3.1);
+  put(scene, new THREE.ConeGeometry(0.38, 0.3, 4), M.iron, x, y, 3.5, Math.PI / 4);
+}
+
+const spinners: THREE.Object3D[] = [];
+
 // ---------- standing sprites ----------
 const SPRITE_TILT = new THREE.Euler(-0.35, 0, 0);
 const spriteMats = new Map<string, THREE.MeshLambertMaterial>();
@@ -483,26 +627,23 @@ async function build(host: HTMLCanvasElement): Promise<void> {
   bake(scene, moved('work', drawWorkshopFront), around(...mid(wb), 260, 200, 140));
   building(scene, [TOWN_GUARD_POST.x - 48, TOWN_GUARD_POST.y - 46, TOWN_GUARD_POST.x + 48, TOWN_GUARD_POST.y + 2], { floors: 2, plaster: false, tower: true });
   building(scene, [TOWN_BARN.x - 90, TOWN_BARN.y - 70, TOWN_BARN.x + 90, TOWN_BARN.y + 4], { floors: 1, plaster: true, tall: 1.4, sign: 'Celeiro' });
-  // everything else keeps its original 2D art, stood up in the world
+  // landmarks rebuilt in 3D on the same spots/colliders as the 2D art
   const sb = box('stall', [724, 570, 896, 694]);
-  bake(scene, moved('stall', drawMarketStall), around(...mid(sb), 320, 360, 60));
-  bake(scene, moved('stall', drawMarketStallFront), around(...mid(sb), 320, 200, 140));
+  marketStall(scene, sb);
   const rb = box('rack', [690, 860, 890, 1014]);
-  bake(scene, moved('rack', drawArenaWall), around(...mid(rb), 420, 420, 120));
-  bake(scene, moved('rack', drawArenaWallFront), around(...mid(rb), 420, 200, 160));
+  arena(scene, rb);
   const kb = box('kiro', [160, 1218, 272, 1292]);
-  bake(scene, moved('kiro', drawKiroCamp), around(...mid(kb), 360, 360, 120));
-  bake(scene, moved('kiro', drawKiroFront), around(...mid(kb), 360, 200, 160));
-  bake(scene, moved('board', drawQuestBoard), around(TOWN_QUEST_BOARD.x, TOWN_QUEST_BOARD.y, 200, 260, 80));
-  bake(scene, drawFountain, [300, 480, 660, 760], true);
-  bake(scene, drawPlazaArch, around(TOWN_ARCH.x, TOWN_ARCH.y, 260, 360, 60));
-  bake(scene, drawObelisk, around(TOWN_OBELISK.x, TOWN_OBELISK.y, 200, 420, 80), true);
-  bake(scene, drawWindmill, around(TOWN_WINDMILL.x, TOWN_WINDMILL.y, 260, 420, 80), true);
+  kiroCamp(scene, kb);
+  questBoard(scene, TOWN_QUEST_BOARD.x, TOWN_QUEST_BOARD.y);
+  fountain(scene, 480, 660);
+  plazaArch(scene, TOWN_ARCH.x, TOWN_ARCH.y);
+  obelisk(scene, TOWN_OBELISK.x, TOWN_OBELISK.y);
+  windmill(scene, TOWN_WINDMILL.x, TOWN_WINDMILL.y);
+  if (TOWN_WELL.x > -900) well(scene, TOWN_WELL.x, TOWN_WELL.y);
+  for (const [x, y] of TOWN_STREET_LAMPS) streetLamp(scene, x, y);
   bake(scene, drawScarecrow, [TOWN_FARM.x0, TOWN_FARM.y0, TOWN_FARM.x1, TOWN_FARM.y1 + 100]);
   bake(scene, drawShip, [1300, 1900, 2400, 2700]);
   bake(scene, drawDockFront, [1300, 1900, 2400, 2700]);
-  if (TOWN_WELL.x > -900) bake(scene, drawWell, around(TOWN_WELL.x, TOWN_WELL.y, 160, 200, 80));
-  for (const [x, y] of TOWN_STREET_LAMPS) bake(scene, (g) => drawStreetLamp(g, x, y), around(x, y, 60, 140, 30));
   // world portals with their real art (animated)
   for (const P of WORLD_PORTALS) bake(scene, (g) => drawWorldPortal(g, P), around(P.x, P.y, 160, 260, 90), true);
   T.limboPortal = bake(scene, drawLimboTownPortal, around(LIMBO_TOWN_PORTAL.x, LIMBO_TOWN_PORTAL.y, 170, 260, 90), true) ?? undefined;
@@ -525,7 +666,7 @@ function actor(key: string, sheet: string): Billboard | null {
   const mat = new THREE.MeshLambertMaterial({ alphaTest: 0.5, side: THREE.DoubleSide, transparent: false });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = true; mesh.rotation.copy(SPRITE_TILT);
-  const sz = 64 * U * 0.5 * 1.6;
+  const sz = 64 * U * 0.5 * 2.5;
   mesh.scale.set(sz, sz, 1);
   mesh.visible = false;
   T.scene.add(mesh);
@@ -560,7 +701,7 @@ function label(id: string, text: string, color: string, x: number, y: number): v
   }
   if (d.textContent !== text) d.textContent = text;
   d.style.color = color;
-  const v = new THREE.Vector3(x * U, 2.9, y * U).project(T.camera);
+  const v = new THREE.Vector3(x * U, 4.3, y * U).project(T.camera);
   const w = T.canvas.clientWidth, h = T.canvas.clientHeight;
   d.style.left = ((v.x + 1) / 2) * w + 'px';
   d.style.top = ((1 - v.y) / 2) * h + 'px';
@@ -627,6 +768,7 @@ export function renderTown3D(host: HTMLCanvasElement & { _pick?: (cx: number, cy
     T.limboPortal.visible = showLimbo;
   }
   tickAnimated(hx, hy, ++animFrame);
+  for (const sp of spinners) sp.rotation.z += 0.01;
   // camera follows the hero, looking north with a fixed tilt
   const dir = new THREE.Vector3(0, 21, 23).normalize().multiplyScalar(T.camDist);
   camera.position.set(hx * U + dir.x, dir.y, hy * U + dir.z);

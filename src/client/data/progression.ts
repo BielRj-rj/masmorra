@@ -42,12 +42,12 @@ export const CLASS_BASE_STATS: Record<
   string,
   readonly [maxHp: number, speed: number, armor: number, crit: number, signatureAbility: string, regen: number]
 > = {
-  mago: [100, 178, 0, 0.05, 'missil', 0],
-  guerreiro: [130, 168, 0.1, 0.05, 'espada', 0],
-  assassino: [85, 195, 0, 0.1, 'adagas', 0],
-  arqueiro: [95, 182, 0, 0.08, 'flecha', 0],
-  curandeiro: [110, 172, 0.05, 0.05, 'luz', 0.5],
-  necromante: [95, 175, 0, 0.05, 'invocar', 0],
+  mago: [100, 214, 0, 0.05, 'missil', 0],
+  guerreiro: [130, 202, 0.1, 0.05, 'espada', 0],
+  assassino: [85, 234, 0, 0.1, 'adagas', 0],
+  arqueiro: [95, 218, 0, 0.08, 'flecha', 0],
+  curandeiro: [110, 206, 0.05, 0.05, 'luz', 0.5],
+  necromante: [95, 210, 0, 0.05, 'invocar', 0],
 };
 
 /** Permanent upgrades bought with coins: levels of HP, damage, speed and magnet. */

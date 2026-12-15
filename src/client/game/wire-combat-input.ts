@@ -14,7 +14,7 @@ import { chooseUpgradeCard } from '../ui/level-up';
 import { refreshMainMenu, returnToMainMenu } from '../ui/menu';
 import { menuState } from '../ui/menu-state';
 import { showOverlay } from '../ui/overlays';
-import { renderPauseStatsPanel, togglePause } from '../ui/pause-menu';
+import { renderPauseStatsPanel, toggleBag, togglePause } from '../ui/pause-menu';
 import { exitLimbo, isInLimbo } from '../limbo/limbo-session';
 import { currentRun } from './current-run';
 import { attackInput, pressedKeys, releaseJoystick, resetInput, syncAttackButton, virtualJoystick } from './input-state';
@@ -40,6 +40,7 @@ export function wireCombatInput(): void {
     pressedKeys[e.key.toLowerCase()] = true;
     if (session.screen === 'levelup' && '123'.includes(e.key)) chooseUpgradeCard(Number(e.key) - 1);
     if ((e.key === 'Escape' || e.key === 'p') && (session.screen === 'play' || session.screen === 'pause')) togglePause();
+    if (e.key.toLowerCase() === 'i' && (session.screen === 'play' || session.screen === 'pause')) toggleBag();
   });
   addEventListener('keyup', (e) => {
     pressedKeys[e.key.toLowerCase()] = false;
@@ -255,6 +256,7 @@ export function wireCombatInput(): void {
   }, 700);
 
   requireElement('pbtn').onclick = togglePause;
+  requireElement('bagbtn').onclick = toggleBag;
   requireElement('resume').onclick = togglePause;
   requireElement('quit').onclick = () => {
     if (isInLimbo()) {

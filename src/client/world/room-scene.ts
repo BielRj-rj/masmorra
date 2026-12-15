@@ -44,7 +44,7 @@ export function exitRoom(){const d=TOWN_DOORS[hubLocation.room!.k];hubLocation.r
 
 export function drawRoom(_t: number, c: ViewportCanvas, dt: number){const R=hubLocation.room!,dpr=Math.min(2,devicePixelRatio||1),cw=c.width,ch=c.height;
  const roomSpace = getRoomColliderSpace(R);
- stepHubHeroMovement(dt, roomSpace, 140);
+ stepHubHeroMovement(dt, roomSpace, 175);
  let near: TownPendingAction | null=null,bd=1e9;for(const n of R.npc){const d=Math.hypot(townHero.x-n.x,townHero.y-n.y);if(d<70&&d<bd){bd=d;near={k:'rn',id:n.id}}}if(Math.hypot(townHero.x-R.door.x,townHero.y-R.door.y)<50)near={k:'out'};if(R.k==='casa'){if(Math.hypot(townHero.x-90,townHero.y-230)<70)near={k:'bed'};if(townHero.y<200&&townHero.x>150&&townHero.x<300)near={k:'tro'}}
  const key=near?near.k+(near.id||''):'';if(key!==townInput.promptKey){townInput.promptKey=key;const b=requireElement('tprompt');if(!near)b.hidden=true;else{b.hidden=false;b.textContent=near.k==='rn'?`💬 Falar com ${INTERIOR_RESIDENTS[near.id!].n}`:near.k==='out'?'🚪 Sair':near.k==='bed'?(nightDarkness()>.2?'🛏 Dormir até de manhã':'🛏 Cochilar até a noite'):'🏆 Ver troféus';b.dataset.k=JSON.stringify(near)}}
  if(townInput.pendingAction&&!townHero.mv&&near&&JSON.stringify(near)===JSON.stringify(townInput.pendingAction)){const q=townInput.pendingAction;townInput.pendingAction=null;runRoomAction(q)}else if(townInput.pendingAction&&!townHero.mv&&Math.hypot(townHero.x-townHero.tx,townHero.y-townHero.ty)<4)townInput.pendingAction=null;

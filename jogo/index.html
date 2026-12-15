@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="./assets/index-fGMEVOlU.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DFTzgm5l.css">
+  <script type="module" crossorigin src="./assets/index-ZIq1LL1u.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DrJyafvW.css">
 </head>
 <body>
 <div id="boot"><canvas id="bootcv"></canvas><div class="bootui"><h1 class="boottitle"><span>MASMORRA</span><small>Reinos de Valdoria</small></h1><div class="bootlow"><div class="bootbar"><i id="bootfill"></i></div><div class="boottxt" id="boottxt">Carregando o reino…</div><div class="bootgo">Toque pra começar</div></div><div class="bootver">versão alpha · nome provisório</div></div></div>
@@ -18,6 +18,7 @@
 <div id="hud">
   <div class="hcard"><div class="hpor"><canvas id="hpor" width="96" height="96"></canvas><b id="lvl">1</b></div>
     <div class="hbars"><div class="bar" id="hpb"><i></i><span></span></div><div class="bar" id="xpb"><i></i></div></div></div>
+  <button id="bagbtn" aria-label="Mochila (I)" title="Mochila (I)">🎒</button>
   <button id="pbtn" aria-label="Pausar"><svg viewBox="0 0 10 10"><rect x="1.5" y="1" width="2.5" height="8" rx=".6"/><rect x="6" y="1" width="2.5" height="8" rx=".6"/></svg></button>
   <div id="ph"></div>
   <div id="dots"></div>
@@ -128,7 +129,7 @@
 
 <div class="ov" id="win"><div class="box"><h2 style="color:var(--gold)" id="wint">Mundo conquistado!</h2><p id="winp"></p><div class="stats" id="wins"></div><div class="btns"><button class="big" id="tomenu2">Voltar ao menu</button></div></div></div>
 
-<div class="ov" id="pause"><div class="box pbox"><h2>Menu</h2><p style="margin:-6px 0 8px;font:700 11px Fredoka,sans-serif;color:#ff9a8a;text-align:center">⚠ O jogo continua rolando — os monstros não param!</p><div class="pbtns"><button class="pb1" id="resume">▶ Voltar ao jogo</button><button class="pb2" id="lobby">⌂ Voltar ao menu<small>a partida fica salva</small></button></div><div class="paudio"><button type="button" id="paMute" aria-label="Silenciar áudio" aria-pressed="false">🔊</button><label class="paudio-sl" for="paVol"><span>Som</span><input id="paVol" type="range" min="0" max="100" step="5" value="70"></label><em id="paPct">70%</em></div><div class="ptabs"><button data-p="st" class="on">Status</button><button data-p="ab">Habilidades</button><button data-p="dm">Dano</button></div><div id="pstats"></div><button class="pq" id="quit">Desistir da partida</button></div></div>
+<div class="ov" id="pause"><div class="box pbox"><h2>Menu</h2><p style="margin:-6px 0 8px;font:700 11px Fredoka,sans-serif;color:#ff9a8a;text-align:center">⚠ O jogo continua rolando — os monstros não param!</p><div class="pbtns"><button class="pb1" id="resume">▶ Voltar ao jogo</button><button class="pb2" id="lobby">⌂ Voltar ao menu<small>a partida fica salva</small></button></div><div class="paudio"><button type="button" id="paMute" aria-label="Silenciar áudio" aria-pressed="false">🔊</button><label class="paudio-sl" for="paVol"><span>Som</span><input id="paVol" type="range" min="0" max="100" step="5" value="70"></label><em id="paPct">70%</em></div><div class="ptabs"><button data-p="st" class="on">Status</button><button data-p="ab">Habilidades</button><button data-p="mi">🎒 Mochila</button><button data-p="dm">Dano</button></div><div id="pstats"></div><button class="pq" id="quit">Desistir da partida</button></div></div>
 
 </body>
 </html>

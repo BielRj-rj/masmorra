@@ -1,6 +1,7 @@
 /** Abilities the hero casts automatically, keyed by ability id, plus orbiting projectiles. */
 
 
+import { getClassSave } from '../game/character-save';
 import { ORBITING_ABILITIES } from '../data/abilities';
 import { clock } from '../game/clock';
 import { currentRun } from '../game/current-run';
@@ -38,7 +39,7 @@ export const AUTO_ABILITY_CASTERS: Record<string, (L: number) => number>={
  leque(L){const n=(8+2*L+currentRun.player.proj*2)*(currentRun.player.evo.leque?2:1);for(let i=0;i<n;i++){const a=i/n*TAU+clock.time;launchHeroProjectile({k:'knife',x:currentRun.player.x,y:currentRun.player.y-8,vx:Math.cos(a)*460,vy:Math.sin(a)*460,a,r:5,dmg:10+4*L,pierce:1,life:.7})}return 3*currentRun.player.cd},
  shuriken(L){const n=1+Number(L>=4)+currentRun.player.proj+(currentRun.player.evo.shuriken?2:0);const ts=findNearestEnemies(n,420);for(let i=0;i<n;i++){const t=ts[i%Math.max(1,ts.length)];const a=t?Math.atan2(t.y-currentRun.player.y,t.x-currentRun.player.x):currentRun.player.fa+i*1.2;launchHeroProjectile({k:'axe',look:'shur',x:currentRun.player.x,y:currentRun.player.y,vx:Math.cos(a)*420,vy:Math.sin(a)*420,r:12*currentRun.player.area,dmg:14+6*L,pierce:999,life:2.4,back:false})}return 2*currentRun.player.cd},
  execucao(L){const th=.15+.03*L+(currentRun.player.evo.execucao?.15:0);let any=false;for(const e of currentRun.enemies){if(e.dead||distanceBetween(e,currentRun.player)>220)continue;if(e.boss){damageEnemy(e,40+15*L);any=true}else if(e.hp<e.maxHp*th){currentRun.damageNumbers.push({x:e.x,y:e.y-e.r,t:.8,v:'X',c:1});killEnemy(e);any=true}}if(any)currentRun.effects.push({k:'ring',x:currentRun.player.x,y:currentRun.player.y,R:220,t:.3,m:.3,c:'#c2364a'});return 3*currentRun.player.cd},
- flecha(L){const ev=currentRun.player.evo.flecha,n=(1+Number(L>=3)+Number(L>=5)+currentRun.player.proj)*(ev?2:1);const ts=aimedTargets(n,640,620);if(!ts.length)return .2;for(let i=0;i<n;i++){const t=ts[i%ts.length];const a=Math.atan2(t.y-currentRun.player.y,t.x-currentRun.player.x)+(i>=ts.length?(i-ts.length+1)*.15:0);launchHeroProjectile({k:'arrow',x:currentRun.player.x,y:currentRun.player.y-8,vx:Math.cos(a)*620,vy:Math.sin(a)*620,a,r:5,dmg:12+4*L,pierce:1+currentRun.player.pierce,life:1.2})}return .65*currentRun.player.cd},
+ flecha(L){const gun=archerHasGun(),ev=currentRun.player.evo.flecha,n=(1+Number(L>=3)+Number(L>=5)+currentRun.player.proj)*(ev?2:1);const ts=aimedTargets(n,640,620);if(!ts.length)return .2;for(let i=0;i<n;i++){const t=ts[i%ts.length];const a=Math.atan2(t.y-currentRun.player.y,t.x-currentRun.player.x)+(i>=ts.length?(i-ts.length+1)*.15:0);if(gun){launchHeroProjectile({k:'bullet',x:currentRun.player.x+Math.cos(a)*16,y:currentRun.player.y-10+Math.sin(a)*16,vx:Math.cos(a)*900,vy:Math.sin(a)*900,a,r:5,dmg:12+4*L,pierce:1+currentRun.player.pierce,life:.9});currentRun.effects.push({k:'ring',x:currentRun.player.x+Math.cos(a)*20,y:currentRun.player.y-10+Math.sin(a)*20,R:9,t:.08,m:.08,c:'#ffd76b',fill:true})}else launchHeroProjectile({k:'arrow',x:currentRun.player.x,y:currentRun.player.y-8,vx:Math.cos(a)*620,vy:Math.sin(a)*620,a,r:5,dmg:12+4*L,pierce:1+currentRun.player.pierce,life:1.2})}return .65*currentRun.player.cd},
  chuva(L){const ts=findNearestEnemies(8,480);if(!ts.length)return .4;const t=ts[randomUnit()*ts.length|0],ev=currentRun.player.evo.chuva;currentRun.hazardZones.push({k:'rain',x:t.x,y:t.y,R:(85+10*L)*currentRun.player.area*(ev?1.5:1),t:1.6,m:1.6,tick:.2,tk:0,dmg:(6+3*L)*(ev?2:1)});return 4*currentRun.player.cd},
  perfurante(L){const t=findNearestEnemy(currentRun.player.x,currentRun.player.y,600);const a0=t?Math.atan2(t.y-currentRun.player.y,t.x-currentRun.player.x):currentRun.player.fa;const ev=currentRun.player.evo.perfurante,n=ev?3:1;for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*.18;launchHeroProjectile({k:'big',x:currentRun.player.x,y:currentRun.player.y-8,vx:Math.cos(a)*650,vy:Math.sin(a)*650,a,r:12,dmg:(30+10*L)*(ev?2:1),pierce:999,life:1.2})}return 2.5*currentRun.player.cd},
  armadilha(L){const ev=currentRun.player.evo.armadilha,mx=ev?10:5;for(let i=0;i<(ev?2:1);i++){if(currentRun.hazardZones.filter(z=>z.k==='trap').length>=mx)break;currentRun.hazardZones.push({k:'trap',x:currentRun.player.x+(i?34:0),y:currentRun.player.y+(i?22:0),R:(70+8*L)*currentRun.player.area,t:40,m:40,dmg:30+10*L})}return 3*currentRun.player.cd},
@@ -54,3 +55,11 @@ export const AUTO_ABILITY_CASTERS: Record<string, (L: number) => number>={
  ceifador(L){const Rr=(120+10*L)*currentRun.player.area;for(const e of currentRun.enemies)if(!e.dead&&distanceBetween(e,currentRun.player)<Rr+e.r)damageEnemy(e,40+15*L,6);currentRun.effects.push({k:'slash',x:currentRun.player.x,y:currentRun.player.y,a:clock.time*5,R:Rr,arc:TAU,t:.3,m:.3});return 3*currentRun.player.cd*(currentRun.player.evo.ceifador?.5:1)},
  pisao(L){const Rr=(130+15*L)*currentRun.player.area*(currentRun.player.evo.pisao?1.8:1);for(const e of currentRun.enemies)if(!e.dead&&distanceBetween(e,currentRun.player)<Rr+e.r){e.stun=1+.2*L+(currentRun.player.evo.pisao?1:0);damageEnemy(e,20+8*L,8)}currentRun.effects.push({k:'ring',x:currentRun.player.x,y:currentRun.player.y,R:Rr,t:.4,m:.4,c:'#d9a066',fill:true});for(let i=0;i<6;i++){const a=i/6*TAU;spawnSpriteEffect('rock',currentRun.player.x+Math.cos(a)*Rr*.55,currentRun.player.y+Math.sin(a)*Rr*.55,2,.6)}view.shake=Math.min(12,view.shake+6);return 5*currentRun.player.cd}
 };
+
+/** Archer weapons of tier 4-5 are firearms (Pistola de Pederneira, Bacamarte Dourado): the basic shot becomes a bullet. */
+function archerHasGun(): boolean {
+  if (currentRun.player.cls !== 'arqueiro') return false;
+  const o = getClassSave('arqueiro');
+  const w = o.inv.find((i) => i.u === o.eq.arma);
+  return !!w && w.c >= 3;
+}

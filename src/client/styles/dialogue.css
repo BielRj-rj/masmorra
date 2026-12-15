@@ -217,3 +217,12 @@
 #tdq .tq2 .tqb{display:flex!important;flex-direction:column!important}#tdq{overflow-x:hidden!important}#tdq .tq2 .tqi{display:grid!important}
 .updov{position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(ellipse at 50% 40%,#3a2a9aee,#0c0a2eee);color:#fff;font-family:Fredoka,sans-serif}.updov b{font-weight:400;font-size:26px;color:#ffd76b;text-shadow:0 3px 0 #1a0838}.updov span{font-size:16px;opacity:.85}
 .updpill{position:fixed;left:0;right:0;margin:0 auto;width:min(94vw,370px);box-sizing:border-box;top:calc(env(safe-area-inset-top) + 64px);z-index:2000;background:linear-gradient(#ffe36b,#f5b100);color:#3a1a04;border:3px solid #0c0a2e;border-radius:16px;padding:8px 8px 8px 14px;font:400 13px Fredoka,sans-serif;box-shadow:0 4px 0 #0c0a2e,0 0 24px #ffd76b88;display:flex;align-items:center;gap:10px;max-width:94vw;animation:pulse 1.6s infinite}.updpill span{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}.updpill b{font:800 14px Fredoka,sans-serif}.updpill small{font:600 11px Fredoka,sans-serif;opacity:.85}.updpill button{flex:none;background:linear-gradient(#9be86a,#4cae2e);color:#0c2a06;border:3px solid #0c2a06;border-radius:12px;padding:8px 12px;font:800 14px Fredoka,sans-serif;box-shadow:0 3px 0 #0c2a06}
+
+/* v2: inventory button in the fight, compact action prompt in town */
+#bagbtn{pointer-events:auto;position:absolute;right:62px;top:calc(env(safe-area-inset-top) + 10px);width:44px;height:44px;border-radius:14px;background:linear-gradient(#e0a03a,#a8641c);border:3px solid #0c0a2e;box-shadow:0 3px 0 #0c0a2e;font-size:22px;display:grid;place-items:center;cursor:pointer;padding:0}
+.pmh{margin:10px 0 4px;font:700 13px Fredoka,sans-serif;color:#ffd76b}
+.pmi{display:flex;align-items:center;gap:8px;padding:6px 8px;margin:4px 0;border-radius:12px;background:#0006;border:2px solid var(--rc,#444)}
+.pmi>div{flex:1;min-width:0}.pmi b{display:block;font:700 13px Fredoka,sans-serif;color:var(--rc,#fff)}.pmi small{display:block;font:600 11px Fredoka,sans-serif;color:#cfd3ff}
+.pmi.on{background:#2a5a2a66}
+.tbottom{justify-content:space-between}
+.tbottom .tprompt:not([hidden]){flex:0 1 auto!important;width:auto!important;max-width:min(380px,56vw)!important;margin:0 auto!important;height:46px!important;min-height:46px!important;line-height:40px!important;font-size:15px!important;border-radius:23px!important;padding:0 22px!important;align-self:center}

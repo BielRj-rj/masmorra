@@ -37,7 +37,7 @@ import { TAU } from '@shared/math';
 
 export function drawZone(_t: number, c: ViewportCanvas, dt: number){const Z=hubLocation.zone!;if(!Z.bg)Z.bg=renderZoneBackground(Z);const dpr=Math.min(2,devicePixelRatio||1),cw=c.width,ch=c.height;
  const zoneSpace = getZoneColliderSpace(Z);
- stepHubHeroMovement(dt, zoneSpace, 175 * mountSpeedMultiplier());
+ stepHubHeroMovement(dt, zoneSpace, 215 * mountSpeedMultiplier());
  if (!isHubMovementPaused()) {
    for (const m of Z.mobs) stepZoneMob(Z, m, dt);
  }
