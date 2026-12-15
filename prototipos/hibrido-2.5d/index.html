@@ -401,7 +401,7 @@ function tick() {
 
 // ---------- início ----------
 let turnClosed = false;
-function checkTurn() { const t = $('#turn'); if (!t) return; t.style.display = !turnClosed && matchMedia('(pointer:coarse)').matches && innerHeight > innerWidth ? 'grid' : 'none'; }
+function checkTurn() { const t = $('#turn'); if (!t) return; const touch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window || matchMedia('(pointer:coarse)').matches; t.style.display = !turnClosed && touch && innerHeight > innerWidth * 1.05 ? 'grid' : 'none'; }
 $('#turn').addEventListener('pointerdown', () => { turnClosed = true; checkTurn(); });
 setTimeout(() => { $('#tag').style.display = 'none'; }, 9000);
 (async () => {
@@ -420,7 +420,7 @@ setTimeout(() => { $('#tag').style.display = 'none'; }, 9000);
   setHero('guerreiro');
   for (let i = 0; i < 10; i++) spawn();
   const h = location.hash; if (h === '#mundo') { setZone('w1'); hero.pos.set(BACK.x + 4, 0, 0); }
-  checkTurn(); try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch (e) {}
+  checkTurn(); setInterval(checkTurn, 1000); try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch (e) {}
   $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 400);
   tick();
 })();
