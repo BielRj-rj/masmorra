@@ -51,7 +51,11 @@ var ui_tag: Control
 
 func _ready() -> void:
 	rng.seed = 7
+	var u: Node = preload("res://assets/anim/UAL1_Standard.glb").instantiate()
+	anim_lib = (u.get_node("AnimationPlayer") as AnimationPlayer).get_animation_library("")
+	u.free()
 	build_world()
+	build_props()
 	build_hero()
 	build_npcs()
 	for i in 9: spawn()
@@ -59,6 +63,8 @@ func _ready() -> void:
 	if OS.has_feature("web"):
 		var hsh = JavaScriptBridge.eval("location.hash", true)
 		if hsh == "#casa": hero.position = Vector3(-11, 0, 0)
+		if hsh == "#perto": cam.size = 6
+		if hsh == "#mercado": hero.position = Vector3(-3, 0, -3)
 		if hsh == "#mundo": set_zone("w1"); hero.position = W1 + Vector3(-10, 0, 0)
 
 # ---------- materiais com cara de desenho (toon + contorno) ----------
@@ -123,7 +129,8 @@ func build_world() -> void:
 	cam.position = CAM_OFF
 	cam.look_at(Vector3.ZERO)
 	# ilha, areia e mar
-	add(cyl(26, 28, 2, 40), Color("4e9a40"), Vector3(0, -1, 0), 0, false)
+	var isl := add(cyl(26, 28, 2, 48), Color("4e9a40"), Vector3(0, -1, 0), 0, false)
+	isl.material_override = ground_mat(Color(0.22, 0.40, 0.14), Color(0.40, 0.56, 0.22))
 	add(cyl(29, 31, 1.6, 40), Color("f2d79a"), Vector3(0, -1.3, 0), 0, false)
 	var pm := PlaneMesh.new(); pm.size = Vector2(400, 220); pm.subdivide_width = 80; pm.subdivide_depth = 50
 	water = MeshInstance3D.new(); water.mesh = pm; water.position = Vector3(60, -1.6, 0)
@@ -131,9 +138,15 @@ func build_world() -> void:
 	wsh.code = "shader_type spatial; render_mode diffuse_toon, specular_disabled; uniform vec3 col = vec3(0.08,0.42,0.62);\nvoid vertex(){ vec3 w = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; VERTEX.y += sin(w.x*0.25+TIME*1.2)*0.18 + cos(w.z*0.3+TIME)*0.15; }\nvoid fragment(){ ALBEDO = col; ROUGHNESS = 1.0; }"
 	var wm := ShaderMaterial.new(); wm.shader = wsh; water.material_override = wm
 	add_child(water)
-	# caminho de pedra
-	for i in 16:
-		add(cyl(0.9, 0.9, 0.12, 7), Color("c9b89a"), Vector3(-2 + i * 0.85, 0.06, 4 + sin(i * 0.6) * 1.2 + i * 0.25), 0, false)
+	# caminho de pedra (pisos do pacote da vila)
+	var pts := [Vector3(0, 0, 9), Vector3(0, 0, 3), Vector3(-1, 0, -3), Vector3(-1, 0, -9), Vector3(0, 0, -15), Vector3(6, 0, 6), Vector3(10, 0, 7.5)]
+	for seg in [[0, 1], [1, 2], [2, 3], [3, 4], [1, 5], [5, 6]]:
+		var a: Vector3 = pts[seg[0]]; var b: Vector3 = pts[seg[1]]
+		var n := int(ceil(a.distance_to(b) / 2.6))
+		for k in n + 1:
+			var p := a.lerp(b, float(k) / max(n, 1))
+			var t := piece("Floor_UnevenBrick", p + Vector3(0, 0.03, 0), rng.randf() * 0.3)
+			t.scale = Vector3.ONE * 1.4
 	# casas
 	for i in houses.size():
 		var h = houses[i]
@@ -153,37 +166,32 @@ func build_world() -> void:
 	add(box(3, 4.2, 0.3), Color("5a3a20"), Vector3(0, 2.1, cz + 2.55), 0, false)
 	for k in range(-6, 7, 2): add(box(1, 1, 1), Color("cfc6d8"), Vector3(k, 7.5, cz + 2))
 	# árvores
-	for i in 34:
-		var a := rng.randf() * TAU; var d := 8 + rng.randf() * 16
+	for i in 40:
+		var a := rng.randf() * TAU; var d := 14 + rng.randf() * 11
 		var x := cos(a) * d; var z := sin(a) * d
-		if Vector2(x - PORT.x, z - PORT.z).length() < 7 or (abs(x) < 9 and z < -15): continue
+		if Vector2(x - PORT.x, z - PORT.z).length() < 7 or (abs(x) < 9 and z < -15) or d < 14: continue
 		var bad := false
 		for h in houses: if Vector2(h[0] - x, h[1] - z).length() < 4.5: bad = true
 		if bad: continue
 		var s := 0.8 + rng.randf() * 0.6
-		tree(Vector3(x, 0, z), s, rng.randf() < 0.5, Color("2f8a4a"), Color("56b04a"))
+		tree(Vector3(x, 0, z), s, rng.randf() < 0.5, Color("2c5e2e"), Color("3f7a32"))
 		trees.append([x, z, 1.1 * s])
 	for i in 14:
 		var a := rng.randf() * TAU; var d := 6 + rng.randf() * 19
 		var r := SphereMesh.new(); r.radius = 0.4 + rng.randf() * 0.5; r.height = r.radius * 1.4; r.radial_segments = 6; r.rings = 3
 		add(r, Color("9a9aa2"), Vector3(cos(a) * d, 0.2, sin(a) * d))
-	var flowers := [Color("ff7aa8"), Color("ffe35a"), Color("ffffff"), Color("7ab8ff")]
-	for i in 60:
-		var a := rng.randf() * TAU; var d := 3 + rng.randf() * 22
-		add(ball(0.14, 6), flowers[i % 4], Vector3(cos(a) * d, 0.12, sin(a) * d), 0, false)
-	# postes de luz
-	for p in [Vector2(0, 7), Vector2(8, 2), Vector2(-8, -2)]:
-		add(cyl(0.1, 0.14, 3, 6), Color("3a3040"), Vector3(p.x, 1.5, p.y))
-		var lm := add(box(0.6, 0.6, 0.6), Color("ffd77a"), Vector3(p.x, 3.1, p.y))
-		(lm.material_override as StandardMaterial3D).emission_enabled = true
-		(lm.material_override as StandardMaterial3D).emission = Color("ffb86a")
-		var L := OmniLight3D.new(); L.light_color = Color("ffb86a"); L.light_energy = 1.2; L.omni_range = 6
-		L.position = Vector3(p.x, 3.1, p.y); add_child(L)
+	# luz quente das tochas
+	for p in [Vector3(-3, 0, 10), Vector3(6, 0, 9.5), Vector3(-8, 0, -4), Vector3(4, 0, -6)]:
+		var L := OmniLight3D.new(); L.light_color = Color("ffb86a"); L.light_energy = 1.4; L.omni_range = 6
+		L.position = p + Vector3(0, 3, 0); add_child(L)
 	# portal roxo do Mundo 1
-	add(cyl(5, 5.2, 0.25, 24), Color("b8b0c0"), PORT + Vector3(0, 0.12, 0), 0, false)
+	for gx in range(-1, 2):
+		for gz in range(-1, 2):
+			var t2 := piece("Floor_UnevenBrick", PORT + Vector3(gx * 2.8, 0.04, gz * 2.8)); t2.scale = Vector3.ONE * 1.4
 	vort = portal(PORT, Color("b06aff"), PI / 4)
 	# MUNDO 1 (longe do reino)
-	add(cyl(30, 32, 2, 40), Color("4a5a3a"), W1 + Vector3(0, -1, 0), 0, false)
+	var w1g := add(cyl(30, 32, 2, 48), Color("4a5a3a"), W1 + Vector3(0, -1, 0), 0, false)
+	w1g.material_override = ground_mat(Color(0.20, 0.22, 0.14), Color(0.34, 0.33, 0.22))
 	for i in 26:
 		var a := rng.randf() * TAU; var d := 6 + rng.randf() * 20
 		var p := W1 + Vector3(cos(a) * d, 0, sin(a) * d)
@@ -191,14 +199,34 @@ func build_world() -> void:
 		else: tree(p, 1.0, false, Color("3a4a2a"), Color("3a4a2a"))
 	portal(BACK, Color("6ac8ff"), PI / 2)
 
+func ground_mat(c1: Color, c2: Color) -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """shader_type spatial; render_mode specular_disabled;
+uniform sampler2D n : repeat_enable, filter_linear_mipmap;
+uniform vec3 c1; uniform vec3 c2;
+varying vec3 wp;
+void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment(){
+	float v = texture(n, wp.xz * 0.025).r;
+	float d = texture(n, wp.xz * 0.21).r;
+	ALBEDO = mix(c1, c2, smoothstep(0.3, 0.75, v)) * (0.82 + 0.36 * d);
+	ROUGHNESS = 1.0;
+}"""
+	var nt := NoiseTexture2D.new(); nt.seamless = true; nt.width = 256; nt.height = 256
+	var fn := FastNoiseLite.new(); fn.frequency = 0.02; nt.noise = fn
+	var m := ShaderMaterial.new(); m.shader = sh
+	m.set_shader_parameter("n", nt); m.set_shader_parameter("c1", Vector3(c1.r, c1.g, c1.b)); m.set_shader_parameter("c2", Vector3(c2.r, c2.g, c2.b))
+	return m
+
 func tree(p: Vector3, s: float, pine: bool, c1: Color, c2: Color) -> void:
-	add(cyl(0.25 * s, 0.35 * s, 1.6 * s, 6), Color("7a4a26"), p + Vector3(0, 0.8 * s, 0))
+	add(cyl(0.25 * s, 0.35 * s, 1.6 * s, 6), Color("5a3a22"), p + Vector3(0, 0.8 * s, 0), 0, false)
 	if pine:
-		add(cyl(0, 1.5 * s, 2.4 * s, 7), c1, p + Vector3(0, 2.4 * s, 0))
-		add(cyl(0, 1.1 * s, 1.9 * s, 7), Color("3fa65a"), p + Vector3(0, 3.5 * s, 0))
+		add(cyl(0, 1.5 * s, 2.4 * s, 9), c1, p + Vector3(0, 2.4 * s, 0), 0, false)
+		add(cyl(0, 1.1 * s, 1.9 * s, 9), c1.lightened(0.1), p + Vector3(0, 3.5 * s, 0), 0, false)
 	else:
-		var m := SphereMesh.new(); m.radius = 1.5 * s; m.height = 3 * s; m.radial_segments = 6; m.rings = 3
-		add(m, c2, p + Vector3(0, 2.6 * s, 0))
+		for k in 3:
+			var m := SphereMesh.new(); m.radius = (1.1 - k * 0.15) * s; m.height = m.radius * 1.8; m.radial_segments = 8; m.rings = 5
+			add(m, c2.darkened(k * 0.06), p + Vector3((k - 1) * 0.6 * s, (2.4 + k * 0.5) * s, (k % 2) * 0.5 * s), 0, false)
 
 func portal(p: Vector3, c: Color, ry: float) -> MeshInstance3D:
 	var t := TorusMesh.new(); t.inner_radius = 1.8; t.outer_radius = 2.7
@@ -235,48 +263,47 @@ func house(p: Vector3, plaster: bool) -> void:
 	piece("Roof_Front_Brick4", Vector3(0, 3, -2), PI, g)
 	if not plaster: piece("Prop_Chimney", Vector3(1.2, 3.5, -1), 0, g)
 
-# ---------- pose/animação feita por código (até chegar o pacote de animações) ----------
+# ---------- animações reais (Universal Animation Library, mesmo esqueleto dos modelos) ----------
+var anim_lib: AnimationLibrary
 class Poser:
-	var sk: Skeleton3D
-	var ids := {}
-	var walk := 0.0
+	var ap: AnimationPlayer
 	var speed := 0.0
 	var atk := 0.0
+	var hit := 0.0
+	var dead := false
 	var ph := 0.0
-	func _init(root: Node) -> void:
-		sk = root.find_children("*", "Skeleton3D", true, false)[0]
-		for b in ["upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "thigh_l", "thigh_r", "calf_l", "calf_r", "spine_01", "spine_03", "pelvis"]:
-			ids[b] = sk.find_bone(b)
-	func rot(b: String, world: Basis) -> void:
-		var i: int = ids[b]
-		if i < 0: return
-		var par := sk.get_bone_parent(i)
-		var pg := sk.get_bone_global_rest(par).basis if par >= 0 else Basis()
-		var gr := sk.get_bone_global_rest(i).basis
-		# a rotação pedida é no espaço do esqueleto, mantendo a pose dos pais
-		var pcur := sk.get_bone_global_pose(par).basis if par >= 0 else Basis()
-		var target := world * pcur * pg.inverse() * gr
-		sk.set_bone_pose_rotation(i, (pcur.inverse() * target).get_rotation_quaternion())
+	var cur := ""
+	var idle := "Idle"
+	var move := "Jog_Fwd"
+	var strike := "Sword_Attack"
+	func _init(root: Node, lib: AnimationLibrary) -> void:
+		ap = AnimationPlayer.new(); root.add_child(ap)
+		ap.root_node = NodePath("..")
+		ap.add_animation_library("", lib)
 	func update(dt: float) -> void:
-		ph += dt * (2.0 + speed * 1.6)
-		walk = lerp(walk, clamp(speed / 5.0, 0.0, 1.0), min(1.0, dt * 8))
-		atk = max(0.0, atk - dt)
-		sk.reset_bone_poses()
-		var s := sin(ph * 4.0) * walk
-		var breathe := sin(ph * 1.5) * 0.03 * (1.0 - walk)
-		rot("spine_03", Basis(Vector3.RIGHT, breathe + walk * 0.12))
-		rot("thigh_l", Basis(Vector3.RIGHT, -s * 0.7))
-		rot("thigh_r", Basis(Vector3.RIGHT, s * 0.7))
-		rot("calf_l", Basis(Vector3.RIGHT, max(0.0, s) * 0.9))
-		rot("calf_r", Basis(Vector3.RIGHT, max(0.0, -s) * 0.9))
-		rot("upperarm_l", Basis(Vector3.RIGHT, s * 0.6) * Basis(Vector3.FORWARD, 1.25))
-		var swing := s * -0.6
-		if atk > 0:
-			var k := atk / 0.5
-			swing = -2.4 * sin(k * PI) if k < 1 else 0.0
-		rot("upperarm_r", Basis(Vector3.RIGHT, swing) * Basis(Vector3.FORWARD, -1.25))
-		rot("lowerarm_l", Basis(Vector3.UP, 0.25))
-		rot("lowerarm_r", Basis(Vector3.UP, -0.25))
+		atk = max(0.0, atk - dt); hit = max(0.0, hit - dt)
+		var want := idle
+		var sp := 1.0
+		if dead: want = "Death01"
+		elif atk > 0: want = strike; sp = 1.7
+		elif hit > 0: want = "Hit_Chest"; sp = 1.5
+		elif speed > 0.1: want = move; sp = clamp(speed / 4.0, 0.7, 1.4)
+		if want != cur:
+			cur = want; ap.play(want, 0.15, sp)
+			if ph > 0 and want == idle: ap.seek(fmod(ph, ap.current_animation_length), true); ph = 0
+
+func prop(n: String, p: Vector3, ry := 0.0, sc := 1.6) -> Node3D:
+	var o: Node3D = (load("res://assets/props/" + n + ".gltf") as PackedScene).instantiate()
+	o.position = p; o.rotation.y = ry; o.scale = Vector3.ONE * sc
+	add_child(o)
+	return o
+
+func hold(ch: Node3D, bone: String, item: String, pos: Vector3, rot: Vector3) -> void:
+	var sk: Skeleton3D = ch.find_children("*", "Skeleton3D", true, false)[0]
+	var ba := BoneAttachment3D.new(); ba.bone_name = bone; sk.add_child(ba)
+	var o: Node3D = (load("res://assets/props/" + item + ".gltf") as PackedScene).instantiate()
+	o.position = pos; o.rotation_degrees = rot
+	ba.add_child(o)
 
 func fit(n: Node3D, h: float) -> void:
 	var ab := AABB(); var first := true
@@ -285,6 +312,23 @@ func fit(n: Node3D, h: float) -> void:
 		if first: ab = a; first = false
 		else: ab = ab.merge(a)
 	if ab.size.y > 0.01: n.scale = Vector3.ONE * (h / ab.size.y)
+
+func build_props() -> void:
+	# ferraria do Borin
+	prop("Anvil_Log", Vector3(-8, 0, 7.5), 0.4); prop("Workbench", Vector3(-10.5, 0, 6.5), PI / 2)
+	prop("WeaponStand", Vector3(-9.5, 0, 9.5), 0.2); prop("Barrel", Vector3(-11, 0, 8.6)); prop("Bucket_Wooden_1", Vector3(-7, 0, 9))
+	# mercado da Zara
+	prop("Stall_Empty", Vector3(-2, 0, -12), 0.0); prop("Stall_Cart_Empty", Vector3(2.5, 0, -12.5), -0.3)
+	prop("FarmCrate_Apple", Vector3(-4, 0, -10.6), 0.3); prop("FarmCrate_Carrot", Vector3(-4.4, 0, -9.2), -0.2)
+	prop("Barrel_Apples", Vector3(0.6, 0, -9.8)); prop("Pot_1", Vector3(1.5, 0, -10.6)); prop("Vase_2", Vector3(-0.3, 0, -10.8))
+	prop("Bench", Vector3(3, 0, -7.5), 0.5); prop("Table_Large", Vector3(6.5, 0, -3), 0.2); prop("Cauldron", Vector3(7.8, 0, -1.5))
+	# treino do Kiro e tesouro perto do portal
+	prop("Dummy", Vector3(10, 0, 13), -0.5); prop("Dummy", Vector3(12, 0, 14), -0.8)
+	prop("Chest_Wood", Vector3(15.5, 0, 6), -0.8); prop("Coin_Pile", Vector3(16.3, 0, 7.2))
+	# estandartes do castelo e tochas no caminho
+	prop("Banner_1", Vector3(-4, 0, -17), 0.0); prop("Banner_1", Vector3(4, 0, -17), 0.0)
+	for p in [Vector3(-3, 0, 10), Vector3(6, 0, 9.5), Vector3(-8, 0, -4), Vector3(4, 0, -6)]: prop("Torch_Metal", p)
+	for k in 6: prop("Crate_Wooden", Vector3(20 + (k % 2) * 1.6, 0, -6 + k * 1.2), k)
 
 # ---------- herói e NPCs (modelos Quaternius) ----------
 func find_anim(n: Node) -> AnimationPlayer:
@@ -298,22 +342,25 @@ func build_hero() -> void:
 	hero = HERO_M.instantiate()
 	hero.position = Vector3(0, 0, 6); hero.scale = Vector3.ONE * CS
 	add_child(hero)
-	hero_pose = Poser.new(hero)
+	hero_pose = Poser.new(hero, anim_lib)
+	hold(hero, "hand_r", "Sword_Bronze", Vector3(0, 0, 0), Vector3(0, 0, 0))
+	hold(hero, "hand_l", "Shield_Wooden", Vector3(0, 0, 0), Vector3(0, 0, 0))
 
 func play(n: String) -> void:
 	cur_anim = n
 
 func build_npcs() -> void:
 	var data := [["Batedor Kiro", Color("3a9a4a"), Vector3(8, 0, 11), "Kiro: O portal roxo leva ao Mundo 1. Derrote 5 monstros e volte aqui!"],
-		["Borin, o Ferreiro", Color("c0582a"), Vector3(-6, 0, 6), "Borin: Cada arma nova apareceria de verdade na mão do herói."],
-		["Zara, a Mercadora", Color("a04ac8"), Vector3(-2, 0, -10), "Zara: Poções, capas e anéis… tudo com modelo 3D!"]]
+		["Borin, o Ferreiro", Color("c0582a"), Vector3(-7.5, 0, 5.5), "Borin: Cada arma nova apareceria de verdade na mão do herói."],
+		["Zara, a Mercadora", Color("a04ac8"), Vector3(-2, 0, -10.3), "Zara: Poções, capas e anéis… tudo com modelo 3D!"]]
 	var models := [NPC_KIRO, NPC_ORC, NPC_ELF]
 	for idx in data.size():
 		var d = data[idx]
 		var m: Node3D = models[idx].instantiate()
 		m.position = d[2]; m.rotation.y = PI / 4; m.scale = Vector3.ONE * CS
 		add_child(m)
-		var po := Poser.new(m); po.ph = idx * 2.0
+		var po := Poser.new(m, anim_lib); po.ph = 0.5 + idx * 1.3
+		if idx == 2: po.idle = "Idle_Talking"
 		var tag := Label3D.new(); tag.text = "!\n" + d[0]; tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		tag.no_depth_test = true; tag.font_size = 48; tag.outline_size = 12; tag.pixel_size = 0.006
 		tag.modulate = Color("fff4dc"); tag.position = Vector3(0, 2.3, 0); m.add_child(tag)
@@ -326,7 +373,7 @@ func spawn() -> void:
 	var g: Node3D = MON[1 if crab else 0].instantiate(); g.position = W1 + Vector3(cos(a) * d, 0, sin(a) * d); add_child(g)
 	fit(g, (1.9 if crab else 1.7) * CS)
 	var body: Node3D = g
-	var pose := Poser.new(g); pose.ph = rng.randf() * 6
+	var pose := Poser.new(g, anim_lib); pose.ph = 0.1 + rng.randf() * 2; pose.move = "Walk"
 	var bar := Label3D.new(); bar.billboard = BaseMaterial3D.BILLBOARD_ENABLED; bar.no_depth_test = true
 	bar.font_size = 40; bar.outline_size = 10; bar.pixel_size = 0.015; bar.position = Vector3(0, 2.0 * CS, 0) / g.scale.y; bar.pixel_size = 0.015 / g.scale.x; bar.modulate = Color("7aff7a")
 	g.add_child(bar)
@@ -341,7 +388,7 @@ func pop(p: Vector3, txt: String, c: Color) -> void:
 func attack() -> void:
 	if atk_t > 0: return
 	atk_t = 0.6
-	hero_pose.atk = 0.5
+	hero_pose.atk = 0.55
 	await get_tree().create_timer(0.22).timeout
 	for f in foes.duplicate():
 		if f.hp <= 0: continue
@@ -349,7 +396,7 @@ func attack() -> void:
 		var fwd := Vector3(sin(hero.rotation.y), 0, cos(hero.rotation.y))
 		if to.length() < 2.4 and fwd.dot(to.normalized()) > 0.2:
 			var dmg := 12 + rng.randi() % 11
-			f.hp -= dmg; f.hit = 0.25
+			f.hp -= dmg; f.hit = 0.25; f.pose.hit = 0.35
 			pop(f.g.position + Vector3(0, -0.6, 0), str(dmg), Color.WHITE)
 			f.g.position += to.normalized() * 1.2
 			if f.hp <= 0:
@@ -360,7 +407,8 @@ func attack() -> void:
 					quest += 1
 					say("Missão do Kiro: %d/5 monstros" % quest if quest < 5 else "Missão completa! Volte pelo portal azul e fale com o Kiro.")
 				var dead = f
-				get_tree().create_timer(0.4).timeout.connect(func(): dead.g.queue_free(); foes.erase(dead); spawn())
+				dead.pose.dead = true; dead.bar.visible = false
+				get_tree().create_timer(2.2).timeout.connect(func(): dead.g.queue_free(); foes.erase(dead); spawn())
 
 # ---------- regras de movimento ----------
 func blocked(x: float, z: float) -> bool:
@@ -460,7 +508,7 @@ func _process(dt: float) -> void:
 	cam.look_at(hero.position)
 	# inimigos
 	for f in foes:
-		if f.hp <= 0: f.g.scale *= 0.9; continue
+		if f.hp <= 0: f.pose.update(dt); continue
 		f.ph += dt
 		f.g.visible = zone == "w1"
 		if zone == "w1":
@@ -471,12 +519,11 @@ func _process(dt: float) -> void:
 				var v := to.normalized() * (2.4 if f.crab else 1.8) * dt
 				f.g.position += v; f.g.rotation.y = atan2(v.x, v.z); f.pose.speed = 2.6
 			if d < 1.5 and f.cd <= 0:
-				f.cd = 1.3; f.pose.atk = 0.5; hero_hp = max(0, hero_hp - 7); pop(hero.position + Vector3(0, -0.4, 0), "-7", Color("ff6a5a"))
+				f.cd = 1.3; f.pose.atk = 0.6; hero_hp = max(0, hero_hp - 7); pop(hero.position + Vector3(0, -0.4, 0), "-7", Color("ff6a5a"))
 				if hero_hp <= 0:
 					hero_hp = 100; set_zone("town"); hero.position = Vector3(0, 0, 6)
 				ui_hp.value = hero_hp
 		if f.g.visible: f.pose.update(dt)
-		f.g.scale.y = f.g.scale.x * (0.85 if f.hit > 0 else 1.0)
 		f.hit -= dt
 		f.bar.text = "%d/%d" % [max(f.hp, 0), f.max]
 	for i in range(pops.size() - 1, -1, -1):
@@ -509,7 +556,7 @@ func build_ui() -> void:
 	ui_tag = tag
 	var tl := Label.new(); tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; tl.custom_minimum_size = Vector2(280, 0)
 	tl.add_theme_font_size_override("font_size", 13)
-	tl.text = "GODOT 4 + modelos grátis do Quaternius (vila, herói, raças e monstros). A animação ainda é provisória, feita por código, até chegar o pacote de animações. Ande com WASD/setas ou clicando no chão; ataque com espaço ou clique direito. Fale com os NPCs e entre no portal roxo."
+	tl.text = "Exemplo no GODOT 4 com modelos grátis do Quaternius: vila, objetos, herói, raças, monstros e animações. Ande com WASD/setas ou clicando no chão; ataque com espaço ou clique direito. Fale com os NPCs e entre no portal roxo."
 	tag.add_child(tl)
 	var mp := panel(Vector2(0, 0), Vector2(0, 0)); cl.add_child(mp)
 	mp.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 150)

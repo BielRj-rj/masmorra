@@ -45,6 +45,6 @@
   - `prototipos/exemplo-threejs.html` — versão navegador (Three.js), robô CC0.
   - `prototipos/godot-2.5d/` — versão Godot com modelos Quaternius (ver LEIA-ME lá).
 - Gabriel achou o resultado "cru". Motivos: animação provisória, chão/árvores feitos por código, sem props.
-  Próximo passo combinado: assim que ele baixar **Stylized Nature MegaKit** e **Fantasy Props MegaKit** (versões grátis)
+  Atualização 14/12 22h: exemplo Godot refeito com animações reais (UAL), props (Fantasy Props) e chão/caminho melhores; publicado no mesmo link do artefato do Claude. Ainda falta o Stylized Nature MegaKit. Próximo passo combinado: assim que ele baixar **Stylized Nature MegaKit** e **Fantasy Props MegaKit** (versões grátis)
   na pasta do servidor, montar um exemplo **para PC (.exe Windows, renderer Forward+)** com as animações reais
   da Universal Animation Library, vila cheia e luz caprichada, e mandar o zip pra ele testar.
