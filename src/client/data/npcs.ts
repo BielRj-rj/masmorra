@@ -10,6 +10,12 @@ export interface InteriorResident {
 }
 
 export const INTERIOR_RESIDENTS: Record<string, InteriorResident> = {
+  ferreiro: {
+    n: 'Borin',
+    r: 'Ferreiro',
+    spr: 'npc_ferreiro',
+    hi: ['Ferro quente, herói! Chega mais perto da forja.'],
+  },
   rosa: {
     n: 'Rosa',
     r: 'Taberneira',

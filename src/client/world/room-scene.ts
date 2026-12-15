@@ -22,7 +22,8 @@ import { drawLpcSprite } from '../render/lpc-sprites';
 import { drawEffectFrameOn, drawPropSpriteOn } from '../render/sprites';
 import { flushTopLayer, topLayerQueue, type DepthSortedDraw } from '../render/top-layer';
 import { view } from '../render/view';
-import { openChoiceDialogue, openStoryDialogue, openSimpleStoryDialogue } from '../ui/dialogue';
+import { openChoiceDialogue, openNpcDialogue, openStoryDialogue, openSimpleStoryDialogue } from '../ui/dialogue';
+import { tryTutorialTalk } from '../game/tutorial-flow';
 import { requireElement } from '../ui/dom';
 import { refreshMainMenu } from '../ui/menu';
 import { showTownToast } from '../ui/notifications';
@@ -53,6 +54,7 @@ export function drawRoom(_t: number, c: ViewportCanvas, dt: number){const R=hubL
  if(R.k==='taverna'){O.push([190,()=>{g.fillStyle='#5a3a22';g.fillRect(60,150,320,40);g.fillStyle='#7a5232';g.fillRect(56,146,328,10);for(let i=0;i<5;i++){g.fillStyle='#e8b04a';g.fillRect(90+i*60,136,7,10)}}]);O.push([96,()=>{drawPropSpriteOn(g,'shelf',220,96,1.4);drawPropSpriteOn(g,'barrels',50,150,.9);drawPropSpriteOn(g,'barrels',390,150,.9)}]);
   for(const tb of R.tables)O.push([tb[1],()=>drawTavernTable(g,tb[0],tb[1])]);
   for(const st of R.sit)O.push([st.y,()=>{drawGroundShadow(g,st.x,st.y,14,5);g.save();g.translate(st.x,st.y);const o=view.ctx;view.ctx=g;drawLpcSprite(st.spr,st.dir,false,0,1);view.ctx=o;g.restore();topLayerQueue.push(()=>{drawOutlinedLabel(g,st.x,st.y-58,st.n,'#9ad5ff',9);if((clock.time%9)<3)drawSpeechBubble(g,st.x,st.y-64,['Esse Golem...','Saúde!','Bora pro Mundo 2?'][(clock.time/9|0)%3])})}])}
+ else if(R.k==='ferraria')queueForgeInterior(g,O);
  else{ // casa do herói
   queueHouseInterior(g,O)}
  const N2=R.npc.map((n: { id: string; x: number; y: number; dir: number })=>({...n,...INTERIOR_RESIDENTS[n.id]}));for(const n of N2)O.push([n.y,()=>{drawGroundShadow(g,n.x,n.y,15,6);g.save();g.translate(n.x,n.y);const o=view.ctx;view.ctx=g;drawLpcSprite(n.spr,Math.hypot(townHero.x-n.x,townHero.y-n.y)<110?dirOfA(Math.atan2(townHero.y-n.y,townHero.x-n.x)):n.dir,false,0,1);view.ctx=o;g.restore();drawOutlinedLabel(g,n.x,n.y-60,n.n,'#fff',10);if(hasResidentQuestReady(n.id)){g.fillStyle='#ffd76b';g.strokeStyle='#0c0a2e';g.lineWidth=3;g.font='900 22px Fredoka,sans-serif';g.textAlign='center';const b=Math.sin(clock.time*5)*3;g.strokeText('!',n.x,n.y-70+b);g.fillText('!',n.x,n.y-70+b)}}]);
@@ -61,6 +63,7 @@ export function drawRoom(_t: number, c: ViewportCanvas, dt: number){const R=hubL
  g.setTransform(1,0,0,1,0,0);const vg=g.createRadialGradient(cw/2,ch/2,Math.min(cw,ch)*.3,cw/2,ch/2,Math.max(cw,ch)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(5,4,20,.55)');g.fillStyle=vg;g.fillRect(0,0,cw,ch)}
 
 export function runRoomAction(q: TownPendingAction){if(q.k==='out'){exitRoom();return}if(q.k==='bed'){const night=nightDarkness()>.2;window.__hour=night?9:22;session.save.tod=window.__hour;session.save.todU=Date.now()+2*3600e3;persistSave();showZoneTitle(night?'☀ Bom dia!':'🌙 Boa noite...');townInput.promptKey=null;return}if(q.k==='tro'){const n=[1,2,3,4,5,6,7,8,9,10].filter(w=>bestPhaseReached(w)>=phasesInWorld(w)).length;showTownToast(n?`🏆 ${n} chefe${n>1?'s':''} final${n>1?'is':''} derrotado${n>1?'s':''}`:'🏆 Nenhum troféu ainda. Derrote o chefe final de um mundo!');return}
+ if(q.id==='ferreiro'){if(!tryTutorialTalk('ferreiro'))openNpcDialogue('ferreiro');return}
  const N=INTERIOR_RESIDENTS[q.id!],cq=getResidentQuestState();
  if(q.id==='tonho'){if(!cq.farm){openChoiceDialogue(N,['Ô herói! Ajuda um velho...','Os monstros invadiram minha fazenda e comeram toda a colheita de abóbora.','Se você derrotar 60 monstros por aí, eles vão pensar duas vezes antes de voltar. Mas eu sou pobre... o que você diz?'],[['🤝 Ajudo de graça',()=>{cq.farm={s:'on',b:getQuestCounter('kill'),free:1};persistSave();showTownToast('📜 Missão: derrote 60 monstros (por bondade)')}],['💰 Só por 200 moedas adiantado',()=>{cq.farm={s:'on',b:getQuestCounter('kill'),free:0};getClassSave().coins+=200;persistSave();refreshMainMenu();showTownToast('📜 Missão: derrote 60 monstros (+200 moedas)')}]]);return}
   if(cq.farm.s==='on'){const v=getQuestCounter('kill')-cq.farm.b;if(v>=60){cq.farm.s='done';const r=cq.farm.free?{c:300,k:[0,1,0]}:{c:100};session.save.repB=session.save.repB||{};if(cq.farm.free){session.save.repB.rei=(session.save.repB.rei||0)+1;session.save.repCap=(session.save.repCap||0)+1}grantReward(r);openStoryDialogue(N,cq.farm.free?['Você salvou minha fazenda... e não cobrou nada!','Toma, é a chave que meu avô guardava. E vou contar pro Rei e pro Capitão o que você fez.']:['Tá feito? Bom trabalho.','Toma o resto do pagamento. Negócio é negócio.'],()=>showTownToast('Recompensa: '+describeReward(r)));return}openSimpleStoryDialogue(N,[`Ainda faltam ${60-v} monstros, herói. Força!`]);return}
@@ -84,3 +87,11 @@ export function queueHouseInterior(g: CanvasRenderingContext2D, O: DepthSortedDr
  if(hasFurniture('bau'))O.push([300,()=>{drawPropSpriteOn(g,'chesto',70,300,1.3);g.save();g.globalCompositeOperation='lighter';fillRadialGlow(g,70,284,30,'255,210,80',.3+Math.sin(clock.time*3)*.1);g.restore()}]);
  if(hasFurniture('planta'))for(const p of[[30,500],[392,500],[30,250]])O.push([p[1],()=>{const x=p[0],y=p[1];drawGroundShadow(g,x,y,12,4);g.fillStyle='#a8602f';g.fillRect(x-9,y-14,18,14);g.fillStyle='#8a4a22';g.fillRect(x-10,y-16,20,4);for(let k=0;k<7;k++){const a=-Math.PI/2+(k-3)*.4+Math.sin(clock.time*1.5+k)*.05;g.fillStyle=k%2?'#3f8a4a':'#2f6a3a';g.beginPath();g.ellipse(x+Math.cos(a)*12,y-18+Math.sin(a)*14,4,9,a+Math.PI/2,0,TAU);g.fill()}}]);
  if(!Object.keys(session.save.furn||{}).length)O.push([480,()=>drawOutlinedLabel(g,210,470,'Compre móveis com a Zara (aba Casa)','#cfc8ff',9)])}
+
+/** Borin's forge: furnace with live fire, anvil in front of him, weapon rack and barrels. */
+function queueForgeInterior(g: CanvasRenderingContext2D, O: DepthSortedDraw[]){
+ O.push([190,()=>{const fx=360;g.fillStyle='#4a4652';g.fillRect(fx-60,60,120,130);g.fillStyle='#3a3640';for(let y=66;y<186;y+=16)for(let x=fx-56+(y/16%2)*10;x<fx+56;x+=22)g.fillRect(x,y,18,2);g.fillStyle='#120e18';g.fillRect(fx-36,112,72,70);drawEffectFrameOn(g,'fire',((clock.time*10)|0)%(EFFECT_FRAME_COUNTS.fire||4),fx,176,1.3);g.save();g.globalCompositeOperation='lighter';fillRadialGlow(g,fx,160,170,'255,130,40',.38+Math.sin(clock.time*9)*.06);g.restore()}]);
+ O.push([170,()=>{g.fillStyle='#5a3a22';g.fillRect(36,110,90,12);g.fillRect(36,150,90,12);g.fillStyle='#3a2414';g.fillRect(40,100,8,72);g.fillRect(114,100,8,72);g.fillStyle='#c9ccd6';for(let i=0;i<4;i++){g.fillRect(52+i*16,84,4,30);g.fillRect(48+i*16,110,12,3)}}]);
+ O.push([150,()=>{drawPropSpriteOn(g,'barrels',60,190,.9)}]);
+ O.push([272,()=>{g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(220,272,48,9,0,0,TAU);g.fill();g.fillStyle='#3d3f48';g.fillRect(196,250,48,20);g.fillStyle='#5a5d6a';g.fillRect(178,240,86,14);g.fillRect(256,244,18,6);g.fillStyle='#7a7e8c';g.fillRect(180,240,82,3)}]);
+}

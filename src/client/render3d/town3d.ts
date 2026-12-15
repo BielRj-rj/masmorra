@@ -9,27 +9,56 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { session } from '../game/session';
 import { netSession } from '../net/net-session';
-import { isInSea, isOnPavement } from '../world/town-collision';
 import {
-  TOWN_BOX_COLLIDERS,
+  TOWN_ARCH,
   TOWN_EAST_HOUSES,
   TOWN_FARM,
   TOWN_GUILD_HALL,
   TOWN_HEIGHT,
   TOWN_HOUSES,
-  TOWN_LAKE,
   TOWN_MIN_X,
   TOWN_OBELISK,
   TOWN_PET_SHOP,
   TOWN_QUEST_BOARD,
   TOWN_STREET_LAMPS,
+  TOWN_WELL,
   TOWN_WIDTH,
+  TOWN_WINDMILL,
   TOWN_BARN,
   TOWN_GUARD_POST,
-  TOWN_DOCK,
   WORLD_PORTALS,
   relocateBox,
+  relocationOffset,
+  type RelocatedBuildingId,
 } from '../world/town-layout';
+import { renderTownBackgroundArea } from '../world/town-background';
+import {
+  drawArcaneTowerFront,
+  drawArenaFloor,
+  drawArenaWall,
+  drawArenaWallFront,
+  drawDockFront,
+  drawFountain,
+  drawGuildHallFront,
+  drawHomeGarden,
+  drawKiroCamp,
+  drawKiroFront,
+  drawLake,
+  drawMarketStall,
+  drawMarketStallFront,
+  drawObelisk,
+  drawPlazaArch,
+  drawPlazaFloor,
+  drawQuestBoard,
+  drawScarecrow,
+  drawShip,
+  drawStreetLamp,
+  drawWell,
+  drawWindmill,
+  drawWorkshopFront,
+  drawWorldPortal,
+} from '../world/town-render';
+import { drawLimboTownPortal } from '../limbo/limbo-render';
 import { LIMBO_TOWN_PORTAL } from '../limbo/limbo-arena';
 import { canSeeLimboPortal } from '../limbo/limbo-session';
 import { TOWN_NPCS } from '../world/town-npcs';
@@ -64,13 +93,14 @@ interface Town3D {
   actors: Map<string, Billboard>;
   labels: Map<string, HTMLDivElement>;
   labelLayer: HTMLDivElement;
-  limboPortal?: THREE.Group;
+  limboPortal?: THREE.Mesh;
   ready: boolean;
   camDist: number;
 }
 
 let T: Town3D | null = null;
-let building = false;
+let assembling = false;
+let animFrame = 0;
 const texCache = new Map<string, Promise<THREE.Texture>>();
 
 function loadTex(url: string): Promise<THREE.Texture> {
@@ -110,45 +140,27 @@ function hash(x: number, y: number): number {
   return s - Math.floor(s);
 }
 
-// ---------- ground: 32px tiles baked into 1024px chunks ----------
-const TILE_NAMES = ['grass_1', 'grass_2', 'grass_3', 'grass_4', 'grass_flowers_1', 'grass_flowers_2', 'grass_flowers_3', 'cobble_1', 'cobble_2', 'plaza_mc', 'path_mc', 'dirt_1', 'water_1', 'sand_1', 'tilled_soil', 'forest_floor_1'];
-
-function tileFor(x: number, y: number, h: number): string {
-  if (isInSea(x, y)) return 'water_1';
-  if (Math.hypot((x - TOWN_LAKE.x) / TOWN_LAKE.rx, (y - TOWN_LAKE.y) / TOWN_LAKE.ry) < 1) return 'water_1';
-  if (Math.hypot((x - TOWN_LAKE.x) / (TOWN_LAKE.rx + 22), (y - TOWN_LAKE.y) / (TOWN_LAKE.ry + 16)) < 1) return 'sand_1';
-  if (x > TOWN_FARM.x0 && x < TOWN_FARM.x1 && y > TOWN_FARM.y0 && y < TOWN_FARM.y1) return 'tilled_soil';
-  if (y < 420 && x > 40 && x < 1320) return h < 0.5 ? 'cobble_1' : 'cobble_2';
-  if (isOnPavement(x, y)) return Math.abs(x - 480) < 260 && y < 1050 ? 'plaza_mc' : 'path_mc';
-  if (x < TOWN_MIN_X + 30 || x > TOWN_WIDTH - 30 || y > TOWN_HEIGHT - 20) return 'forest_floor_1';
-  if (h < 0.05) return 'grass_flowers_' + (1 + ((h * 60) | 0) % 3);
-  if (h < 0.08) return 'dirt_1';
-  return 'grass_' + (1 + ((h * 400) | 0) % 4);
-}
-
-async function buildGround(scene: THREE.Scene): Promise<void> {
-  const imgs: Record<string, HTMLImageElement> = {};
-  await Promise.all(TILE_NAMES.map(async (n) => {
-    const im = await loadImage(BASE + 't_' + n + '.png');
-    if (im) imgs[n] = im;
-  }));
+// ---------- ground: the real 2D town map baked into 1024px chunks ----------
+/**
+ * The ground is the exact same baked map the 2D view uses (grass, roads, lake, sea, farm, castle band),
+ * plus the flat floors (plaza, arena, lake), so nothing in 2.5D differs from the 2D layout and colliders.
+ */
+function buildGround(scene: THREE.Scene): void {
   const CH = 1024;
-  const x0 = TOWN_MIN_X - 200, x1 = TOWN_WIDTH + 200, y0 = 0, y1 = TOWN_HEIGHT + 200;
+  const x0 = TOWN_MIN_X - 512, x1 = TOWN_WIDTH + 512, y0 = 0, y1 = TOWN_HEIGHT + 512;
+  const [ax, ay] = relocationOffset('rack');
   for (let cy = y0; cy < y1; cy += CH) {
     for (let cx = x0; cx < x1; cx += CH) {
-      const cv = document.createElement('canvas');
-      cv.width = CH; cv.height = CH;
+      const cv = renderTownBackgroundArea(cx, cy, CH, CH);
       const g = cv.getContext('2d')!;
-      g.imageSmoothingEnabled = false;
-      for (let ty = 0; ty < CH; ty += 32) {
-        for (let tx = 0; tx < CH; tx += 32) {
-          const wx = cx + tx + 16, wy = cy + ty + 16;
-          const im = imgs[tileFor(wx, wy, hash(wx, wy))];
-          if (im) g.drawImage(im, tx, ty, 32, 32);
-        }
-      }
+      g.setTransform(1, 0, 0, 1, -cx, -cy);
+      try { drawLake(g); } catch { /* keep going */ }
+      try { drawPlazaFloor(g); } catch { /* keep going */ }
+      g.save(); g.translate(ax, ay);
+      try { drawArenaFloor(g); } catch { /* keep going */ }
+      g.restore();
       const t = new THREE.CanvasTexture(cv);
-      t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace;
+      t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(CH * U, CH * U), new THREE.MeshLambertMaterial({ map: t }));
       m.rotation.x = -Math.PI / 2;
       m.position.set((cx + CH / 2) * U, 0, (cy + CH / 2) * U);
@@ -156,15 +168,75 @@ async function buildGround(scene: THREE.Scene): Promise<void> {
       scene.add(m);
     }
   }
-  // glossy water sheet over sea and lake
-  const water = new THREE.MeshPhongMaterial({ color: '#3d8fc4', transparent: true, opacity: 0.55, shininess: 90, specular: '#cfefff' });
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), water);
-  sea.rotation.x = -Math.PI / 2; sea.position.set(1900 * U, 0.02, 2600 * U); scene.add(sea);
-  const lake = new THREE.Mesh(new THREE.CircleGeometry(1, 40), water);
-  lake.rotation.x = -Math.PI / 2; lake.scale.set(TOWN_LAKE.rx * U, TOWN_LAKE.ry * U, 1); lake.position.set(TOWN_LAKE.x * U, 0.02, TOWN_LAKE.y * U); scene.add(lake);
 }
 
-// ---------- 3D houses ----------
+// ---------- original 2D art stood up as billboards ----------
+interface Baked { mesh: THREE.Mesh; tex: THREE.CanvasTexture; ctx: CanvasRenderingContext2D; x0: number; y0: number; w: number; h: number; draw: (g: CanvasRenderingContext2D) => void }
+const animated: Baked[] = [];
+let scratch: CanvasRenderingContext2D | null = null;
+
+/**
+ * Draws a 2D town routine inside the world window [wx0, wy0, wx1, wy1], trims it to its pixels and
+ * stands it up as a billboard whose base is the bottom of the drawing.
+ */
+function bake(scene: THREE.Scene, draw: (g: CanvasRenderingContext2D) => void, win: [number, number, number, number], anim = false): THREE.Mesh | null {
+  const W = Math.ceil(win[2] - win[0]), H = Math.ceil(win[3] - win[1]);
+  if (!scratch) scratch = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+  const sc = scratch.canvas;
+  if (sc.width < W) sc.width = W;
+  if (sc.height < H) sc.height = H;
+  scratch.setTransform(1, 0, 0, 1, 0, 0);
+  scratch.clearRect(0, 0, sc.width, sc.height);
+  scratch.imageSmoothingEnabled = false;
+  scratch.setTransform(1, 0, 0, 1, -win[0], -win[1]);
+  try { draw(scratch); } catch { return null; }
+  scratch.setTransform(1, 0, 0, 1, 0, 0);
+  const px = scratch.getImageData(0, 0, W, H).data;
+  let mx = W, my = H, Mx = -1, My = -1;
+  for (let y = 0; y < H; y++) {
+    const row = y * W * 4;
+    for (let x = 0; x < W; x++) {
+      if (px[row + x * 4 + 3] > 10) { if (x < mx) mx = x; if (x > Mx) Mx = x; if (y < my) my = y; if (y > My) My = y; }
+    }
+  }
+  if (Mx < 0) return null;
+  const pad = anim ? 16 : 2;
+  mx = Math.max(0, mx - pad); my = Math.max(0, my - pad); Mx = Math.min(W - 1, Mx + pad); My = Math.min(H - 1, My + pad);
+  const w = Mx - mx + 1, h = My - my + 1;
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d', { willReadFrequently: true })!;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(sc, mx, my, w, h, 0, 0, w, h);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+  const geo = new THREE.PlaneGeometry(w * U, h * U);
+  geo.translate((w * U) / 2, (h * U) / 2, 0);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.4, side: THREE.DoubleSide }));
+  const x0 = win[0] + mx, y0 = win[1] + my;
+  mesh.position.set(x0 * U, 0, (y0 + h) * U);
+  mesh.rotation.copy(SPRITE_TILT);
+  mesh.castShadow = true;
+  scene.add(mesh);
+  if (anim) animated.push({ mesh, tex, ctx, x0, y0, w, h, draw });
+  return mesh;
+}
+
+/** Re-draws animated billboards (portals, windmill, fountain) near the hero a few times a second. */
+function tickAnimated(hx: number, hy: number, frame: number): void {
+  if (frame % 3) return;
+  for (const b of animated) {
+    if (!b.mesh.visible || Math.abs(b.x0 + b.w / 2 - hx) > 1100 || Math.abs(b.y0 + b.h / 2 - hy) > 900) continue;
+    const g = b.ctx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, b.w, b.h);
+    g.setTransform(1, 0, 0, 1, -b.x0, -b.y0);
+    try { b.draw(g); } catch { /* keep the last frame */ }
+    b.tex.needsUpdate = true;
+  }
+}
+
+// ---------- 3D buildings (Medieval Village MegaKit, CC0) ----------
 const kit: Record<string, THREE.Object3D> = {};
 
 async function loadKit(): Promise<void> {
@@ -173,7 +245,14 @@ async function loadKit(): Promise<void> {
   const gl = new GLTFLoader();
   await Promise.all(Object.entries(js).map(([k, b64]) => new Promise<void>((ok) => {
     const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-    gl.parse(bin.buffer, '', (g) => { kit[k] = g.scene; ok(); }, () => ok());
+    gl.parse(bin.buffer, '', (g) => {
+      // walls are single faces: draw both sides so no building can be seen through
+      g.scene.traverse((c) => {
+        const m = (c as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+        if (m) for (const x of Array.isArray(m) ? m : [m]) x.side = THREE.DoubleSide;
+      });
+      kit[k] = g.scene; ok();
+    }, () => ok());
   })));
 }
 
@@ -186,33 +265,141 @@ function piece(name: string, parent: THREE.Object3D, x: number, y: number, z: nu
   parent.add(o);
 }
 
-/** 4x4 kit house; (x, y) is the door/front point as used by the 2D layout. */
-function house(scene: THREE.Scene, x: number, y: number, w: number, plaster: boolean): void {
-  const g = new THREE.Group();
-  const sc = Math.max(0.9, (w * U) / 4.2);
-  g.position.set(x * U, 0, y * U - 2.1 * sc);
-  g.scale.setScalar(sc);
-  scene.add(g);
-  const p = plaster ? 'Wall_Plaster_' : 'Wall_UnevenBrick_';
-  const walls: [number, number, number, string][] = [
-    [-1, 2, 0, p + 'Door_Round'], [1, 2, 0, p + 'Window_Wide_Round'], [-1, -2, Math.PI, p + 'Straight'], [1, -2, Math.PI, p + 'Window_Wide_Round'],
-    [-2, -1, -Math.PI / 2, p + 'Straight'], [-2, 1, -Math.PI / 2, p + 'Window_Wide_Round'], [2, -1, Math.PI / 2, p + 'Window_Wide_Round'], [2, 1, Math.PI / 2, p + 'Straight'],
-  ];
-  for (const [a, c, r, n] of walls) piece(n, g, a, 0, c, r);
-  const cn = plaster ? 'Corner_Exterior_Wood' : 'Corner_Exterior_Brick';
-  for (const [a, c] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) piece(cn, g, a, 0, c);
-  piece('Roof_RoundTiles_4x4', g, 0, 3, 0);
-  piece('Roof_Front_Brick4', g, 0, 3, 2);
-  piece('Roof_Front_Brick4', g, 0, 3, -2, Math.PI);
-  if (!plaster) piece('Prop_Chimney', g, 1.2, 3.5, -1);
+interface BuildingSpec {
+  floors?: number;
+  plaster?: boolean;
+  chimney?: boolean;
+  /** Pointed tower roof instead of a gabled one. */
+  tower?: boolean;
+  /** Wall height multiplier (barn, castle). */
+  tall?: number;
+  balcony?: boolean;
+  vines?: boolean;
+  /** Name board above the door. */
+  sign?: string;
+  /** Leave the front (south) wall out so the people inside can be seen (forge). */
+  open?: boolean;
 }
 
-function castleWall(scene: THREE.Scene, x0: number, x1: number, y: number): void {
+const WALL_H = 3.12;
+const ROOF_SIZES: [number, number][] = [[4, 4], [4, 6], [4, 8], [6, 4], [6, 6], [6, 8], [8, 8], [8, 12]];
+const interiorMat = new THREE.MeshLambertMaterial({ color: '#2a1d14' });
+const floorMat = new THREE.MeshLambertMaterial({ color: '#6b4a2e' });
+
+function signBoard(text: string): THREE.Mesh {
+  const cv = document.createElement('canvas');
+  cv.width = 512; cv.height = 112;
+  const g = cv.getContext('2d')!;
+  g.fillStyle = '#5a3a1e'; g.fillRect(0, 0, 512, 112);
+  g.fillStyle = '#7a5230'; g.fillRect(8, 8, 496, 96);
+  g.strokeStyle = '#2c1a0c'; g.lineWidth = 6; g.strokeRect(4, 4, 504, 104);
+  g.fillStyle = '#ffe3a0'; g.font = '700 50px Fredoka, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 256, 60, 480);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.9), new THREE.MeshLambertMaterial({ map: t }));
+  m.castShadow = true;
+  return m;
+}
+
+/**
+ * Real 3D building that fills a 2D collider box [x0, y0, x1, y1] exactly (so what you see is what blocks you).
+ * The door faces south, at the box's horizontal centre like the 2D door.
+ */
+function building(scene: THREE.Scene, box: readonly number[], spec: BuildingSpec = {}): THREE.Group {
+  const { floors = 1, plaster = true, chimney = false, tower = false, tall = 1, balcony = false, vines = false, sign, open = false } = spec;
+  const Wm = (box[2] - box[0]) * U, Dm = (box[3] - box[1]) * U;
+  let nx = Math.max(1, Math.round(Wm / 2.2)), nz = Math.max(1, Math.round(Dm / 2.2));
+  if (nx % 2 === 0) nx += Wm / 2 / nx > 1 ? 1 : -1;
+  nx = Math.max(1, nx);
+  if (tower) nz = nx;
+  const W = nx * 2, D = nz * 2;
+  const root = new THREE.Group();
+  root.position.set(((box[0] + box[2]) / 2) * U, 0, ((box[1] + box[3]) / 2) * U);
+  scene.add(root);
   const g = new THREE.Group();
-  g.position.set(0, 0, y * U);
-  g.scale.set(1, 1.6, 1);
-  scene.add(g);
-  for (let x = x0 + 50; x < x1; x += 2 * 0.95 / U) piece('Wall_UnevenBrick_Straight', g, x * U, 0, 0);
+  g.scale.set(Wm / W, tall, Dm / D);
+  root.add(g);
+  const p = plaster ? 'Wall_Plaster_' : 'Wall_UnevenBrick_';
+  const corner = plaster ? 'Corner_Exterior_Wood' : 'Corner_Exterior_Brick';
+  const doorAt = (nx - 1) / 2;
+  const H = floors * WALL_H;
+  // solid dark interior: windows show a dark room instead of the sky behind
+  const inner = new THREE.Mesh(new THREE.BoxGeometry(W - 0.5, H - 0.05, D - 0.5), interiorMat);
+  inner.position.y = H / 2;
+  if (!open) g.add(inner);
+  else {
+    const back = new THREE.Mesh(new THREE.BoxGeometry(W - 0.5, H - 0.05, 0.3), interiorMat);
+    back.position.set(0, H / 2, -D / 2 + 0.4); g.add(back);
+    const fl = new THREE.Mesh(new THREE.BoxGeometry(W - 0.3, 0.06, D - 0.3), floorMat);
+    fl.position.y = 0.03; fl.receiveShadow = true; g.add(fl);
+  }
+  for (let f = 0; f < floors; f++) {
+    const fy = f * WALL_H;
+    for (let i = 0; i < nx; i++) {
+      const wx = -W / 2 + 1 + i * 2;
+      if (!(open && f === 0)) {
+        const front = f === 0 && i === doorAt ? p + 'Door_Round' : (i + f) % 2 === 0 ? p + 'Window_Wide_Round' : p + 'Straight';
+        piece(front, g, wx, fy, D / 2, 0);
+        if (f === 0 && i === doorAt) piece('Door_1_Round', g, wx - 0.53, fy, D / 2 - 0.05);
+      }
+      piece((i + f) % 2 ? p + 'Window_Wide_Round' : p + 'Straight', g, wx, fy, -D / 2, Math.PI);
+      if (balcony && f === 1) piece('Balcony_Simple_Straight', g, wx, fy, D / 2 - 0.9);
+    }
+    for (let k = 0; k < nz; k++) {
+      const wz = -D / 2 + 1 + k * 2;
+      piece((k + f) % 2 ? p + 'Window_Wide_Round' : p + 'Straight', g, -W / 2, fy, wz, -Math.PI / 2);
+      piece((k + f + 1) % 2 ? p + 'Window_Wide_Round' : p + 'Straight', g, W / 2, fy, wz, Math.PI / 2);
+    }
+    for (const [a, c] of [[-W / 2, -D / 2], [W / 2, -D / 2], [-W / 2, D / 2], [W / 2, D / 2]]) piece(corner, g, a, fy, c);
+  }
+  if (open) for (const a of [-W / 2, W / 2]) piece('Prop_Support', g, a, 0, D / 2);
+  const top = H - 0.12;
+  if (tower) {
+    const r = new THREE.Group(); r.scale.set(W / 4, 1, D / 4); g.add(r);
+    piece('Roof_Tower_RoundTiles', r, 0, top, 0);
+  } else {
+    // ridge runs along the longer side
+    const along = W > D;
+    const fw = along ? D : W, fd = along ? W : D;
+    let best = ROOF_SIZES[0], bd = 1e9;
+    for (const rs of ROOF_SIZES) { const d = Math.abs(rs[0] - fw) * 2 + Math.abs(rs[1] - fd); if (d < bd) { bd = d; best = rs; } }
+    const [rw, rd] = best;
+    const r = new THREE.Group();
+    r.rotation.y = along ? Math.PI / 2 : 0;
+    r.scale.set(fw / rw, 1, fd / rd);
+    g.add(r);
+    piece('Roof_RoundTiles_' + rw + 'x' + rd, r, 0, top, 0);
+    piece('Roof_Front_Brick' + rw, r, 0, top, rd / 2);
+    piece('Roof_Front_Brick' + rw, r, 0, top, -rd / 2, Math.PI);
+  }
+  if (chimney) piece('Prop_Chimney', g, W / 2 - 1, top + 0.4, -D / 4);
+  if (vines) piece('Prop_Vine2', g, -W / 2 + 0.6, WALL_H - 0.3, D / 2 + 0.12);
+  if (sign) {
+    const b = signBoard(sign);
+    b.position.set(0, Math.min(H, WALL_H) * tall + 0.1, Dm / 2 + 0.25);
+    root.add(b);
+  }
+  return root;
+}
+
+/** Castle along the north edge: tall curtain wall with gate and towers, keep rising behind it. */
+function castle(scene: THREE.Scene): void {
+  const gateX = 480, wallY = 410;
+  // keep behind the gate
+  building(scene, [gateX - 170, 170, gateX + 170, wallY - 40], { floors: 3, plaster: false, tall: 1.35, vines: true });
+  building(scene, [gateX - 330, 230, gateX - 210, wallY - 30], { floors: 4, plaster: false, tower: true, tall: 1.2 });
+  building(scene, [gateX + 210, 230, gateX + 330, wallY - 30], { floors: 4, plaster: false, tower: true, tall: 1.2 });
+  // curtain wall with the gate in the middle
+  const wall = new THREE.Group();
+  wall.position.set(0, 0, (wallY - 6) * U);
+  wall.scale.set(1, 2, 1.6);
+  scene.add(wall);
+  for (let x = TOWN_MIN_X + 20; x < TOWN_WIDTH; x += 40) {
+    piece(Math.abs(x - gateX) < 20 ? 'Wall_UnevenBrick_Door_Round' : 'Wall_UnevenBrick_Straight', wall, x * U, 0, 0);
+  }
+  for (const tx of [TOWN_MIN_X + 60, -520, gateX - 560, gateX + 560, 1500, TOWN_WIDTH - 60]) {
+    building(scene, [tx - 60, wallY - 120, tx + 60, wallY + 6], { floors: 3, plaster: false, tower: true, tall: 1.1 });
+  }
 }
 
 // ---------- standing sprites ----------
@@ -235,15 +422,6 @@ function sprite(scene: THREE.Scene, list: THREE.Mesh[], name: string, x: number,
   });
 }
 
-function portal(scene: THREE.Scene, x: number, y: number, open: boolean, color = '#b06aff'): THREE.Group {
-  const g = new THREE.Group(); g.position.set(x * U, 0, y * U); scene.add(g);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.18, 10, 28), new THREE.MeshLambertMaterial({ color: '#5a4a6a' }));
-  ring.position.y = 1.35; ring.castShadow = true; g.add(ring);
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.MeshBasicMaterial({ color: open ? color : '#4a4a58', transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
-  disc.position.y = 1.35; g.add(disc);
-  return g;
-}
-
 // ---------- scene assembly ----------
 async function build(host: HTMLCanvasElement): Promise<void> {
   const canvas = document.createElement('canvas');
@@ -256,7 +434,7 @@ async function build(host: HTMLCanvasElement): Promise<void> {
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene();
@@ -272,57 +450,69 @@ async function build(host: HTMLCanvasElement): Promise<void> {
 
   T = { renderer, canvas, scene, camera, sun, billboards: [], actors: new Map(), labels: new Map(), labelLayer, ready: false, camDist: 40 };
 
-  await Promise.all([buildGround(scene), loadKit().catch(() => undefined)]);
+  buildGround(scene);
+  await loadKit().catch(() => undefined);
   const B = T.billboards;
-  // castle wall to the north
-  castleWall(scene, 60, 1300, 410);
-  sprite(scene, B, 'castle_gate', 480, 425, 1.2);
-  // layout houses
-  for (const h of TOWN_HOUSES) house(scene, h.x, h.y, h.w, true);
-  for (const h of TOWN_EAST_HOUSES) house(scene, h.x, h.y, h.w, false);
-  house(scene, TOWN_GUILD_HALL.x, TOWN_GUILD_HALL.y, 200, false);
-  house(scene, TOWN_PET_SHOP.x, TOWN_PET_SHOP.y, 150, true);
-  // forge, market, arcane tower, workshop, quest board, guard post
-  const forge = relocateBox('forge', [90, 640, 210, 700]);
-  sprite(scene, B, 'blacksmith', (forge[0] + forge[2]) / 2, forge[1], 0.9);
-  sprite(scene, B, 'anvil', 190, 715);
-  const stall = relocateBox('stall', [750, 640, 870, 700]);
-  sprite(scene, B, 'market_stall', (stall[0] + stall[2]) / 2, stall[1] + 30);
-  sprite(scene, B, 'crate_apples', 760, 690); sprite(scene, B, 'barrel', 880, 690);
-  sprite(scene, B, 'mage_tower', -170, 820, 0.9);
-  sprite(scene, B, 'woodpile', 220, 1400); sprite(scene, B, 'cart', 120, 1410);
-  sprite(scene, B, 'notice_board', TOWN_QUEST_BOARD.x, TOWN_QUEST_BOARD.y);
-  sprite(scene, B, 'watchtower', TOWN_GUARD_POST.x - 40, TOWN_GUARD_POST.y - 10, 0.7);
-  sprite(scene, B, 'training_dummy', 1100, 830); sprite(scene, B, 'training_dummy', 1160, 840);
-  sprite(scene, B, 'tent', 520, 2290); sprite(scene, B, 'campfire_unlit', 440, 2320);
-  sprite(scene, B, 'crystal_big', TOWN_OBELISK.x, TOWN_OBELISK.y, 1.4);
-  sprite(scene, B, 'barn', TOWN_BARN.x, TOWN_BARN.y, 1);
-  for (let i = 0; i < 6; i++) sprite(scene, B, 'haystack', TOWN_FARM.x0 + 120 + i * 110, TOWN_FARM.y0 - 30);
-  sprite(scene, B, 'scarecrow', TOWN_FARM.x0 + 400, (TOWN_FARM.y0 + TOWN_FARM.y1) / 2);
-  sprite(scene, B, 'rowboat', TOWN_DOCK.x1 + 70, TOWN_DOCK.y1 - 30);
-  for (let y = TOWN_DOCK.y0; y < TOWN_DOCK.y1; y += 40) {
-    const plank = new THREE.Mesh(new THREE.BoxGeometry((TOWN_DOCK.x1 - TOWN_DOCK.x0) * U, 0.15, 38 * U), new THREE.MeshLambertMaterial({ color: '#8a5a32' }));
-    plank.position.set(((TOWN_DOCK.x0 + TOWN_DOCK.x1) / 2) * U, 0.12, (y + 20) * U); plank.receiveShadow = true; plank.castShadow = true; scene.add(plank);
-  }
-  for (const [x, y] of TOWN_STREET_LAMPS) sprite(scene, B, 'lamp_post', x, y);
-  // world portals
-  const unlocked = Math.max(1, session.save.mundo || 1);
-  for (const P of WORLD_PORTALS) portal(scene, P.x, P.y, P.w <= unlocked);
-  T.limboPortal = portal(scene, LIMBO_TOWN_PORTAL.x, LIMBO_TOWN_PORTAL.y, true, '#5ad1ff');
-  T.limboPortal.visible = canSeeLimboPortal();
+  const box = (k: RelocatedBuildingId, b: number[]) => relocateBox(k, b);
+  const moved = (k: RelocatedBuildingId, fn: (g: CanvasRenderingContext2D) => void) => (g: CanvasRenderingContext2D) => {
+    const [dx, dy] = relocationOffset(k); g.save(); g.translate(dx, dy); fn(g); g.restore();
+  };
+  const around = (x: number, y: number, rx = 340, up = 520, down = 140): [number, number, number, number] => [x - rx, y - up, x + rx, y + down];
+  const mid = (b: number[]): [number, number] => [(b[0] + b[2]) / 2, b[3]];
+
+  // castle
+  castle(scene);
+  // houses on exactly the 2D collider boxes; the tavern and the hero's house have doors you can enter
+  const hb = (H: { x: number; y: number; w: number; h: number }) => [H.x - H.w / 2 - 4, H.y - H.h - 20, H.x + H.w / 2 + 4, H.y + 4];
+  building(scene, hb(TOWN_HOUSES[0]), { floors: 2, plaster: true, chimney: true, balcony: true, vines: true, sign: 'Taverna do Javali' });
+  building(scene, hb(TOWN_HOUSES[1]), { floors: 1, plaster: true, chimney: true, sign: 'Sua Casa' });
+  try { bake(scene, (g) => drawHomeGarden(g, TOWN_HOUSES[1]), around(TOWN_HOUSES[1].x, TOWN_HOUSES[1].y, 260, 260, 160)); } catch { /* optional */ }
+  TOWN_EAST_HOUSES.forEach((H, i) => building(scene, hb(H), { floors: 1, plaster: i % 2 === 0, chimney: true, vines: i % 2 === 1 }));
+  building(scene, [TOWN_GUILD_HALL.x - 85, TOWN_GUILD_HALL.y - 85, TOWN_GUILD_HALL.x + 85, TOWN_GUILD_HALL.y + 25], { floors: 2, plaster: false, chimney: true, sign: 'Guilda' });
+  bake(scene, drawGuildHallFront, around(TOWN_GUILD_HALL.x, TOWN_GUILD_HALL.y + 50, 260, 160, 120));
+  building(scene, [TOWN_PET_SHOP.x - 75, TOWN_PET_SHOP.y - 85, TOWN_PET_SHOP.x + 75, TOWN_PET_SHOP.y + 5], { floors: 1, plaster: true, vines: true, sign: 'Pet Shop' });
+  // forge: Borin works inside (enter through the door)
+  const fb = box('forge', [66, 560, 234, 728]);
+  building(scene, fb, { floors: 1, plaster: false, chimney: true, sign: 'Ferraria do Borin' });
+  // arcane tower, workshop, guard post, barn
+  const mb = box('magic', [90, 880, 250, 1016]);
+  building(scene, [mb[0] + 20, mb[1], mb[2] - 20, mb[3] - 40], { floors: 4, plaster: true, tower: true, vines: true, sign: 'Torre Arcana' });
+  bake(scene, moved('magic', drawArcaneTowerFront), around(...mid(mb), 260, 200, 120));
+  const wb = box('work', [566, 505, 694, 572]);
+  building(scene, wb, { floors: 1, plaster: false, chimney: true, sign: 'Marcenaria' });
+  bake(scene, moved('work', drawWorkshopFront), around(...mid(wb), 260, 200, 140));
+  building(scene, [TOWN_GUARD_POST.x - 48, TOWN_GUARD_POST.y - 46, TOWN_GUARD_POST.x + 48, TOWN_GUARD_POST.y + 2], { floors: 2, plaster: false, tower: true });
+  building(scene, [TOWN_BARN.x - 90, TOWN_BARN.y - 70, TOWN_BARN.x + 90, TOWN_BARN.y + 4], { floors: 1, plaster: true, tall: 1.4, sign: 'Celeiro' });
+  // everything else keeps its original 2D art, stood up in the world
+  const sb = box('stall', [724, 570, 896, 694]);
+  bake(scene, moved('stall', drawMarketStall), around(...mid(sb), 320, 360, 60));
+  bake(scene, moved('stall', drawMarketStallFront), around(...mid(sb), 320, 200, 140));
+  const rb = box('rack', [690, 860, 890, 1014]);
+  bake(scene, moved('rack', drawArenaWall), around(...mid(rb), 420, 420, 120));
+  bake(scene, moved('rack', drawArenaWallFront), around(...mid(rb), 420, 200, 160));
+  const kb = box('kiro', [160, 1218, 272, 1292]);
+  bake(scene, moved('kiro', drawKiroCamp), around(...mid(kb), 360, 360, 120));
+  bake(scene, moved('kiro', drawKiroFront), around(...mid(kb), 360, 200, 160));
+  bake(scene, moved('board', drawQuestBoard), around(TOWN_QUEST_BOARD.x, TOWN_QUEST_BOARD.y, 200, 260, 80));
+  bake(scene, drawFountain, [300, 480, 660, 760], true);
+  bake(scene, drawPlazaArch, around(TOWN_ARCH.x, TOWN_ARCH.y, 260, 360, 60));
+  bake(scene, drawObelisk, around(TOWN_OBELISK.x, TOWN_OBELISK.y, 200, 420, 80), true);
+  bake(scene, drawWindmill, around(TOWN_WINDMILL.x, TOWN_WINDMILL.y, 260, 420, 80), true);
+  bake(scene, drawScarecrow, [TOWN_FARM.x0, TOWN_FARM.y0, TOWN_FARM.x1, TOWN_FARM.y1 + 100]);
+  bake(scene, drawShip, [1300, 1900, 2400, 2700]);
+  bake(scene, drawDockFront, [1300, 1900, 2400, 2700]);
+  if (TOWN_WELL.x > -900) bake(scene, drawWell, around(TOWN_WELL.x, TOWN_WELL.y, 160, 200, 80));
+  for (const [x, y] of TOWN_STREET_LAMPS) bake(scene, (g) => drawStreetLamp(g, x, y), around(x, y, 60, 140, 30));
+  // world portals with their real art (animated)
+  for (const P of WORLD_PORTALS) bake(scene, (g) => drawWorldPortal(g, P), around(P.x, P.y, 160, 260, 90), true);
+  T.limboPortal = bake(scene, drawLimboTownPortal, around(LIMBO_TOWN_PORTAL.x, LIMBO_TOWN_PORTAL.y, 170, 260, 90), true) ?? undefined;
+  if (T.limboPortal) T.limboPortal.visible = canSeeLimboPortal();
   // same tree trunks the 2D collision uses
   const TREES = ['tree_oak', 'tree_oak_2', 'tree_birch', 'tree_apple', 'tree_cherry', 'tree_big', 'tree_willow'];
   for (const [x, y, pine] of townScene.trees) {
     const h = hash(x, y);
     sprite(scene, B, pine ? 'tree_pine' : TREES[(h * TREES.length) | 0], x, y + 6, 0.95);
   }
-  // decorative bushes and rocks
-  const deco = townScene.decorations;
-  if (deco) {
-    for (const [x, y] of deco.rk) sprite(scene, B, hash(x, y) < 0.5 ? 'rock_mossy' : 'bush', x, y);
-    deco.tf.forEach(([x, y], i) => { if (i % 3 === 0) sprite(scene, B, ['tall_grass', 'fern', 'bush_flower', 'bush_berry'][i % 4], x, y); });
-  }
-  void TOWN_BOX_COLLIDERS;
   T.ready = true;
 }
 
@@ -386,7 +576,7 @@ export function hideTown3D(): void {
 export function renderTown3D(host: HTMLCanvasElement & { _pick?: (cx: number, cy: number) => { x: number; y: number } | null }, inTown: boolean): void {
   if (!isVisual3D() || !inTown || !host.clientWidth) { hideTown3D(); if (!isVisual3D()) host._pick = undefined; return; }
   if (!T) {
-    if (!building && townScene.isBackgroundBuilt) { building = true; void build(host); }
+    if (!assembling && townScene.isBackgroundBuilt) { assembling = true; void build(host); }
     return;
   }
   if (!T.ready) return;
@@ -396,7 +586,7 @@ export function renderTown3D(host: HTMLCanvasElement & { _pick?: (cx: number, cy
     el.style.left = host.offsetLeft + 'px'; el.style.top = host.offsetTop + 'px';
     el.style.width = host.clientWidth + 'px'; el.style.height = host.clientHeight + 'px';
   }
-  const w = host.clientWidth, h = host.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  const w = host.clientWidth, h = host.clientHeight, dpr = Math.min(1.5, devicePixelRatio || 1);
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -435,9 +625,8 @@ export function renderTown3D(host: HTMLCanvasElement & { _pick?: (cx: number, cy
   if (T.limboPortal) {
     const showLimbo = canSeeLimboPortal();
     T.limboPortal.visible = showLimbo;
-    if (showLimbo) label('portal:limbo', '🌀 M0 · Limbo (Dev)', '#d8b4fe', LIMBO_TOWN_PORTAL.x, LIMBO_TOWN_PORTAL.y);
-    else { T.labels.get('portal:limbo')?.remove(); T.labels.delete('portal:limbo'); }
   }
+  tickAnimated(hx, hy, ++animFrame);
   // camera follows the hero, looking north with a fixed tilt
   const dir = new THREE.Vector3(0, 21, 23).normalize().multiplyScalar(T.camDist);
   camera.position.set(hx * U + dir.x, dir.y, hy * U + dir.z);

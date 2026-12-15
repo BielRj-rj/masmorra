@@ -199,7 +199,11 @@ export const TOWN_DECOR_EXCLUSION_ZONES = [
 export const TOWN_DOORS: Record<string, { x: number; y: number; n: string }> = {
   taverna: { x: 175, y: 530, n: 'Taverna do Javali' },
   casa: { x: 790, y: 530, n: 'Sua casa' },
+  ferraria: { x: 130, y: 682, n: 'Ferraria do Borin' },
 };
+
+/** Town NPCs who live inside a building: they are met through its door. */
+export const NPC_HOMES: Record<string, string> = { ferreiro: 'ferraria' };
 
 /** Portal to each world in the portal plaza. */
 export interface WorldPortal {

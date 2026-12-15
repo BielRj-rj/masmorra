@@ -64,7 +64,7 @@ function ensure(): Combat3D {
   gameCanvas.insertAdjacentElement('beforebegin', canvas);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#0b0807');
@@ -72,13 +72,13 @@ function ensure(): Combat3D {
   const camera = new THREE.PerspectiveCamera(34, 1, 0.5, 220);
   scene.add(new THREE.HemisphereLight('#fff1d8', '#2a2a3a', 1.6));
   const sun = new THREE.DirectionalLight('#ffe8c0', 1.6);
-  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, near: 1, far: 140 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   scene.add(sun, sun.target);
   const decal = document.createElement('canvas');
   decal.width = decal.height = DECAL_PX;
-  const decalCtx = decal.getContext('2d')!;
+  const decalCtx = decal.getContext('2d', { willReadFrequently: true })!;
   const decalTex = new THREE.CanvasTexture(decal);
   decalTex.colorSpace = THREE.SRGBColorSpace; decalTex.generateMipmaps = false; decalTex.minFilter = THREE.LinearFilter;
   const size = (DECAL_PX / DECAL_SCALE) * U;
@@ -126,7 +126,7 @@ function slotFor(key: object, big: boolean, stat: boolean): EntitySlot {
   const W = big ? 420 : 200, H = big ? 440 : 240, OX = W / 2, OY = H - (big ? 50 : 34);
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
   const geo = new THREE.PlaneGeometry(W * U, H * U);
@@ -173,7 +173,7 @@ export function renderCombat3D(): void {
   if (!C3 || !combat3DActive()) { hideCombat3D(); return; }
   const c = C3;
   c.canvas.style.display = '';
-  const w = innerWidth, h = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  const w = innerWidth, h = innerHeight, dpr = Math.min(1.5, devicePixelRatio || 1);
   if (c.canvas.width !== Math.round(w * dpr) || c.canvas.height !== Math.round(h * dpr)) {
     c.renderer.setPixelRatio(dpr); c.renderer.setSize(w, h, false);
     c.camera.aspect = w / h; c.camera.updateProjectionMatrix();

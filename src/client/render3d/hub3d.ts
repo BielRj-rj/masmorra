@@ -39,7 +39,7 @@ function ensure(host: HTMLCanvasElement): Hub3D {
   canvas.style.cssText = 'position:absolute;pointer-events:none;display:none;z-index:1';
   host.insertAdjacentElement('afterend', canvas);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#9fd3ea');
@@ -47,7 +47,7 @@ function ensure(host: HTMLCanvasElement): Hub3D {
   const camera = new THREE.PerspectiveCamera(34, 1, 0.5, 220);
   scene.add(new THREE.HemisphereLight('#fff1d8', '#3c5a3a', 1.6));
   const sun = new THREE.DirectionalLight('#ffe2b0', 1.8);
-  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, near: 1, far: 140 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   scene.add(sun, sun.target);
@@ -74,7 +74,7 @@ export function captureHubDraw(o: DepthSortedDraw, run: (ctx: CanvasRenderingCon
   if (!s) {
     const canvas = document.createElement('canvas');
     canvas.width = W; canvas.height = H;
-    const ctx = canvas.getContext('2d')!;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
     const geo = new THREE.PlaneGeometry(W * U, H * U);
@@ -125,7 +125,7 @@ export function renderZone3D(host: ViewportCanvas, Z: ZoneMap): void {
   c.style.display = '';
   c.style.left = host.offsetLeft + 'px'; c.style.top = host.offsetTop + 'px';
   c.style.width = host.clientWidth + 'px'; c.style.height = host.clientHeight + 'px';
-  const w = host.clientWidth, hh = host.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  const w = host.clientWidth, hh = host.clientHeight, dpr = Math.min(1.5, devicePixelRatio || 1);
   if (c.width !== Math.round(w * dpr) || c.height !== Math.round(hh * dpr)) {
     h.renderer.setPixelRatio(dpr); h.renderer.setSize(w, hh, false);
     h.camera.aspect = w / hh; h.camera.updateProjectionMatrix();

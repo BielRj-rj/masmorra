@@ -7,6 +7,7 @@ import { session } from '../game/session';
 import { phasesInWorld } from '../game/world-progress';
 import {
   relocateBox,
+  NPC_HOMES,
   TOWN_ARCH,
   TOWN_BANNER_XS,
   TOWN_BARN,
@@ -200,6 +201,11 @@ export function initTownWorld(): void {
     TOWN_NPCS[k].x = pos[0];
     TOWN_NPCS[k].y = pos[1];
   }
+  // Borin now works inside his forge (talk to him through the forge door)
+  for (const id of Object.keys(NPC_HOMES)) {
+    TOWN_NPCS[id].x = -9999;
+    TOWN_NPCS[id].y = -9999;
+  }
   TOWN_NPCS.kiro.hi = [
     'Bem-vindo à Praça dos Portais! Cada portal leva a um mundo diferente.',
     'O portal do Mundo 1 fica à esquerda da entrada. Os outros abrem conforme você liberta os mundos.',
@@ -277,6 +283,11 @@ export function initTownWorld(): void {
   TOWN_DOORS.taverna.y = TOWN_HOUSES[0].y + 8;
   TOWN_DOORS.casa.x = TOWN_HOUSES[1].x;
   TOWN_DOORS.casa.y = TOWN_HOUSES[1].y + 8;
+  {
+    const fb = relocateBox('forge', [66, 560, 234, 728]);
+    TOWN_DOORS.ferraria.x = (fb[0] + fb[2]) / 2;
+    TOWN_DOORS.ferraria.y = fb[3] + 4;
+  }
 
   FURNITURE_CATALOG.forEach((f) => {
     f[2] *= 3;
