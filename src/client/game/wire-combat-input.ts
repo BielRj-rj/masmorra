@@ -1,3 +1,4 @@
+import { isTypingTarget, type FocusableLike } from '../ui/typing-target';
 /** Wires combat controls, keyboard shortcuts, virtual joystick, pause menu, overlays and lifecycle saves. */
 
 import { castActiveSkill } from '../combat/active-skills';
@@ -35,6 +36,7 @@ export function wireCombatInput(): void {
       toggleDebugOverlay();
       return;
     }
+    if (isTypingTarget(e.target as FocusableLike | null)) return;
     pressedKeys[e.key.toLowerCase()] = true;
     if (session.screen === 'levelup' && '123'.includes(e.key)) chooseUpgradeCard(Number(e.key) - 1);
     if ((e.key === 'Escape' || e.key === 'p') && (session.screen === 'play' || session.screen === 'pause')) togglePause();
@@ -97,6 +99,7 @@ export function wireCombatInput(): void {
 
   // Dash
   addEventListener('keydown', (e) => {
+    if (isTypingTarget(e.target as FocusableLike | null)) return;
     if (e.key === ' ' || e.key === 'Shift') {
       e.preventDefault();
       startHeroDash();
@@ -131,6 +134,7 @@ export function wireCombatInput(): void {
   ab.addEventListener('contextmenu', (e) => e.preventDefault());
 
   addEventListener('keydown', (e) => {
+    if (isTypingTarget(e.target as FocusableLike | null)) return;
     const k = e.key.toLowerCase();
     if (k === 'j' || k === 'k' || (k === 'enter' && session.screen === 'play')) {
       attackInput.k = true;
@@ -156,6 +160,7 @@ export function wireCombatInput(): void {
     });
   });
   addEventListener('keydown', (e) => {
+    if (isTypingTarget(e.target as FocusableLike | null)) return;
     const k = e.key.toLowerCase();
     if (k === 'q') castActiveSkill(0);
     if (k === 'e' && session.screen === 'play') castActiveSkill(1);

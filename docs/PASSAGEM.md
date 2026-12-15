@@ -56,9 +56,31 @@
 - Gabriel pediu o jogo em **2.5D híbrido**: feito um teste separado (`prototipos/hibrido-2.5d/`), publicado como artefato
   "Masmorra — teste 2.5D híbrido". Aguardando a opinião dele e do sócio antes de abrir Issue e mexer no jogo.
 
-## 15/12 01h — Mundo 0 (Limbo dos Portais) entregue na branch `v2-hibrido` (Issue #21 — Vetto)
-- Feito por VitorKaeZ (Vetto) em módulos isolados (`src/client/limbo/`), sem conflitar com o 2.5D da #23:
-  - Comando `/limbo` protegido por `debug.tools` (`admin`) no servidor + Portal 0 (`M0 · Limbo (Dev)`) na Praça dos Portais (funciona em 2D e no 2.5D de `town3d.ts`).
-  - Sandbox 100% isolado (não grava save, XP, moedas, itens nem missões).
-  - Visual próprio "Vazio Arcano" (grade 64/256 px + 10 portais ao norte), pista de movimento (quina 90°, corredor estreito, parede e pilares redondos no `F3`), 2 bonecos de treino (`∞ HP`, DPS 5s e último golpe), invocador de monstros/elites/chefes dos Mundos 1–10, troca instantânea de classe/subclasse/nível/skills QER/cartas/cooldowns, câmera lenta (`0.25×`–`2×`), teste dos 12 SFX e painel HTML recolhível.
-  - Validação: `tsc --noEmit` 0 erros, 107/107 testes passando (`+12` novos), `npm run build` OK. Issue #21 fechada.
+## 14/12 23h30 — DECIDIDO: v2 = 2.5D híbrido + sistema de Aura/Sandbox do sócio (Issue #23)
+- Gabriel aprovou mudar tudo: visual 2.5D híbrido + proposta do sócio, **tudo junto**.
+- Decisões: sem classes (100% livre), estilo de Aura escolhido livremente, zonas de PvP já agora.
+- Trabalho na branch **`v2-hibrido`** (a `main` continua sendo o jogo atual que o servidor do Gabriel baixa).
+  Spec completa: `docs/fases/v2/spec.md` (na branch v2-hibrido).
+- #6 e #10 do sócio mudam de rumo (renderização passa a ser Three.js) — avisado na #23.
+
+## 14/12 23h50 — v2 começou (branch v2-hibrido)
+- Feito: `src/client/render3d/town3d.ts` desenha o Reino em 2.5D por cima do canvas 2D (simulação continua a do 2D).
+  Assets em `jogo/lpc/v2/` (tiles `t_*`, objetos `o_*`, `kit.json` com casas 3D). Clique no chão 3D via `ViewportCanvas._pick`.
+  `localStorage.masmorra_visual='2d'` volta pro visual antigo. Testado com servidor local + Playwright (conta de teste local).
+- Falta (ordem): interiores e zonas/mundo aberto em 2.5D → criação nova (arma + estilo de Aura) → habilidades montáveis
+  e pactos → PvP → migração de saves → merge na main.
+
+## 15/12 03h — v2: mundos/masmorras/Limbo em 2.5D (branch v2-hibrido, commit 02977c9)
+- `src/client/render3d/combat3d.ts` + ganchos em `render/combat-scene.ts` (begin/end da camada de mundo e `captureCombatEntity`),
+  `game/frame-loop.ts` (`renderCombat3D`), `combat/hero-aim.ts` (`view.pick`). ADR `docs/adr/0005-visual-25d-hibrido.md`.
+- O sócio também está trabalhando na branch `v2-hibrido` (Limbo #21) — sempre `git pull` nela antes de mexer.
+- Teste local: rodar o servidor com `DISABLE_AUTO_UPDATE=1` (senão o updater baixa a `main` por cima do build),
+  conta admin via `node scripts/set-role.mjs <conta> admin --port 8099` e `/limbo` no chat.
+- `GITHUB_BRANCH=v2-hibrido` faz o servidor se atualizar pela v2 (útil quando o Gabriel quiser testar no PC).
+- Falta: interiores/zonas do Reino em 2.5D, paredes 3D das masmorras, otimização, e o sistema Aura/Pactos/PvP (spec v2).
+
+## 15/12 03h40 — v2: mapas de zona em 2.5D (commit cda2441 na v2-hibrido)
+- `src/client/render3d/hub3d.ts`; `DepthSortedDraw` ganhou `x` e `key` opcionais (top-layer.ts) e `zone-scene.ts` usa `let g`
+  pra redirecionar cada desenho pro canvas do billboard.
+- Já em 2.5D: Reino, mapas de zona, mundo aberto, masmorras e Limbo. Ainda 2D: interiores (room-scene).
+- Próximo: interiores → paredes 3D das masmorras → otimização → sistema Aura/Pactos/PvP.
