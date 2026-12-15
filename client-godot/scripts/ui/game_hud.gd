@@ -9,6 +9,7 @@ extends CanvasLayer
 
 signal camera_selected(mode: String)
 signal time_selected(mode: String)
+signal style_selected(style_id: String)
 signal class_selected(class_id: String)
 signal switch_world_requested()
 signal logout_requested()
@@ -29,6 +30,7 @@ var chat_input: LineEdit
 
 var cam_buttons: Dictionary = {}
 var time_buttons: Dictionary = {}
+var style_buttons: Dictionary = {}
 var class_buttons: Dictionary = {}
 
 var frame_times: PackedFloat32Array = PackedFloat32Array()
@@ -139,7 +141,7 @@ func _build_ui() -> void:
 	right_box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	right_box.offset_top = 10
 	right_box.offset_right = -10
-	right_box.offset_left = -310
+	right_box.offset_left = -390
 	right_box.add_theme_constant_override("separation", 6)
 	add_child(right_box)
 
@@ -156,6 +158,20 @@ func _build_ui() -> void:
 		btn.pressed.connect(func(): camera_selected.emit(pair[0]))
 		cam_row.add_child(btn)
 		cam_buttons[pair[0]] = btn
+
+	var style_row := HBoxContainer.new()
+	style_row.alignment = BoxContainer.ALIGNMENT_END
+	style_row.add_theme_constant_override("separation", 4)
+	right_box.add_child(style_row)
+	var style_lbl := Label.new()
+	style_lbl.text = "Arte (V):"
+	style_lbl.add_theme_font_size_override("font_size", 12)
+	style_row.add_child(style_lbl)
+	for pair in [["lpc", "LPC"], ["style1_hd2d", "1:HD-2D"], ["style2_drakantos", "2:Drak"], ["style3_chibi", "3:Chibi"], ["style4_fantasy", "4:Hades"]]:
+		var btn := _make_btn(pair[1])
+		btn.pressed.connect(func(): style_selected.emit(pair[0]))
+		style_row.add_child(btn)
+		style_buttons[pair[0]] = btn
 
 	if not is_mundo0:
 		var time_row := HBoxContainer.new()
@@ -339,6 +355,10 @@ func set_active_camera(mode: String) -> void:
 func set_active_time(mode: String) -> void:
 	for k in time_buttons:
 		(time_buttons[k] as Button).modulate = Color(1.0, 0.86, 0.45) if k == mode else Color(0.85, 0.85, 0.85)
+
+func set_active_style(style_id: String) -> void:
+	for k in style_buttons:
+		(style_buttons[k] as Button).modulate = Color(0.95, 0.65, 1.0) if k == style_id else Color(0.85, 0.85, 0.85)
 
 func set_active_class(class_id: String) -> void:
 	for k in class_buttons:

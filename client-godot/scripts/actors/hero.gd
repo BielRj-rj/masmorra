@@ -21,7 +21,17 @@ const CLASSES := {
 @export var arena_half_x: float = 34.0
 @export var arena_half_z: float = 28.0
 
+const ART_STYLES := {
+	"lpc": {"pixel": true},
+	"style1_hd2d": {"path": "res://assets/styles/style1_hd2d.png", "pixel": true, "px_size": 0.0112},
+	"style2_drakantos": {"path": "res://assets/styles/style2_drakantos.png", "pixel": true, "px_size": 0.0118},
+	"style3_chibi": {"path": "res://assets/styles/style3_chibi.png", "pixel": false, "px_size": 0.0112},
+	"style4_fantasy": {"path": "res://assets/styles/style4_fantasy.png", "pixel": false, "px_size": 0.0124},
+}
+
 var current_class: String = "guerreiro"
+var current_art_style: String = "lpc"
+var style_tex: Texture2D = null
 var move_speed: float = 6.6
 var facing_row: int = 2 # 0=up, 1=left, 2=down, 3=right
 var is_moving: bool = false
@@ -91,10 +101,43 @@ func _ready() -> void:
 	get_parent().call_deferred("add_child", click_ring)
 
 	set_hero_class(GameState.hero_class)
+	set_art_style(GameState.art_style)
 
 func _is_typing() -> bool:
 	var focus := get_viewport().gui_get_focus_owner()
 	return focus is LineEdit or focus is TextEdit
+
+func set_art_style(style_id: String) -> void:
+	if not ART_STYLES.has(style_id):
+		style_id = "lpc"
+	current_art_style = style_id
+	GameState.art_style = style_id
+	GameState.save_settings()
+	sprite.position.y = 0.0
+	sprite.rotation_degrees.z = 0.0
+	sprite.scale = Vector3.ONE
+	sprite.flip_h = false
+	if style_id == "lpc":
+		style_tex = null
+		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sprite.pixel_size = 0.039
+		sprite.offset.y = 29.0
+		name_label.position.y = 2.65
+		sprite.texture = walk_tex
+		sprite.hframes = 9
+		sprite.vframes = 4
+		sprite.frame = facing_row * 9
+	else:
+		var cfg: Dictionary = ART_STYLES[style_id]
+		style_tex = load(str(cfg["path"]))
+		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST if bool(cfg["pixel"]) else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sprite.pixel_size = float(cfg["px_size"])
+		sprite.offset.y = 122.0
+		name_label.position.y = 3.15
+		sprite.texture = style_tex
+		sprite.hframes = 4
+		sprite.vframes = 1
+		sprite.frame = 0
 
 func set_hero_class(class_id: String) -> void:
 	if not CLASSES.has(class_id):
@@ -106,10 +149,11 @@ func set_hero_class(class_id: String) -> void:
 	move_speed = cfg["speed"]
 	walk_tex = load(cfg["walk"])
 	atk_tex = load(cfg["atk"])
-	sprite.texture = walk_tex
-	sprite.hframes = 9
-	sprite.vframes = 4
-	sprite.frame = facing_row * 9
+	if current_art_style == "lpc":
+		sprite.texture = walk_tex
+		sprite.hframes = 9
+		sprite.vframes = 4
+		sprite.frame = facing_row * 9
 	class_changed.emit(class_id, cfg["label"])
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -183,6 +227,36 @@ func _physics_process(delta: float) -> void:
 	global_position.z = clampf(global_position.z, -arena_half_z, arena_half_z)
 
 	is_moving = input_vec.length() > 0.05 or dash_timer > 0.0
+
+	if current_art_style != "lpc":
+		if input_vec.length() > 0.05 and atk_anim_t <= 0.0:
+			_update_facing(input_vec)
+		if atk_anim_t > 0.0:
+			atk_anim_t = maxf(0.0, atk_anim_t - delta)
+			sprite.frame = 3
+			sprite.flip_h = (facing_row == 1)
+			sprite.position.y = 0.05
+			sprite.rotation_degrees.z = 0.0
+			sprite.scale = Vector3(1.08, 1.08, 1.0)
+		else:
+			sprite.scale = Vector3.ONE
+			if facing_row == 0:
+				sprite.frame = 2
+				sprite.flip_h = false
+			elif facing_row == 2:
+				sprite.frame = 0
+				sprite.flip_h = false
+			else:
+				sprite.frame = 1
+				sprite.flip_h = (facing_row == 1)
+			if is_moving:
+				anim_t += delta * 12.0
+				sprite.position.y = absf(sin(anim_t)) * 0.14
+				sprite.rotation_degrees.z = sin(anim_t) * 4.5
+			else:
+				sprite.position.y = lerpf(sprite.position.y, 0.0, minf(1.0, delta * 12.0))
+				sprite.rotation_degrees.z = lerpf(sprite.rotation_degrees.z, 0.0, minf(1.0, delta * 12.0))
+		return
 
 	if atk_anim_t > 0.0:
 		atk_anim_t = maxf(0.0, atk_anim_t - delta)

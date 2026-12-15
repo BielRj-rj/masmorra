@@ -19,6 +19,7 @@ var offline_mode: bool = false
 # Preferências de visualização (padrão aprovado: Perspectiva 26° HD-2D)
 var camera_mode: String = "persp26" # persp26 | persp34 | ortho
 var time_mode: String = "day"       # day | sunset | night
+var art_style: String = "style1_hd2d" # lpc | style1_hd2d | style2_drakantos | style3_chibi | style4_fantasy
 var fps_visible: bool = true
 var current_location: String = "town" # town | limbo
 
@@ -34,6 +35,7 @@ func load_settings() -> void:
 	hero_class = str(cfg.get_value("hero", "class", hero_class))
 	camera_mode = str(cfg.get_value("view", "camera_mode", camera_mode))
 	time_mode = str(cfg.get_value("view", "time_mode", time_mode))
+	art_style = str(cfg.get_value("view", "art_style", art_style))
 	fps_visible = bool(cfg.get_value("view", "fps_visible", fps_visible))
 
 func save_settings() -> void:
@@ -43,6 +45,7 @@ func save_settings() -> void:
 	cfg.set_value("hero", "class", hero_class)
 	cfg.set_value("view", "camera_mode", camera_mode)
 	cfg.set_value("view", "time_mode", time_mode)
+	cfg.set_value("view", "art_style", art_style)
 	cfg.set_value("view", "fps_visible", fps_visible)
 	cfg.save(SETTINGS_PATH)
 
