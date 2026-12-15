@@ -84,3 +84,16 @@
   pra redirecionar cada desenho pro canvas do billboard.
 - Já em 2.5D: Reino, mapas de zona, mundo aberto, masmorras e Limbo. Ainda 2D: interiores (room-scene).
 - Próximo: interiores → paredes 3D das masmorras → otimização → sistema Aura/Pactos/PvP.
+
+## 15/12 10h — v2: Reino 2.5D refeito fiel ao 2D + Ferraria com interior (commit 2762705 na v2-hibrido)
+- Reclamação do Gabriel: lago no lugar errado (boneco travava), arena do Gruk e mercado sumidos, portais feios,
+  prédios "de papelão" e dava pra ver dentro das casas, travamento ao entrar num reino.
+- `town3d.ts` agora usa como chão o MESMO mapa 2D (`renderTownBackgroundArea` + lago/praça/arena) e o resto da arte
+  original 2D vira billboard (`bake()`: mercado, arena, Kiro, portais animados, fonte, obelisco, moinho, postes…).
+  Prédios 3D (`building(box)`) ocupam exatamente as caixas de colisão do 2D; paredes dos dois lados + interior escuro.
+  Placas com nome (Taverna do Javali, Ferraria do Borin, Guilda, Pet Shop…). `ferramentas-arte/v2/build_kit.py` gera o kit.json.
+- Borin mora dentro da Ferraria: porta `TOWN_DOORS.ferraria`, sala `ferraria` em `rooms.ts`, desenho em `room-scene.ts`,
+  `NPC_HOMES` (town-layout) tira o NPC da rua e o tutorial aponta pra porta.
+- Travamento: canvases de captura com `willReadFrequently` (evita leitura da GPU a cada frame), sombras 1024, pixel ratio ≤1.5.
+- Falta: interiores em 2.5D, outras casas com interior (pedido do Gabriel: todos), paredes 3D das masmorras,
+  sistema Aura/Pactos/PvP.
