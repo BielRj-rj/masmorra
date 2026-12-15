@@ -7,12 +7,14 @@ extends Node3D
 const HeroScript := preload("res://scripts/actors/hero.gd")
 const RemotePlayerScript := preload("res://scripts/actors/remote_player.gd")
 const HudScript := preload("res://scripts/ui/game_hud.gd")
+const LightingPresets := preload("res://scripts/world/lighting_presets.gd")
 
 const WALL_H := 3.12
 const PORTAL_MUNDO0_POS := Vector3(0.0, 0.0, -13.0)
 
 var camera: Camera3D
 var sun: DirectionalLight3D
+var fill_light: DirectionalLight3D
 var env: Environment
 var hero: CharacterBody3D
 var hud: CanvasLayer
@@ -48,38 +50,16 @@ func _ready() -> void:
 
 func _setup_environment() -> void:
 	var we := WorldEnvironment.new()
-	env = Environment.new()
-	var sky := Sky.new()
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.32, 0.62, 0.92)
-	sky_mat.sky_horizon_color = Color(0.75, 0.87, 0.96)
-	sky_mat.ground_bottom_color = Color(0.24, 0.34, 0.22)
-	sky_mat.ground_horizon_color = Color(0.55, 0.68, 0.60)
-	sky.sky_material = sky_mat
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.68
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.glow_enabled = true
-	env.glow_intensity = 0.55
-	env.glow_bloom = 0.18
-	env.glow_hdr_threshold = 1.05
-	env.ssao_enabled = true
-	env.ssao_intensity = 1.1
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.72, 0.85, 0.95)
-	env.fog_density = 0.004
+	env = LightingPresets.create_world_environment()
 	we.environment = env
 	add_child(we)
 
 	sun = DirectionalLight3D.new()
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 75.0
-	sun.shadow_bias = 0.03
-	sun.shadow_normal_bias = 1.2
-	sun.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
+	LightingPresets.configure_sun(sun)
 	add_child(sun)
+
+	fill_light = LightingPresets.create_fill_light()
+	add_child(fill_light)
 
 func _build_ground() -> void:
 	var img := Image.create(512, 512, false, Image.FORMAT_RGBA8)
@@ -96,26 +76,28 @@ func _build_ground() -> void:
 
 			if d_center < 6.8:
 				var tile := ((x / 6) + (y / 6)) % 2
-				col = Color(0.68, 0.66, 0.62) if tile == 0 else Color(0.62, 0.60, 0.56)
+				col = Color(0.56, 0.53, 0.48) if tile == 0 else Color(0.50, 0.47, 0.42)
 				if d_center > 6.3:
-					col = Color(0.50, 0.48, 0.45)
+					col = Color(0.39, 0.37, 0.34)
 			elif absf(wx) < 2.2 or absf(wz) < 2.2:
-				col = Color(0.71, 0.59, 0.42).lerp(Color(0.63, 0.50, 0.35), n * 0.6)
+				col = Color(0.60, 0.48, 0.34).lerp(Color(0.52, 0.41, 0.28), n * 0.6)
 				if n > 0.96:
-					col = Color(0.55, 0.52, 0.48)
+					col = Color(0.45, 0.42, 0.38)
 			else:
-				col = Color(0.32, 0.56, 0.25).lerp(Color(0.26, 0.48, 0.20), n * 0.7)
+				col = Color(0.24, 0.46, 0.20).lerp(Color(0.19, 0.38, 0.16), n * 0.7)
 				if n > 0.985:
-					col = Color(0.95, 0.85, 0.25)
+					col = Color(0.92, 0.80, 0.22)
 				elif n > 0.975:
-					col = Color(0.95, 0.45, 0.55)
+					col = Color(0.88, 0.40, 0.50)
 			img.set_pixel(x, y, col)
 
 	var tex := ImageTexture.create_from_image(img)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = tex
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	mat.roughness = 0.95
+	mat.roughness = 1.0
+	mat.metallic = 0.0
+	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 
 	var ground := StaticBody3D.new()
 	var mi := MeshInstance3D.new()
@@ -238,13 +220,13 @@ func _build_house(pos: Vector3, nx: int, nz: int, floors: int, plaster: bool, to
 
 func _build_village() -> void:
 	_build_house(Vector3(-11.5, 0.0, -9.5), 3, 3, 2, true, false, "Taverna do Javali", true, true)
-	_build_house(Vector3(-12.5, 0.0, 7.5), 3, 2, 1, false, false, "Ferraria do Borin", true, false)
+	_build_house(Vector3(-12.5, 0.0, 6.5), 3, 2, 1, false, false, "Ferraria do Borin", true, false)
 	_build_house(Vector3(10.5, 0.0, -10.5), 2, 2, 3, true, true, "Torre Arcana", false, false)
-	_build_house(Vector3(11.5, 0.0, 8.0), 2, 2, 1, true, false, "Guilda", true, false)
-	_build_house(Vector3(-2.5, 0.0, 12.5), 2, 2, 1, true, false, "Sua Casa", true, false)
+	_build_house(Vector3(11.5, 0.0, 7.5), 2, 2, 1, true, false, "Guilda", true, false)
+	_build_house(Vector3(-11.5, 0.0, 16.5), 2, 2, 1, true, false, "Sua Casa", true, false)
 
 	var forge_light := OmniLight3D.new()
-	forge_light.position = Vector3(-12.5, 1.6, 10.2)
+	forge_light.position = Vector3(-12.5, 1.6, 9.2)
 	forge_light.light_color = Color(1.0, 0.48, 0.16)
 	forge_light.light_energy = 2.6
 	forge_light.omni_range = 8.0
@@ -557,38 +539,7 @@ func _apply_camera_mode(mode: String) -> void:
 func _apply_time_mode(mode: String) -> void:
 	GameState.time_mode = mode
 	GameState.save_settings()
-	var sky_mat := env.sky.sky_material as ProceduralSkyMaterial
-	match mode:
-		"sunset":
-			sun.light_color = Color(1.0, 0.62, 0.34)
-			sun.light_energy = 1.85
-			sun.rotation_degrees = Vector3(-24.0, -52.0, 0.0)
-			sky_mat.sky_top_color = Color(0.24, 0.26, 0.52)
-			sky_mat.sky_horizon_color = Color(0.95, 0.56, 0.34)
-			env.ambient_light_energy = 0.55
-			env.fog_light_color = Color(0.90, 0.58, 0.40)
-			env.fog_density = 0.009
-			for l in lamp_lights: l.light_energy = 2.6
-		"night":
-			sun.light_color = Color(0.45, 0.62, 1.0)
-			sun.light_energy = 0.42
-			sun.rotation_degrees = Vector3(-55.0, 35.0, 0.0)
-			sky_mat.sky_top_color = Color(0.04, 0.06, 0.14)
-			sky_mat.sky_horizon_color = Color(0.10, 0.14, 0.26)
-			env.ambient_light_energy = 0.32
-			env.fog_light_color = Color(0.08, 0.12, 0.22)
-			env.fog_density = 0.014
-			for l in lamp_lights: l.light_energy = 4.2
-		_:
-			sun.light_color = Color(1.0, 0.94, 0.80)
-			sun.light_energy = 1.9
-			sun.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
-			sky_mat.sky_top_color = Color(0.32, 0.62, 0.92)
-			sky_mat.sky_horizon_color = Color(0.75, 0.87, 0.96)
-			env.ambient_light_energy = 0.72
-			env.fog_light_color = Color(0.72, 0.85, 0.95)
-			env.fog_density = 0.004
-			for l in lamp_lights: l.light_energy = 0.5
+	LightingPresets.apply_reino_time(env, sun, fill_light, lamp_lights, mode)
 	if hud:
 		hud.call("set_active_time", mode)
 

@@ -6,6 +6,9 @@ extends CharacterBody3D
 signal class_changed(class_id: String, label: String)
 signal hit_landed(strength: float)
 
+const ProjectileScript := preload("res://scripts/actors/projectile.gd")
+const LightingPresets := preload("res://scripts/world/lighting_presets.gd")
+
 const CLASSES := {
 	"guerreiro": {"label": "Guerreiro", "walk": "res://assets/sprites/guerreiro_walk.png", "atk": "res://assets/sprites/guerreiro_atk.png", "melee": true, "dmg": 34, "cd": 0.34, "color": Color(1.0, 0.82, 0.35), "speed": 6.6},
 	"mago": {"label": "Mago", "walk": "res://assets/sprites/mago_walk.png", "atk": "res://assets/sprites/mago_atk.png", "melee": false, "fx": "res://assets/sprites/fx_fire.png", "dmg": 30, "cd": 0.32, "color": Color(1.0, 0.45, 0.18), "speed": 6.2},
@@ -52,6 +55,7 @@ func _ready() -> void:
 	col.shape = shape
 	col.position.y = 0.8
 	add_child(col)
+	add_child(LightingPresets.create_contact_shadow(0.56))
 
 	sprite = Sprite3D.new()
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
@@ -275,51 +279,14 @@ func _perform_melee(dir: Vector3, cfg: Dictionary) -> void:
 
 func _spawn_projectile(dir: Vector3, cfg: Dictionary) -> void:
 	var proj := Node3D.new()
+	proj.set_script(ProjectileScript)
+	proj.set("dir", dir)
+	proj.set("base_dmg", int(cfg["dmg"]))
+	proj.set("color", cfg["color"])
+	proj.set("fx_path", str(cfg["fx"]))
+	proj.connect("hit_enemy", func(s: float): hit_landed.emit(s))
 	get_parent().add_child(proj)
 	proj.global_position = global_position + dir * 0.9 + Vector3(0, 0.95, 0)
-
-	var spr := Sprite3D.new()
-	spr.texture = load(cfg["fx"])
-	spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	spr.pixel_size = 0.045
-	spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	spr.modulate = cfg["color"] * 1.4
-	proj.add_child(spr)
-
-	var light := OmniLight3D.new()
-	light.light_color = cfg["color"]
-	light.light_energy = 1.6
-	light.omni_range = 4.2
-	proj.add_child(light)
-
-	var speed := 18.0
-	var life := 0.85
-	var state := {"t": 0.0}
-	var cb: Callable
-	cb = func() -> void:
-		if not is_instance_valid(proj):
-			return
-		var dt := get_process_delta_time()
-		state["t"] += dt
-		proj.global_position += dir * speed * dt
-		if state["t"] >= life:
-			proj.queue_free()
-			return
-		for node in get_tree().get_nodes_in_group("enemies"):
-			if not is_instance_valid(node) or not node.alive:
-				continue
-			var enemy_node := node as Node3D
-			var d: Vector3 = proj.global_position - enemy_node.global_position
-			d.y = 0.0
-			if d.length() < 0.95:
-				var crit := randf() < 0.22
-				var dmg := int(cfg["dmg"] * (1.7 if crit else randf_range(0.9, 1.15)))
-				node.take_damage(dmg, dir * 6.5, crit)
-				hit_landed.emit(0.18)
-				proj.queue_free()
-				return
-		get_tree().process_frame.connect(cb, CONNECT_ONE_SHOT)
-	get_tree().process_frame.connect(cb, CONNECT_ONE_SHOT)
 
 func _spawn_dash_ghost() -> void:
 	var g := Sprite3D.new()

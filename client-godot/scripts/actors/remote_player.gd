@@ -2,6 +2,8 @@ extends Node3D
 
 ## Jogador remoto online (vindo do WebSocket /ws — funciona inclusive cross-play Web <-> Godot).
 
+const LightingPresets := preload("res://scripts/world/lighting_presets.gd")
+
 const WALK_SHEETS := {
 	"guerreiro": "res://assets/sprites/guerreiro_walk.png",
 	"mago": "res://assets/sprites/mago_walk.png",
@@ -20,6 +22,7 @@ var sprite: Sprite3D
 var label: Label3D
 
 func _ready() -> void:
+	add_child(LightingPresets.create_contact_shadow(0.56))
 	sprite = Sprite3D.new()
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD

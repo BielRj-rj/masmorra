@@ -7,6 +7,7 @@ extends Node3D
 const HeroScript := preload("res://scripts/actors/hero.gd")
 const EnemyScript := preload("res://scripts/actors/enemy.gd")
 const HudScript := preload("res://scripts/ui/game_hud.gd")
+const LightingPresets := preload("res://scripts/world/lighting_presets.gd")
 
 const RETURN_PORTAL_POS := Vector3(0.0, 0.0, 12.0)
 
@@ -38,30 +39,20 @@ func _ready() -> void:
 
 func _setup_environment() -> void:
 	var we := WorldEnvironment.new()
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.05, 0.05, 0.10)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.55, 0.58, 0.78)
-	env.ambient_light_energy = 0.95
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.glow_enabled = true
-	env.glow_intensity = 0.65
-	env.glow_bloom = 0.22
-	env.glow_hdr_threshold = 1.0
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.08, 0.07, 0.16)
-	env.fog_density = 0.012
-	we.environment = env
+	we.environment = LightingPresets.create_limbo_environment()
 	add_child(we)
 
 	var sun := DirectionalLight3D.new()
-	sun.light_color = Color(0.86, 0.88, 1.0)
-	sun.light_energy = 1.45
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 60.0
+	sun.light_color = Color(0.84, 0.88, 1.0)
+	sun.light_energy = 1.05
+	LightingPresets.configure_sun(sun)
 	sun.rotation_degrees = Vector3(-52.0, -28.0, 0.0)
 	add_child(sun)
+
+	var fill := LightingPresets.create_fill_light()
+	fill.light_color = Color(0.55, 0.42, 0.95)
+	fill.light_energy = 0.25
+	add_child(fill)
 
 func _build_arcane_floor() -> void:
 	# Grade métrica "Vazio Arcano": quadrados de 1m com linhas de 5m em roxo luminoso

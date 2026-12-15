@@ -9,6 +9,8 @@ extends CharacterBody3D
 @export var move_speed: float = 2.6
 @export var auto_respawn: bool = false
 
+const LightingPresets := preload("res://scripts/world/lighting_presets.gd")
+
 var hp: int = 120
 var home_pos: Vector3 = Vector3.ZERO
 var knockback: Vector3 = Vector3.ZERO
@@ -43,6 +45,7 @@ func _ready() -> void:
 	col.shape = shape
 	col.position.y = 0.8
 	add_child(col)
+	add_child(LightingPresets.create_contact_shadow(0.52))
 
 	if kind == "dummy":
 		_build_dummy_visual()
@@ -158,11 +161,12 @@ func _build_dummy_visual() -> void:
 
 	dps_label = Label3D.new()
 	dps_label.text = "Boneco de Treino\nDPS: 0 · Último: —"
-	dps_label.font_size = 34
-	dps_label.outline_size = 8
+	dps_label.font_size = 44
+	dps_label.pixel_size = 0.0052
+	dps_label.outline_size = 10
 	dps_label.modulate = Color(1.0, 0.90, 0.55)
 	dps_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	dps_label.position.y = 2.9
+	dps_label.position.y = 2.85
 	add_child(dps_label)
 
 func reset_dps() -> void:
