@@ -8,6 +8,8 @@ signal hit_landed(strength: float)
 
 const ProjectileScript := preload("res://scripts/actors/projectile.gd")
 const LightingPresets := preload("res://scripts/world/lighting_presets.gd")
+const AuraHex := preload("res://scripts/data/aura_hexagon.gd")
+const ModularAvatarScript := preload("res://scripts/actors/modular_avatar.gd")
 
 const CLASSES := {
 	"guerreiro": {"label": "Guerreiro", "walk": "res://assets/sprites/guerreiro_walk.png", "atk": "res://assets/sprites/guerreiro_atk.png", "melee": true, "dmg": 34, "cd": 0.34, "color": Color(1.0, 0.82, 0.35), "speed": 6.6},
@@ -22,6 +24,7 @@ const CLASSES := {
 @export var arena_half_z: float = 28.0
 
 const ART_STYLES := {
+	"hades_modular": {"pixel": false},
 	"lpc": {"pixel": true},
 	"style1_hd2d": {"path": "res://assets/styles/style1_hd2d.png", "pixel": true, "px_size": 0.0112},
 	"style2_drakantos": {"path": "res://assets/styles/style2_drakantos.png", "pixel": true, "px_size": 0.0118},
@@ -30,8 +33,11 @@ const ART_STYLES := {
 }
 
 var current_class: String = "guerreiro"
-var current_art_style: String = "lpc"
+var current_art_style: String = "hades_modular"
 var style_tex: Texture2D = null
+var avatar_vp: SubViewport
+var modular_avatar: Node2D
+var hex_seal_mesh: MeshInstance3D
 var move_speed: float = 6.6
 var facing_row: int = 2 # 0=up, 1=left, 2=down, 3=right
 var is_moving: bool = false
@@ -78,6 +84,34 @@ func _ready() -> void:
 	sprite.rotation_degrees.x = -20.0
 	add_child(sprite)
 
+	# SubViewport 2D modular (Paper-Doll estilo Hades -> 1 único Sprite3D!)
+	avatar_vp = SubViewport.new()
+	avatar_vp.disable_3d = true
+	avatar_vp.transparent_bg = true
+	avatar_vp.size = Vector2i(320, 320)
+	avatar_vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
+	avatar_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(avatar_vp)
+	modular_avatar = Node2D.new()
+	modular_avatar.set_script(ModularAvatarScript)
+	modular_avatar.position = Vector2(160, 298)
+	avatar_vp.add_child(modular_avatar)
+
+	# Selo Hexagonal da Aura girando suavemente sob os pés
+	hex_seal_mesh = MeshInstance3D.new()
+	var seal_plane := PlaneMesh.new()
+	seal_plane.size = Vector2(2.45, 2.45)
+	hex_seal_mesh.mesh = seal_plane
+	var seal_mat := StandardMaterial3D.new()
+	seal_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	seal_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	seal_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	seal_mat.albedo_texture = load("res://assets/hades/vfx/hex_seal.png")
+	hex_seal_mesh.material_override = seal_mat
+	hex_seal_mesh.position.y = 0.035
+	hex_seal_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(hex_seal_mesh)
+
 	name_label = Label3D.new()
 	name_label.text = GameState.hero_name
 	name_label.font_size = 34
@@ -109,7 +143,7 @@ func _is_typing() -> bool:
 
 func set_art_style(style_id: String) -> void:
 	if not ART_STYLES.has(style_id):
-		style_id = "lpc"
+		style_id = "hades_modular"
 	current_art_style = style_id
 	GameState.art_style = style_id
 	GameState.save_settings()
@@ -117,9 +151,28 @@ func set_art_style(style_id: String) -> void:
 	sprite.rotation_degrees.z = 0.0
 	sprite.scale = Vector3.ONE
 	sprite.flip_h = false
-	if style_id == "lpc":
+	hex_seal_mesh.visible = (style_id == "hades_modular")
+	if style_id == "hades_modular":
+		style_tex = null
+		modular_avatar.call("apply_config", GameState.avatar_config)
+		var aura := AuraHex.get_aura(int(GameState.avatar_config.get("aura_index", 0)))
+		var acol: Color = aura["color"]
+		var smat := hex_seal_mesh.material_override as StandardMaterial3D
+		smat.albedo_color = Color(acol.r, acol.g, acol.b, 0.72)
+		move_speed = 6.8 * float(aura["speed_mult"])
+		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+		sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+		sprite.pixel_size = 0.0112
+		sprite.offset.y = 148.0
+		name_label.position.y = 3.25
+		sprite.texture = avatar_vp.get_texture()
+		sprite.hframes = 1
+		sprite.vframes = 1
+		sprite.frame = 0
+	elif style_id == "lpc":
 		style_tex = null
 		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		sprite.pixel_size = 0.039
 		sprite.offset.y = 29.0
 		name_label.position.y = 2.65
@@ -131,6 +184,7 @@ func set_art_style(style_id: String) -> void:
 		var cfg: Dictionary = ART_STYLES[style_id]
 		style_tex = load(str(cfg["path"]))
 		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST if bool(cfg["pixel"]) else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		sprite.pixel_size = float(cfg["px_size"])
 		sprite.offset.y = 122.0
 		name_label.position.y = 3.15
@@ -228,6 +282,20 @@ func _physics_process(delta: float) -> void:
 
 	is_moving = input_vec.length() > 0.05 or dash_timer > 0.0
 
+	if hex_seal_mesh and hex_seal_mesh.visible:
+		hex_seal_mesh.rotation.y += delta * 0.65
+
+	if current_art_style == "hades_modular":
+		if input_vec.length() > 0.05 and atk_anim_t <= 0.0:
+			_update_facing(input_vec)
+		if atk_anim_t > 0.0:
+			atk_anim_t = maxf(0.0, atk_anim_t - delta)
+			modular_avatar.call("set_pose", 3, facing_row == 1, false, true)
+		else:
+			var p := 2 if facing_row == 0 else (0 if facing_row == 2 else 1)
+			modular_avatar.call("set_pose", p, facing_row == 1, is_moving, false)
+		return
+
 	if current_art_style != "lpc":
 		if input_vec.length() > 0.05 and atk_anim_t <= 0.0:
 			_update_facing(input_vec)
@@ -301,7 +369,6 @@ func _try_dash() -> void:
 func _try_attack(screen_pos: Vector2) -> void:
 	if atk_cd > 0.0:
 		return
-	var cfg: Dictionary = CLASSES[current_class]
 	var target := _raycast_ground(screen_pos)
 	var dir := Vector3(0, 0, 1)
 	if target != Vector3.INF:
@@ -310,6 +377,28 @@ func _try_attack(screen_pos: Vector2) -> void:
 		if dir.length() > 0.05:
 			dir = dir.normalized()
 	_update_facing(dir)
+
+	if current_art_style == "hades_modular":
+		var wpn := AuraHex.find_by_id(AuraHex.WEAPONS, str(GameState.avatar_config.get("weapon", "wpn_sword")))
+		var aura := AuraHex.get_aura(int(GameState.avatar_config.get("aura_index", 0)))
+		var cfg := {
+			"melee": bool(wpn["melee"]),
+			"dmg": int(round(float(wpn["dmg"]) * float(aura["dmg_mult"]))),
+			"cd": float(wpn["cd"]) * float(aura["cd_mult"]),
+			"color": aura["color"],
+			"fx": "res://assets/hades/vfx/impact_star.png",
+			"slash_fx": "res://assets/hades/vfx/slash_arc.png",
+			"crit_chance": 0.18 + float(aura["crit_bonus"]),
+		}
+		atk_cd = cfg["cd"]
+		atk_anim_t = 0.24
+		if cfg["melee"]:
+			_perform_melee(dir, cfg)
+		else:
+			_spawn_projectile(dir, cfg)
+		return
+
+	var cfg: Dictionary = CLASSES[current_class]
 	atk_cd = cfg["cd"]
 	atk_anim_t = 0.24
 
@@ -320,9 +409,10 @@ func _try_attack(screen_pos: Vector2) -> void:
 
 func _perform_melee(dir: Vector3, cfg: Dictionary) -> void:
 	var slash := Sprite3D.new()
-	slash.texture = load("res://assets/sprites/fx_circslash.png")
-	slash.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	slash.pixel_size = 0.06
+	var slash_path := str(cfg.get("slash_fx", "res://assets/sprites/fx_circslash.png"))
+	slash.texture = load(slash_path)
+	slash.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if slash_path.contains("hades") else BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	slash.pixel_size = 0.015 if slash_path.contains("hades") else 0.06
 	slash.modulate = cfg["color"]
 	slash.axis = Vector3.AXIS_Y
 	get_parent().add_child(slash)
@@ -335,6 +425,7 @@ func _perform_melee(dir: Vector3, cfg: Dictionary) -> void:
 	tw.tween_property(slash, "modulate:a", 0.0, 0.16)
 	tw.chain().tween_callback(slash.queue_free)
 
+	var crit_chance := float(cfg.get("crit_chance", 0.22))
 	var landed := false
 	for node in get_tree().get_nodes_in_group("enemies"):
 		if not is_instance_valid(node) or not node.alive:
@@ -343,8 +434,8 @@ func _perform_melee(dir: Vector3, cfg: Dictionary) -> void:
 		var diff: Vector3 = enemy_node.global_position - global_position
 		diff.y = 0.0
 		var dist := diff.length()
-		if dist <= 3.2 and (dist < 0.6 or diff.normalized().dot(dir) > 0.15):
-			var crit := randf() < 0.22
+		if dist <= 3.3 and (dist < 0.6 or diff.normalized().dot(dir) > 0.15):
+			var crit := randf() < crit_chance
 			var dmg := int(cfg["dmg"] * (1.7 if crit else randf_range(0.9, 1.15)))
 			node.take_damage(dmg, diff.normalized() * 8.5, crit)
 			landed = true

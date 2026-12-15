@@ -166,7 +166,7 @@ func _submit(endpoint: String) -> void:
 
 func _enter_offline() -> void:
 	GameState.set_offline(_selected_class())
-	get_tree().change_scene_to_file("res://scenes/reino.tscn")
+	get_tree().change_scene_to_file("res://scenes/character_creator.tscn")
 
 func _on_ping(ok: bool, version: String, err: String) -> void:
 	if ok:
@@ -183,4 +183,4 @@ func _on_auth(ok: bool, err_msg: String) -> void:
 		err_label.text = err_msg
 		return
 	NetClient.connect_realtime()
-	get_tree().change_scene_to_file("res://scenes/reino.tscn")
+	get_tree().change_scene_to_file("res://scenes/character_creator.tscn")

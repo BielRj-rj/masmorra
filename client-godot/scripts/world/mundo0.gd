@@ -237,6 +237,7 @@ func _setup_hud() -> void:
 	hud.connect("style_selected", _apply_art_style)
 	hud.connect("class_selected", func(c: String): hero.call("set_hero_class", c))
 	hud.connect("switch_world_requested", _return_to_lobby)
+	hud.connect("customize_requested", func(): get_tree().change_scene_to_file("res://scenes/character_creator.tscn"))
 	hud.connect("logout_requested", _logout)
 	hud.connect("spawn_enemy_requested", func(k: String): _spawn_enemy(k))
 	hud.connect("clear_enemies_requested", _clear_spawned_mobs)
@@ -254,7 +255,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var next := "persp34" if GameState.camera_mode == "persp26" else ("ortho" if GameState.camera_mode == "persp34" else "persp26")
 			_apply_camera_mode(next)
 		elif event.keycode == KEY_V:
-			var order := ["lpc", "style1_hd2d", "style2_drakantos", "style3_chibi", "style4_fantasy"]
+			var order := ["hades_modular", "lpc", "style1_hd2d", "style2_drakantos", "style3_chibi", "style4_fantasy"]
 			var idx := order.find(GameState.art_style)
 			_apply_art_style(order[(idx + 1) % order.size()])
 		elif event.keycode == KEY_E and near_portal:

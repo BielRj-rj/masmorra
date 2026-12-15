@@ -16,12 +16,23 @@ var hero_level: int = 1
 var save_data: Dictionary = {}
 var offline_mode: bool = false
 
-# Preferências de visualização (padrão aprovado: Perspectiva 26° HD-2D)
+# Preferências de visualização (padrão aprovado: Perspectiva 26° HD-2D + Hades Modular)
 var camera_mode: String = "persp26" # persp26 | persp34 | ortho
 var time_mode: String = "day"       # day | sunset | night
-var art_style: String = "style1_hd2d" # lpc | style1_hd2d | style2_drakantos | style3_chibi | style4_fantasy
+var art_style: String = "hades_modular" # hades_modular | lpc | style1_hd2d | style2_drakantos | style3_chibi | style4_fantasy
 var fps_visible: bool = true
 var current_location: String = "town" # town | limbo
+
+# Customização modular do personagem + afinidade do Hexágono de Aura
+var avatar_config: Dictionary = {
+	"body": "male",
+	"head": "hair_spiky",
+	"hair_color": "brown",
+	"chest": "chest_plate",
+	"cape": "cape_crimson",
+	"weapon": "wpn_sword",
+	"aura_index": 0,
+}
 
 func _ready() -> void:
 	load_settings()
@@ -37,16 +48,21 @@ func load_settings() -> void:
 	time_mode = str(cfg.get_value("view", "time_mode", time_mode))
 	art_style = str(cfg.get_value("view", "art_style", art_style))
 	fps_visible = bool(cfg.get_value("view", "fps_visible", fps_visible))
+	for k in avatar_config.keys():
+		avatar_config[k] = cfg.get_value("avatar", k, avatar_config[k])
 
 func save_settings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("net", "server_url", server_url)
 	cfg.set_value("net", "last_user", username)
 	cfg.set_value("hero", "class", hero_class)
+	cfg.set_value("hero", "name", hero_name)
 	cfg.set_value("view", "camera_mode", camera_mode)
 	cfg.set_value("view", "time_mode", time_mode)
 	cfg.set_value("view", "art_style", art_style)
 	cfg.set_value("view", "fps_visible", fps_visible)
+	for k in avatar_config.keys():
+		cfg.set_value("avatar", k, avatar_config[k])
 	cfg.save(SETTINGS_PATH)
 
 func set_authenticated(user: String, auth_token: String, account_role: String, raw_save: Variant) -> void:

@@ -12,6 +12,7 @@ signal time_selected(mode: String)
 signal style_selected(style_id: String)
 signal class_selected(class_id: String)
 signal switch_world_requested()
+signal customize_requested()
 signal logout_requested()
 signal spawn_enemy_requested(kind: String)
 signal clear_enemies_requested()
@@ -96,6 +97,10 @@ func _build_ui() -> void:
 	switch_btn.pressed.connect(func(): switch_world_requested.emit())
 	action_row.add_child(switch_btn)
 
+	var cust_btn := _make_btn("🎨 Personagem & Aura")
+	cust_btn.pressed.connect(func(): customize_requested.emit())
+	action_row.add_child(cust_btn)
+
 	var logout_btn := _make_btn("Sair")
 	logout_btn.pressed.connect(func(): logout_requested.emit())
 	action_row.add_child(logout_btn)
@@ -167,7 +172,7 @@ func _build_ui() -> void:
 	style_lbl.text = "Arte (V):"
 	style_lbl.add_theme_font_size_override("font_size", 12)
 	style_row.add_child(style_lbl)
-	for pair in [["lpc", "LPC"], ["style1_hd2d", "1:HD-2D"], ["style2_drakantos", "2:Drak"], ["style3_chibi", "3:Chibi"], ["style4_fantasy", "4:Hades"]]:
+	for pair in [["hades_modular", "Hades Mod"], ["lpc", "LPC"], ["style1_hd2d", "1:HD-2D"], ["style2_drakantos", "2:Drak"], ["style3_chibi", "3:Chibi"], ["style4_fantasy", "4:Hades"]]:
 		var btn := _make_btn(pair[1])
 		btn.pressed.connect(func(): style_selected.emit(pair[0]))
 		style_row.add_child(btn)

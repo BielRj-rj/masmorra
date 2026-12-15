@@ -150,4 +150,17 @@
   abrir `client-godot/project.godot` e apertar **F5** (o `iniciar.bat` do servidor continua igual).
 - **Próximas issues desbloqueadas:** `#27` (painel dev Mundo 0), `#28` (NPCs/save/mochila no Lobby), `#30` (export `.exe` + touch + CI).
 
+## 15/12 13h50 — v3-godot: Hades Modular Paper-Doll + Hexágono de Aura + Masmorra Sprite Studio (Vetto)
+- **Direção de arte escolhida:** Estilo 4 (**Hades / Wakfu Stylized Action Fantasy**) com personagem modular genérico + acessórios/armaduras/armas + sistema de 6 Auras em Hexágono (`100% / 80% / 60% / 40%`).
+- **Iluminação HD-2D corrigida (`client-godot/scripts/world/lighting_presets.gd`):** AgX tonemapping, contraste Sol quente vs Sombra fria, `Fill Light`, `glow_bloom = 0.0` (HDR-only), `FOG_MODE_DEPTH`, sombras 2-splits e sombras de contato; corrigido crash de projétil lambda via `scripts/actors/projectile.gd`.
+- **Criação de Personagem Modular + Hexágono de Aura (`client-godot/`):**
+  - Assets gerados e recortados em `client-godot/assets/hades/`: `body_male.png`, `body_female.png`, 12 peças em `gear/` (cabelos, capuz, elmo, 3 armaduras, capa, 4 armas) e 4 VFX tintáveis em `vfx/` (`hex_seal`, `aura_flames`, `slash_arc`, `impact_star`).
+  - `scripts/data/aura_hexagon.gd`, `scripts/actors/modular_avatar.gd` (Paper-Doll 2D com empilhamento dinâmico de capa/arma/respiração), `scripts/ui/hexagon_picker.gd` (hexágono vetorial clicável) e `scenes/character_creator.tscn` (tela de 3 colunas).
+  - `hero.gd` renderiza o `ModularAvatar` via `SubViewport` (`disable_3d = true`, `ALPHA_CUT_OPAQUE_PREPASS`) em 1 único `Sprite3D` + selo hexagonal rotativo no chão; ataques no Mundo 0 usam a arma e os multiplicadores/cor da Aura escolhida. Botão `🎨 Personagem & Aura` no HUD.
+- **Masmorra Sprite Studio (`ferramentas-arte/sprite-studio/`, comando `npm run studio`, porta `8086`):**
+  - Ferramenta web local zero-deps com suporte direto à API **Gemini / Nano Banana** (`GEMINI_API_KEY` via `.env` ou campo local — `.env` no `.gitignore`, nunca vai pro Git) + modo **100% Offline** com prompts copiáveis e importação direta da biblioteca `client-godot/assets/`.
+  - 4 abas integradas: **(1) Sprite Animator (Sprite Hop)** (recorte BFS anti-halo, alinhamento de pés, Onion Skin, Squash/Bounce, export `.png` + `.json` + Godot `SpriteFrames .tres`), **(2) Paper-Doll 17 Camadas** (2 prompts Corpo+Rosto, preview respirando/piscando, export `layers.json`), **(3) Cena → Assets Jogáveis** (Gemini Vision + caixas manuais, inpaint de chão limpo, extração de props + `scene_layout.json`) e **(4) 2D → 3D PBR & Luz ao Vivo** (gerador Sobel instantâneo de Normal/Depth/Roughness + shader WebGL com luz 3D arrastável + export `StandardMaterial3D.tres`).
+  - Exportação direta e isolada para `client-godot/assets/studio/<pack>/` + testes unitários em `tests/tools/sprite-studio-ops.test.ts` (117/117 testes verdes).
+
+
 

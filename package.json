@@ -15,6 +15,7 @@
     "test:watch": "vitest",
     "sync:skills": "node scripts/sync-skills.mjs",
     "start": "node server.js",
+    "studio": "node ferramentas-arte/sprite-studio/server.mjs",
     "set-role": "node scripts/set-role.mjs"
   },
   "devDependencies": {

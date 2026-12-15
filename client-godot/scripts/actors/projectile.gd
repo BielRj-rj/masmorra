@@ -15,10 +15,11 @@ var age: float = 0.0
 func _ready() -> void:
 	var spr := Sprite3D.new()
 	spr.texture = load(fx_path)
-	spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	spr.pixel_size = 0.048
+	var is_hades := fx_path.contains("hades")
+	spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if is_hades else BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	spr.pixel_size = 0.0085 if is_hades else 0.048
 	spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	spr.modulate = color * 1.5
+	spr.modulate = color * 1.6
 	add_child(spr)
 
 	var light := OmniLight3D.new()

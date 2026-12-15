@@ -1,5 +1,7 @@
 # Runtime & dados locais do servidor
 dados/
+.env
+.env.local
 token-github.txt
 token-github.txt.txt
 cloudflared.exe
