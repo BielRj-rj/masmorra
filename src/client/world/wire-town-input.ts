@@ -1,3 +1,4 @@
+import { isTypingTarget, type FocusableLike } from '../ui/typing-target';
 /** Wires town/hub input: pointer & touch joystick movement, NPC/portal/door clicks, keyboard steering and hub buttons. */
 
 import { continueRun, startRun } from '../game/run-flow';
@@ -285,7 +286,7 @@ export function wireTownInput(): void {
     arrowright: [1, 0],
   };
   addEventListener('keydown', (e) => {
-    if (isContextMenuOpen()) return;
+    if (isContextMenuOpen() || isTypingTarget(e.target as FocusableLike | null)) return;
     if (session.screen !== 'menu' || menuState.tab !== 'mapa' || requireElement('tdlg').classList.contains('on')) return;
     const k = e.key.toLowerCase();
     if (moveKeys[k]) {
