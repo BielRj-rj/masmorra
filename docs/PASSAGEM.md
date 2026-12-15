@@ -3,6 +3,10 @@
 > Pedido do Gabriel: ao terminar cada trabalho, atualizar este arquivo com o que foi feito e onde parou,
 > pra qualquer outra conta/sessão do Claude continuar sem começar do zero.
 > Leia também: CLAUDE.md, AGENTS.md, CONTEXT.md, docs/FASES.md e as Issues abertas.
+>
+> **Regra:** este arquivo cobre o trabalho de TODOS (Claude e o sócio). Ao atualizar, rode
+> `git pull` e `git log` e registre também o que o sócio subiu desde a última atualização,
+> pra quem chegar depois não ficar com uma visão desatualizada.
 
 ## Como trabalhar com o Gabriel
 - Português simples, sem termos técnicos. Ele usa muito voz. Respostas curtas e diretas.
@@ -19,7 +23,16 @@
 - Link: ngrok (fixo) se `ngrok.exe` existir/instalado via `winget install ngrok.ngrok`; senão cai pro Cloudflare (link muda).
 - O Windows Defender bloqueava o download do ngrok.zip; por isso o .bat não baixa mais o ngrok.
 
-## Últimos trabalhos (14/12/2026)
+## O que o sócio (Vetto) subiu recentemente (até 14/12/2026)
+- #20 servidor: papéis de conta (roles), moderação do chat e log de auditoria.
+- #16 combate: destaque do alvo, "ímã" do cursor e mira com antecipação.
+- #3 Fase 3: movimento 360° em combate, mira dupla com alvo no hover, dash direcional.
+- #2/#8: movimento 360° na cidade com spatial hash, overlay de debug (F3) e motor de sons (Web Audio).
+- Issues configuradas como quadro central do time; spec da Fase 3 e tickets #1–#10 publicados.
+- Fase 2: cliente 100% em TypeScript (sem @ts-nocheck), arte Tiny Tileset integrada, menu de clique direito com sussurro.
+- Issues abertas novas: #21 (Mundo 0: Limbo dos Portais, mundo de teste) e #15 (backlog ARPG estilo PoE/Diablo).
+
+## Últimos trabalhos do Claude (14/12/2026)
 - Issues #11–#14 fechadas: sprites nítidos (escala inteira), sem bolinhas brancas (retry infinito), sem linha na cabeça,
   link do túnel correto, `.bat` em CRLF, ngrok com verificação e fallback.
 
