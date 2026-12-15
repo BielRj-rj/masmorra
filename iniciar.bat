@@ -46,7 +46,7 @@ if not defined NGX for /f "delims=" %%i in ('where ngrok 2^>nul') do if not defi
 if not defined NGX goto semngrok
 "%NGX%" config add-authtoken %NGT% >nul
 if exist dados\ngrok.log del dados\ngrok.log
-start "Link publico ngrok (nao feche)" /min cmd /c ""%NGX%" http --url=%NGD% 8080 --log=stdout > dados\ngrok.log 2>&1"
+start "Link publico ngrok (nao feche)" /min cmd /c ""%NGX%" http --domain=%NGD% 8080 --log=stdout > dados\ngrok.log 2>&1"
 echo  Conectando o ngrok...
 timeout /t 8 /nobreak >nul
 curl -s http://127.0.0.1:4040/api/tunnels | find "public_url" >nul
