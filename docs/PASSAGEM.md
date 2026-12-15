@@ -69,3 +69,12 @@
   `localStorage.masmorra_visual='2d'` volta pro visual antigo. Testado com servidor local + Playwright (conta de teste local).
 - Falta (ordem): interiores e zonas/mundo aberto em 2.5D → criação nova (arma + estilo de Aura) → habilidades montáveis
   e pactos → PvP → migração de saves → merge na main.
+
+## 15/12 03h — v2: mundos/masmorras/Limbo em 2.5D (branch v2-hibrido, commit 02977c9)
+- `src/client/render3d/combat3d.ts` + ganchos em `render/combat-scene.ts` (begin/end da camada de mundo e `captureCombatEntity`),
+  `game/frame-loop.ts` (`renderCombat3D`), `combat/hero-aim.ts` (`view.pick`). ADR `docs/adr/0005-visual-25d-hibrido.md`.
+- O sócio também está trabalhando na branch `v2-hibrido` (Limbo #21) — sempre `git pull` nela antes de mexer.
+- Teste local: rodar o servidor com `DISABLE_AUTO_UPDATE=1` (senão o updater baixa a `main` por cima do build),
+  conta admin via `node scripts/set-role.mjs <conta> admin --port 8099` e `/limbo` no chat.
+- `GITHUB_BRANCH=v2-hibrido` faz o servidor se atualizar pela v2 (útil quando o Gabriel quiser testar no PC).
+- Falta: interiores/zonas do Reino em 2.5D, paredes 3D das masmorras, otimização, e o sistema Aura/Pactos/PvP (spec v2).
