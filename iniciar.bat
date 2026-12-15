@@ -41,8 +41,10 @@ set NGD=%NGD:https://=%
 set NGD=%NGD:http://=%
 set NGD=%NGD:/=%
 set NGX=
-if exist ngrok.exe set NGX=ngrok.exe
-if not defined NGX for /f "delims=" %%i in ('where ngrok 2^>nul') do if not defined NGX set NGX=%%i
+rem So serve o ngrok versao 3 (a versao 2 nao aceita o link fixo e quebra com a config nova)
+if exist ngrok.exe call :testngrok "%CD%\ngrok.exe"
+if not defined NGX if exist "%LOCALAPPDATA%\Microsoft\WinGet\Links\ngrok.exe" call :testngrok "%LOCALAPPDATA%\Microsoft\WinGet\Links\ngrok.exe"
+if not defined NGX for /f "delims=" %%i in ('where ngrok 2^>nul') do if not defined NGX call :testngrok "%%i"
 if not defined NGX goto semngrok
 "%NGX%" config add-authtoken %NGT% >nul
 if exist dados\ngrok.log del dados\ngrok.log
@@ -70,8 +72,9 @@ goto cloudflare
 
 :semngrok
 echo.
-echo  O ngrok nao esta instalado neste PC, entao vou usar um link temporario do Cloudflare.
+echo  O ngrok 3 nao esta instalado neste PC ^(ou so tem a versao antiga^), entao vou usar um link temporario do Cloudflare.
 echo  Para ter o link fixo: abra o Prompt de Comando e rode:  winget install ngrok.ngrok
+echo  ^(se ja tiver, rode:  winget upgrade ngrok.ngrok^)
 echo.
 goto cloudflare
 
@@ -82,3 +85,9 @@ echo.
 node server.js
 if %errorlevel%==42 goto inicio
 pause
+goto :eof
+
+:testngrok
+rem Aceita so o ngrok versao 3
+"%~1" version 2>nul | find " 3." >nul && set "NGX=%~1"
+exit /b
