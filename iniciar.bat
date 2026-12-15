@@ -13,6 +13,9 @@ if errorlevel 1 (
   exit /b
 )
 if not exist dados mkdir dados
+set GITHUB_BRANCH=
+if exist ramo.txt set /p GITHUB_BRANCH=<ramo.txt
+if defined GITHUB_BRANCH echo  Versao de teste do GitHub: %GITHUB_BRANCH%  ^(apague o ramo.txt pra voltar ao jogo normal^)
 set NGT=
 set NGD=
 if exist ngrok-token.txt set /p NGT=<ngrok-token.txt
