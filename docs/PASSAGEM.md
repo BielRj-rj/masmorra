@@ -104,3 +104,17 @@
   `localStorage.masmorra_combat3d='1'`; padrão = renderizador 2D (teste local: ~4 FPS → ~60 FPS).
 - Reino continua 2.5D. Pra voltar o combate em 2.5D precisa reescrever: chão estático como textura única
   e monstros como sprites (sheets) em vez de capturar canvas por frame.
+
+## 15/12 11h — v2: mais coisas em 3D, mochila no combate (v2-hibrido)
+- Pedido do Gabriel (voz): bonecos pequenos, lentos, sem inventário no meio do mundo, pistola do arqueiro atirando flecha,
+  mercado/arena "voando" (billboards 2D misturados com prédios 3D), barra de "Falar com" gigante.
+- `town3d.ts`: mercado da Zara, arena do Gruk (portaria + anel de pedras + bonecos de treino), fonte, arco da Praça dos Portais,
+  obelisco, postes, moinho (pás girando), poço, quadro de missões e acampamento do Kiro feitos em 3D. Ainda 2D: portais,
+  navio, cais, espantalho, árvores (sprites do Tiny Tileset).
+- Atores do Reino 2.5D ~56% maiores; zoom do combate até 1.9 (`viewport.ts`). Velocidades base +20% (`progression.ts`),
+  Reino/zonas 215, interiores 175.
+- Mochila no combate: botão `#bagbtn` 🎒 + tecla I → aba "Mochila" do menu de pausa; `game/midrun-equip.ts` troca o item e
+  reescala os atributos da partida (proporção herói novo/velho, mantém bônus de cartas).
+- Arqueiro com arma tier ≥3 (Pistola de Pederneira, Bacamarte Dourado) atira `bullet` em vez de flecha (`auto-abilities.ts`).
+- Próximos pedidos: tela do Herói mais bonita (itens mostrando o que são; fundir só no Borin?), inimigos com ataques
+  diferentes (orc ≠ esqueleto), sprites de itens que mudam a roupa do boneco.
