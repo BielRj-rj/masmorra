@@ -78,3 +78,9 @@
   conta admin via `node scripts/set-role.mjs <conta> admin --port 8099` e `/limbo` no chat.
 - `GITHUB_BRANCH=v2-hibrido` faz o servidor se atualizar pela v2 (útil quando o Gabriel quiser testar no PC).
 - Falta: interiores/zonas do Reino em 2.5D, paredes 3D das masmorras, otimização, e o sistema Aura/Pactos/PvP (spec v2).
+
+## 15/12 03h40 — v2: mapas de zona em 2.5D (commit cda2441 na v2-hibrido)
+- `src/client/render3d/hub3d.ts`; `DepthSortedDraw` ganhou `x` e `key` opcionais (top-layer.ts) e `zone-scene.ts` usa `let g`
+  pra redirecionar cada desenho pro canvas do billboard.
+- Já em 2.5D: Reino, mapas de zona, mundo aberto, masmorras e Limbo. Ainda 2D: interiores (room-scene).
+- Próximo: interiores → paredes 3D das masmorras → otimização → sistema Aura/Pactos/PvP.
