@@ -19,7 +19,7 @@ import { isVisual3D } from './town3d';
 const U = 0.05;
 /** Decal canvas size in pixels and how many canvas pixels one world pixel takes. */
 const DECAL_PX = 1280;
-const DECAL_SCALE = 0.75;
+const DECAL_SCALE = 0.62;
 const SPRITE_TILT = new THREE.Euler(-0.35, 0, 0);
 
 interface EntitySlot {
@@ -68,12 +68,12 @@ function ensure(): Combat3D {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#0b0807');
-  scene.fog = new THREE.Fog('#0b0807', 50, 95);
+  scene.fog = new THREE.Fog('#0b0807', 62, 120);
   const camera = new THREE.PerspectiveCamera(34, 1, 0.5, 220);
   scene.add(new THREE.HemisphereLight('#fff1d8', '#2a2a3a', 1.6));
   const sun = new THREE.DirectionalLight('#ffe8c0', 1.6);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -35, right: 35, top: 35, bottom: -35, near: 1, far: 110 });
+  Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, near: 1, far: 140 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   scene.add(sun, sun.target);
   const decal = document.createElement('canvas');
@@ -190,7 +190,7 @@ export function renderCombat3D(): void {
   c.decalMesh.position.set(decalCenter.x * U, 0, decalCenter.y * U);
   void span;
   const p = currentRun.player;
-  const camDist = Math.min(58, Math.max(30, 12 / (Math.tan(THREE.MathUtils.degToRad(c.camera.fov / 2)) * c.camera.aspect)));
+  const camDist = Math.min(76, Math.max(46, 18 / (Math.tan(THREE.MathUtils.degToRad(c.camera.fov / 2)) * c.camera.aspect)));
   const dir = new THREE.Vector3(0, 21, 23).normalize().multiplyScalar(camDist);
   c.camera.position.set(p.x * U + dir.x, dir.y, p.y * U + dir.z);
   c.camera.lookAt(p.x * U, 0.8, p.y * U);

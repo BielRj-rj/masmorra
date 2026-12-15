@@ -43,12 +43,12 @@ function ensure(host: HTMLCanvasElement): Hub3D {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#9fd3ea');
-  scene.fog = new THREE.Fog('#9fd3ea', 45, 95);
+  scene.fog = new THREE.Fog('#9fd3ea', 60, 125);
   const camera = new THREE.PerspectiveCamera(34, 1, 0.5, 220);
   scene.add(new THREE.HemisphereLight('#fff1d8', '#3c5a3a', 1.6));
   const sun = new THREE.DirectionalLight('#ffe2b0', 1.8);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -35, right: 35, top: 35, bottom: -35, near: 1, far: 110 });
+  Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, near: 1, far: 140 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   scene.add(sun, sun.target);
   // forest floor around the zone so the map edge never shows the sky
@@ -130,7 +130,7 @@ export function renderZone3D(host: ViewportCanvas, Z: ZoneMap): void {
     h.renderer.setPixelRatio(dpr); h.renderer.setSize(w, hh, false);
     h.camera.aspect = w / hh; h.camera.updateProjectionMatrix();
   }
-  const dist = Math.min(58, Math.max(30, 12 / (Math.tan(THREE.MathUtils.degToRad(h.camera.fov / 2)) * h.camera.aspect)));
+  const dist = Math.min(76, Math.max(46, 18 / (Math.tan(THREE.MathUtils.degToRad(h.camera.fov / 2)) * h.camera.aspect)));
   const dir = new THREE.Vector3(0, 21, 23).normalize().multiplyScalar(dist);
   const x = townHero.x * U, z = townHero.y * U;
   h.camera.position.set(x + dir.x, dir.y, z + dir.z); h.camera.lookAt(x, 0.8, z);

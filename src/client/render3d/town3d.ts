@@ -266,7 +266,7 @@ async function build(host: HTMLCanvasElement): Promise<void> {
   scene.add(new THREE.HemisphereLight('#fff1d8', '#3c5a3a', 1.15));
   const sun = new THREE.DirectionalLight('#ffe2b0', 2.4);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 110 });
+  Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 140 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   scene.add(sun, sun.target);
 
@@ -400,7 +400,8 @@ export function renderTown3D(host: HTMLCanvasElement & { _pick?: (cx: number, cy
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
-    T.camDist = Math.min(58, Math.max(33, 13 / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect)));
+    T.camDist = Math.min(80, Math.max(50, 20 / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect)));
+    (scene.fog as THREE.Fog).near = T.camDist + 12; (scene.fog as THREE.Fog).far = T.camDist + 70;
   }
   // hero
   const hx = townHero.x, hy = townHero.y;
