@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/mundo0.gd" id="1_mundo0"]
+
+[node name="Mundo0Limbo25D" type="Node3D"]
+script = ExtResource("1_mundo0")

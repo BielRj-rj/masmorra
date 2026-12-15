@@ -1,0 +1,104 @@
+extends Node
+
+## Estado global de sessão, preferências locais e conversão de coordenadas Web <-> Godot.
+
+const SETTINGS_PATH := "user://settings.cfg"
+const PIXEL_SCALE := 0.05 # 1 px do mapa 2D = 0.05m no mundo 3D
+const TOWN_CENTER_2D := Vector2(480.0, 660.0) # Fonte central da Praça de Valdoria
+
+var server_url: String = "http://localhost:8085"
+var token: String = ""
+var username: String = ""
+var role: String = "player"
+var hero_name: String = "Herói"
+var hero_class: String = "guerreiro"
+var hero_level: int = 1
+var save_data: Dictionary = {}
+var offline_mode: bool = false
+
+# Preferências de visualização (padrão aprovado: Perspectiva 26° HD-2D)
+var camera_mode: String = "persp26" # persp26 | persp34 | ortho
+var time_mode: String = "day"       # day | sunset | night
+var fps_visible: bool = true
+var current_location: String = "town" # town | limbo
+
+func _ready() -> void:
+	load_settings()
+
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS_PATH) != OK:
+		return
+	server_url = str(cfg.get_value("net", "server_url", server_url))
+	username = str(cfg.get_value("net", "last_user", username))
+	hero_class = str(cfg.get_value("hero", "class", hero_class))
+	camera_mode = str(cfg.get_value("view", "camera_mode", camera_mode))
+	time_mode = str(cfg.get_value("view", "time_mode", time_mode))
+	fps_visible = bool(cfg.get_value("view", "fps_visible", fps_visible))
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("net", "server_url", server_url)
+	cfg.set_value("net", "last_user", username)
+	cfg.set_value("hero", "class", hero_class)
+	cfg.set_value("view", "camera_mode", camera_mode)
+	cfg.set_value("view", "time_mode", time_mode)
+	cfg.set_value("view", "fps_visible", fps_visible)
+	cfg.save(SETTINGS_PATH)
+
+func set_authenticated(user: String, auth_token: String, account_role: String, raw_save: Variant) -> void:
+	offline_mode = false
+	username = user
+	token = auth_token
+	role = account_role if account_role != "" else "player"
+	if raw_save is Dictionary:
+		save_data = raw_save
+		_extract_hero_from_save(save_data)
+	else:
+		save_data = {}
+		hero_name = user
+		hero_level = 1
+	save_settings()
+
+func set_offline(chosen_class: String) -> void:
+	offline_mode = true
+	token = ""
+	username = "offline"
+	role = "admin"
+	hero_name = "Tester"
+	hero_class = chosen_class
+	hero_level = 1
+	save_settings()
+
+func clear_session() -> void:
+	token = ""
+	offline_mode = false
+	save_data = {}
+
+func _extract_hero_from_save(sv: Dictionary) -> void:
+	var chars: Variant = sv.get("chars", [])
+	if chars is Array and not chars.is_empty():
+		var first: Variant = chars[0]
+		if first is Dictionary:
+			var cls := str(first.get("c", hero_class))
+			if cls in ["guerreiro", "mago", "arqueiro", "assassino", "curandeiro"]:
+				hero_class = cls
+			var n := str(first.get("n", username))
+			if n != "":
+				hero_name = n
+			hero_level = maxi(1, int(first.get("lv", 1)))
+			return
+	hero_name = username
+
+func godot_to_town2d(pos: Vector3) -> Vector2:
+	return Vector2(
+		TOWN_CENTER_2D.x + pos.x / PIXEL_SCALE,
+		TOWN_CENTER_2D.y + pos.z / PIXEL_SCALE
+	)
+
+func town2d_to_godot(x2d: float, y2d: float) -> Vector3:
+	return Vector3(
+		(x2d - TOWN_CENTER_2D.x) * PIXEL_SCALE,
+		0.0,
+		(y2d - TOWN_CENTER_2D.y) * PIXEL_SCALE
+	)

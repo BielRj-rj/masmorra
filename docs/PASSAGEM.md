@@ -130,3 +130,24 @@
 - **Decisão dos sócios:** após teste de protótipo em **Godot 4.8**, o cliente vai migrar para **Godot 4.8** em
   `client-godot/` na branch **`v3-godot`** (mantendo `src/server/` intacto e a Web atual congelada como referência).
 
+## 15/12 12h25 — v3-godot: Fundação Godot 4.8 + Login/WS Real + Lobby + Mundo 0 (#25, #26)
+- Criada a branch **`v3-godot`** com [ADR-0006](adr/0006-migracao-cliente-godot-4.md), spec em
+  [docs/fases/fase-godot/spec.md](fases/fase-godot/spec.md) e Issues `#25` (pai) + `#26`–`#30` no GitHub.
+- Escopo enxuto combinado pelos sócios: começar **apenas com 2 mapas (Lobby + Mundo 0)** para validar tudo rápido sem
+  refazer todos os mundos legados de uma vez.
+- **Entregue `#26` em `client-godot/` (Godot 4.8 Standard / GDScript + Forward+):**
+  - `scripts/autoload/game_state.gd` e `net_client.gd`: conexão real ao servidor Node.js (`GET /api/ping`,
+    `POST /api/login`, `POST /api/register`, `POST /api/ws-ticket` + `WebSocketPeer` em `/ws?ticket=...`),
+    sincronizando posição cross-play Web ↔ Godot, jogadores online e chat (`/help`, `/limbo`).
+  - `scenes/login.tscn`: login/registro real + botão **Entrar Offline (Lobby + Mundo 0)**.
+  - `scenes/reino.tscn`: Lobby 2.5D com câmera padrão **26° HD-2D** (`26° / 34° / Ortho`), **Dia / Tarde / Noite**,
+    contador de FPS (`F2`), 5 classes (`1`–`5`), jogadores remotos em tempo real e Portal 0 (`E`).
+  - `scenes/mundo0.tscn`: Mundo 0 (Limbo dos Portais) com piso Vazio Arcano, **2 Bonecos de Treino com DPS 5s**,
+    invocador rápido (`+ Slime`, `+ Esqueleto`, `+ Morcego`, `Limpar`) e retorno ao Lobby.
+  - Validação: `--import`, smoke test nas 3 cenas (0 erros) e teste real `tests/verify_net.tscn` contra
+    `http://localhost:8085` (ping → login → ws-ticket → WebSocket → players OK).
+- **Como rodar na máquina do Gabriel:** instalar **Godot 4.8 Standard** (sem `.NET`), dar `git checkout v3-godot && git pull`,
+  abrir `client-godot/project.godot` e apertar **F5** (o `iniciar.bat` do servidor continua igual).
+- **Próximas issues desbloqueadas:** `#27` (painel dev Mundo 0), `#28` (NPCs/save/mochila no Lobby), `#30` (export `.exe` + touch + CI).
+
+

@@ -204,6 +204,19 @@ Pesquisa em [pesquisa/mecanicas-poe-diablo.md](pesquisa/mecanicas-poe-diablo.md)
 
 ---
 
+## Fase Godot — Migração do Cliente 2.5D Híbrido para Godot 4.8 (`v3-godot`)
+**Status:** 🚧 Em andamento — ADR: [ADR-0006](adr/0006-migracao-cliente-godot-4.md) · Spec pai: [#25](https://github.com/BielRj-rj/masmorra/issues/25) ([docs/fases/fase-godot/spec.md](fases/fase-godot/spec.md)) · Sub-issues (`#26`–`#30`)
+
+**Objetivo:** Migrar o cliente para **Godot 4.8 Standard (GDScript + Forward+)** em `client-godot/` mantendo o servidor Node.js (`src/server/`) intacto, câmera padrão **26° HD-2D** (`26° / 34° / Ortho`) e começando de forma enxuta por **apenas 2 mapas: Lobby (Reino 2.5D) + Mundo 0 (Limbo)**.
+
+- [x] [#26](https://github.com/BielRj-rj/masmorra/issues/26) — 01: Fundação `client-godot/` + Login/WebSocket Real + Lobby 2.5D + Mundo 0 (Limbo) *(entregue 2026-12-15 na `v3-godot`: autoloads `GameState` e `NetClient` falando `/api/login`, `/api/register`, `/api/ws-ticket` e `/ws?ticket=...`, cross-play de posição Web↔Godot, chat funcional, Lobby 2.5D com 5 classes/câmeras/Dia-Tarde-Noite/FPS `F2`, Mundo 0 com 2 bonecos de DPS 5s e invocador de monstros; validado com smoke headless + teste de integração real contra `localhost:8085`)*
+- [ ] [#27](https://github.com/BielRj-rj/masmorra/issues/27) — 02: Painel Dev do Mundo 0 (Limbo) — Câmera Lenta, Herói Sob Medida, Pista F3 e Áudio *(desbloqueado)*
+- [ ] [#28](https://github.com/BielRj-rj/masmorra/issues/28) — 03: Interações do Lobby — NPCs, Diálogos, Save Persistido e Mochila/Equipamentos *(desbloqueado)*
+- [ ] [#29](https://github.com/BielRj-rj/masmorra/issues/29) — 04: Protótipo do Sistema de Aura (Hexágono + Habilidades Modulares + Pactos) no Mundo 0 *(blocked by `#27`)*
+- [ ] [#30](https://github.com/BielRj-rj/masmorra/issues/30) — 05: Empacotamento PC (Windows `.exe` / Linux) + Controles Touch Mobile + CI Godot Headless *(desbloqueado)*
+
+---
+
 ## Fase 4 — Multiplayer Autoritativo & Combate Sincronizado
 **Status:** 📋 Planejada
 

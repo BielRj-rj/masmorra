@@ -19,3 +19,6 @@ coverage/
 .DS_Store
 Thumbs.db
 ramo.txt
+
+# Godot 4 local import cache
+client-godot/.godot/
