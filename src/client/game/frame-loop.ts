@@ -1,3 +1,4 @@
+import { renderCombat3D } from '../render3d/combat3d';
 /** Main requestAnimationFrame loop tying the fixed-timestep simulation clock to rendering and HUD ticks. */
 
 
@@ -23,5 +24,5 @@ export const simulationClock=createFixedStepController(SIMULATION_STEP_SECONDS,0
 });
 
 export function runMainLoop(ts: number){const dt=Math.min(.05,(ts-frameTimers.lastFrameTimestamp)/1000||0);frameTimers.lastFrameTimestamp=ts;
- try{simulationClock.step(dt);drawCombatScene(ts);if(session.screen==='menu')renderMenuPortraits(ts/1000);frameTimers.hudRefreshCountdown-=dt;if(frameTimers.hudRefreshCountdown<=0){frameTimers.hudRefreshCountdown=.06;updateCombatHud()}}catch(err){console.error(err)}
+ try{simulationClock.step(dt);drawCombatScene(ts);renderCombat3D();if(session.screen==='menu')renderMenuPortraits(ts/1000);frameTimers.hudRefreshCountdown-=dt;if(frameTimers.hudRefreshCountdown<=0){frameTimers.hudRefreshCountdown=.06;updateCombatHud()}}catch(err){console.error(err)}
  requestAnimationFrame(runMainLoop)}

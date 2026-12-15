@@ -17,6 +17,8 @@ export interface ViewState {
   vignette: CanvasGradient | null;
   /** Screen area of the run minimap; tapping it opens the big map. */
   minimapBounds: { x: number; y: number; w: number; h: number } | null;
+  /** v2 2.5D view: screen point to ground point (replaces the flat camera math while set). */
+  pick?: (screenX: number, screenY: number) => { x: number; y: number } | null;
 }
 
 export const view: ViewState = {

@@ -44,13 +44,15 @@ export function trackAimPointer(e: PointerEvent): void {
 }
 
 const hero = () => currentRun.player;
+/** Screen to world, honouring the 2.5D ground pick when the hybrid view is on. */
+const screenPoint = (x: number, y: number): WorldPoint => view.pick?.(x, y) ?? screenToWorld(x, y, view);
 const angleFromHero = (point: WorldPoint): number => Math.atan2(point.y - hero().y, point.x - hero().x);
 const aliveEnemies = (): Enemy[] => currentRun.enemies.filter((e: Enemy) => !e.dead);
 
 /** The monster the mouse is locked onto: under the cursor or within the magnet margin of its sprite. */
 export function cursorLockedEnemy(): Enemy | null {
   if (!cursorAim.active || !currentRun.player) return null;
-  const ground = screenToWorld(cursorAim.screenX, cursorAim.screenY, view);
+  const ground = screenPoint(cursorAim.screenX, cursorAim.screenY);
   return pickHoveredTarget(aliveEnemies(), ground, AIM_MAGNET_MARGIN);
 }
 
@@ -87,7 +89,7 @@ function leadPoint(target: Enemy, projectileSpeed: number | undefined): WorldPoi
 export function cursorAimPoint(projectileSpeed?: number): WorldPoint | null {
   if (!cursorAim.active) return null;
   const locked = cursorLockedEnemy();
-  return locked ? leadPoint(locked, projectileSpeed) : screenToWorld(cursorAim.screenX, cursorAim.screenY, view);
+  return locked ? leadPoint(locked, projectileSpeed) : screenPoint(cursorAim.screenX, cursorAim.screenY);
 }
 
 /** Angle from the hero to what the mouse aims at, or null when aiming by touch. */
