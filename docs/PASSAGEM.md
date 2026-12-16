@@ -424,3 +424,10 @@
 - **`CoveredSkin`** (`client-godot/scripts/actors/covered_skin.gd`, usado pelo `PlayerBody`): tira a pele da base coberta pela roupa (e esconde a parte inteira se 80%+ coberta), então a pele não atravessa o pano em movimento.
 - Testes: todos os `verify_*` OK (o `verify_wardrobe` agora espera cabeça e mãos visíveis e a pele coberta removida); `npm run typecheck`, `npm test` (136) OK.
 - **Falta:** armadura de Valdoria e Quaternius Modular Outfits por cima da base nova (o esqueleto agora bate com o corpo); base feminina ainda no auto-rig antigo (refazer quando for promovida); o lado de dentro da gola aparece escuro sob o queixo.
+
+## 16/12 19h10 — Atualizador automático do cliente Godot no PC do Gabriel (Claude)
+- `client-godot/tools/updater/` (`atualizar-godot.mjs`, `Jogar Masmorra.bat`, `Editar Masmorra.bat`, `LEIA-ME.md`).
+  No PC do Gabriel ficam em `MasmorraServidor\Godot\` junto do `Godot_v4.8-stable_win64.exe`; o jogo fica em
+  `MasmorraServidor\Godot\client-godot`. Ao abrir pelo `.bat`, baixa do GitHub só os arquivos de `client-godot/` que mudaram
+  (ramo de `ramo.txt`, hoje `v3-godot`; token de `token-github.txt`, os mesmos do servidor), roda `--import` se algo mudou
+  e abre o jogo. Sem internet, abre o que já tem. Testado: trouxe as 236 mudanças do Vetto de 16/12 à tarde.
