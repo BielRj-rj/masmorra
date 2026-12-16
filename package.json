@@ -16,9 +16,11 @@
     "sync:skills": "node scripts/sync-skills.mjs",
     "start": "node server.js",
     "studio": "node ferramentas-arte/sprite-studio/server.mjs",
+    "model-studio": "node ferramentas-arte/model-studio/server.mjs",
     "set-role": "node scripts/set-role.mjs"
   },
   "devDependencies": {
+    "@gradio/client": "^2.9.0",
     "@types/node": "^22.10.0",
     "esbuild": "^0.25.0",
     "prettier": "^3.10.3",

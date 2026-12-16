@@ -1,0 +1,47 @@
+{
+	"actions": {
+		"idle": {
+			"clip": "Idle_Loop",
+			"source": "UAL1",
+			"from": 0,
+			"to": 2.5,
+			"speed": 1,
+			"loop": true
+		},
+		"walk": {
+			"clip": "Walk_Loop",
+			"source": "UAL1",
+			"from": 0,
+			"to": 1.33,
+			"speed": 1.1,
+			"loop": true
+		},
+		"attack": {
+			"clip": "Zombie_Scratch",
+			"source": "UAL2",
+			"from": 0,
+			"to": 1.8,
+			"speed": 1.2,
+			"loop": false
+		},
+		"hit": {
+			"clip": "Hit_Chest",
+			"source": "UAL1",
+			"from": 0,
+			"to": 0.33,
+			"speed": 1,
+			"loop": false
+		},
+		"death": {
+			"clip": "Death01",
+			"source": "UAL1",
+			"from": 0,
+			"to": 2.4,
+			"speed": 1,
+			"loop": false
+		}
+	},
+	"style": "realistic",
+	"name": "Esqueleto",
+	"height": 1.2
+}

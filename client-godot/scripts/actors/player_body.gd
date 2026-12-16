@@ -1,0 +1,246 @@
+class_name PlayerBody
+extends Node3D
+
+## The playable base body (Model Studio "heroi_masculino" / "heroi_feminino", cut into the modular Slot_* meshes)
+## carrying its weapon (a WeaponKits kit: sword, twin daggers, staff or bow) in one of two stances:
+## - relaxed: the weapon rests on the body (back or small of the back); it idles, walks and runs, and cannot strike;
+## - combat: the weapon is drawn into the hand(s); the body stands in the kit's guard and strikes in its combo.
+## Switching plays "draw" / "sheathe". The library has no weapon-draw clip, so the reach back of a throw is used and
+## the weapon glides between its rest spot and the hand over meta.json "weaponGlide" ([start, end] in clip seconds):
+## it never jumps or floats. Sockets are BoneAttachment3D nodes, as docs/ARQUITETURA_PERSONAGEM_MODULAR.md asks.
+
+signal stance_changed(in_combat: bool)
+
+const RELAXED_IDLE := "idle"
+const DRAW := "draw"
+const SHEATHE := "sheathe"
+const COMBO_RESET_SECONDS := 0.5 # a pause this long after a strike ends starts the combo over
+const NEXT_STRIKE_FRACTION := 0.8 # the next strike may start once this much of the current one has played
+## Gaits, slowest first. Each has a meta.json "groundSpeed" (model m/s): the speed at which its planted foot stays
+## still on the ground. The gait closest to the body's real speed plays, sped up or slowed down to match it exactly
+## (stride matching), so the feet do not slide.
+const GAITS: Array[String] = ["walk", "run", "sprint"]
+const GAIT_RATE_LIMITS := Vector2(0.6, 1.8) # beyond this the clip looks wrong; the next gait takes over first
+const GAIT_HYSTERESIS := 0.12 # a gait is kept until the speed passes the boundary by this fraction
+const STANDING_SPEED := 0.25 # world units/s below which the body stands
+## Without a measured "groundSpeed": the UAL clips' ground speed per meter of body height (measured on the 1.78 m and
+## 1.66 m bases, which agree within 1%).
+const GAIT_SPEED_PER_METER := {"walk": 0.534, "run": 3.25, "sprint": 5.06}
+
+## One weapon model of the kit, with its two sockets and its pose inside each.
+class WeaponPiece:
+	var model: WeaponModel
+	var hand: BoneAttachment3D # drawn: in this hand
+	var stow: BoneAttachment3D # relaxed: resting on this bone
+	var grip: Transform3D # pose inside the hand socket
+	var holster: Transform3D # pose inside the stow socket
+
+var creature: StudioCreature
+var weapon_id: String = ""
+var kit: Dictionary = {}
+var pieces: Array[WeaponPiece] = []
+var sockets: Dictionary = {} # bone name -> BoneAttachment3D
+var in_combat := false
+var combo_step := 0
+var _weapon_visible := true
+var _since_last_strike := INF
+var _last_strike_seconds := 0.0
+var gait: String = "" # the locomotion action now chosen ("" = standing)
+var gait_rate: float = 1.0 # playback multiplier that matches the gait to the real speed
+
+func setup(slug: String) -> bool:
+	creature = StudioCreature.new()
+	add_child(creature)
+	if not creature.setup(slug):
+		creature.queue_free()
+		creature = null
+		return false
+	set_weapon(WeaponKits.DEFAULT_WEAPON)
+	return true
+
+## Takes another weapon (an AuraHex.WEAPONS id): its models replace the old ones, in the hand when the body is in the
+## combat stance, at rest otherwise; the guard pose and the combo follow the new kit.
+func set_weapon(new_weapon_id: String) -> void:
+	if creature == null or new_weapon_id == weapon_id:
+		return
+	weapon_id = new_weapon_id
+	kit = WeaponKits.kit(weapon_id)
+	combo_step = 0
+	for piece in pieces:
+		piece.model.queue_free()
+	pieces.clear()
+	var skeleton := creature.rig.skeleton
+	for spec: Dictionary in kit["pieces"]:
+		var piece := WeaponPiece.new()
+		piece.model = WeaponModel.create(str(spec["kind"]))
+		piece.hand = _socket(skeleton, "hand_" + str(spec["hand"]))
+		piece.stow = _socket(skeleton, str(spec["stow_bone"]))
+		piece.grip = WeaponModel.grip_for(creature.rig, str(spec["hand"]))
+		piece.holster = _holster_in_bone(skeleton, skeleton.find_bone(str(spec["stow_bone"])), spec["stow_offset"], spec["stow_direction"])
+		piece.model.visible = _weapon_visible
+		piece.stow.add_child(piece.model)
+		for node in piece.model.find_children("*", "GeometryInstance3D", true, false):
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		pieces.append(piece)
+	creature.rest_action = guard_idle() if in_combat else RELAXED_IDLE
+	if in_combat and not is_switching_stance() and not is_striking():
+		creature.play(creature.rest_action)
+	_place_weapons(1.0 if in_combat else 0.0)
+
+## The guard pose of the current weapon in the combat stance.
+func guard_idle() -> String:
+	return str(kit.get("idle", "combat_idle"))
+
+func combo() -> Array:
+	return kit.get("combo", [])
+
+## Draws the weapon (combat) or puts it away (relaxed). The body plays the matching action; attacks wait for it.
+func set_combat_stance(on: bool) -> void:
+	if creature == null or on == in_combat:
+		return
+	in_combat = on
+	combo_step = 0
+	creature.rest_action = guard_idle() if on else RELAXED_IDLE
+	creature.play(DRAW if on else SHEATHE)
+	stance_changed.emit(on)
+
+func toggle_stance() -> void:
+	set_combat_stance(not in_combat)
+
+func is_switching_stance() -> bool:
+	return creature != null and creature.action_playing in [DRAW, SHEATHE]
+
+func can_strike() -> bool:
+	return in_combat and not is_switching_stance()
+
+func is_striking() -> bool:
+	return creature != null and creature.action_playing in combo()
+
+## A dodge or dash cuts the strike short: the body goes straight back to its locomotion (no damage is dealt).
+func interrupt_strike() -> void:
+	if is_striking():
+		creature.play(guard_idle() if in_combat else RELAXED_IDLE)
+
+func weapon_in_hand() -> bool:
+	return not pieces.is_empty() and pieces.all(func(piece: WeaponPiece) -> bool: return piece.model.get_parent() == piece.hand)
+
+## Starts the next strike of the combo. Returns {action, impact, next_strike} in seconds (impact: when the blade
+## lands; next_strike: when the following strike may start), or {} when the body cannot strike now.
+func strike() -> Dictionary:
+	if not can_strike():
+		return {}
+	if _since_last_strike > _last_strike_seconds + COMBO_RESET_SECONDS:
+		combo_step = 0
+	var strikes := combo()
+	combo_step %= strikes.size()
+	var action := str(strikes[combo_step])
+	if not creature.has_action(action):
+		action = str(strikes[0])
+	combo_step = (combo_step + 1) % strikes.size()
+	creature.play(action)
+	var config := creature.action_config(action)
+	var start := float(config.get("from", 0.0))
+	var speed := maxf(0.01, float(config.get("speed", 1.0)))
+	_last_strike_seconds = creature.action_seconds(action)
+	_since_last_strike = 0.0
+	return {
+		"action": action,
+		"impact": (float(config.get("impactAt", start)) - start) / speed,
+		"next_strike": _last_strike_seconds * NEXT_STRIKE_FRACTION,
+	}
+
+## Called every physics frame with the body's real velocity (world units/s): picks the gait for that speed and
+## matches its playback to it, or the stance's idle when standing.
+func advance(delta: float, velocity: Vector3) -> void:
+	if creature == null:
+		return
+	_since_last_strike += delta
+	var speed := Vector2(velocity.x, velocity.z).length()
+	gait = _pick_gait(speed)
+	var locomotion := gait if gait != "" else (guard_idle() if in_combat else RELAXED_IDLE)
+	creature.keep_playing(locomotion)
+	if gait != "" and creature.action_playing == gait:
+		gait_rate = clampf(speed / ground_speed(gait), GAIT_RATE_LIMITS.x, GAIT_RATE_LIMITS.y)
+		creature.set_rate_scale(gait_rate)
+
+## World units per second at which the gait's feet stay planted (its measured ground speed at this body's scale).
+func ground_speed(action: String) -> float:
+	var config := creature.action_config(action)
+	var meters_per_second := float(config.get("groundSpeed", float(GAIT_SPEED_PER_METER.get(action, 1.0)) * float(creature.meta.get("height", 1.75))))
+	return meters_per_second * scale.y
+
+## The gait whose ground speed is closest to the speed (boundaries at the geometric mean of two neighbors, so each
+## gait is stretched by the same factor at its edge), keeping the current one inside a small hysteresis band.
+func _pick_gait(speed: float) -> String:
+	if speed < STANDING_SPEED:
+		return ""
+	var available := GAITS.filter(func(action: String) -> bool: return creature.has_action(action))
+	if available.is_empty():
+		return "walk"
+	var choice: String = available[0]
+	for i in range(1, available.size()):
+		var boundary := sqrt(ground_speed(available[i - 1]) * ground_speed(available[i]))
+		if gait == available[i]:
+			boundary *= 1.0 - GAIT_HYSTERESIS
+		elif gait == available[i - 1]:
+			boundary *= 1.0 + GAIT_HYSTERESIS
+		if speed >= boundary:
+			choice = available[i]
+	return choice
+
+## Weapons are placed every drawn frame (the animation advances per frame, not per physics tick), so the glide
+## between rest spot and hand stays smooth at any frame rate.
+func _process(_delta: float) -> void:
+	if creature != null and not pieces.is_empty():
+		_update_weapon_sockets()
+
+func set_weapon_visible(on: bool) -> void:
+	_weapon_visible = on
+	for piece in pieces:
+		piece.model.visible = on
+
+## Outside draw / sheathe each weapon sits in the socket of the stance; during them it glides from one to the other.
+func _update_weapon_sockets() -> void:
+	var playing := creature.action_playing
+	if playing != DRAW and playing != SHEATHE:
+		_place_weapons(1.0 if in_combat else 0.0)
+		return
+	var glide: Array = creature.action_config(playing).get("weaponGlide", [0.0, 0.0])
+	var start := float(glide[0])
+	var end := float(glide[1])
+	var progress := 1.0 if end <= start else clampf(inverse_lerp(start, end, creature.clip_position()), 0.0, 1.0)
+	progress = smoothstep(0.0, 1.0, progress)
+	_place_weapons(progress if playing == DRAW else 1.0 - progress)
+
+## in_hand: 0 = at rest, 1 = in the hand, in between = on its way (blended between both socket poses).
+func _place_weapons(in_hand: float) -> void:
+	for piece in pieces:
+		var socket := piece.hand if in_hand >= 1.0 else piece.stow
+		if piece.model.get_parent() != socket:
+			piece.model.reparent(socket, false)
+		if in_hand >= 1.0:
+			piece.model.transform = piece.grip
+		elif in_hand <= 0.0:
+			piece.model.transform = piece.holster
+		else:
+			var at_rest := piece.stow.global_transform * piece.holster
+			var in_palm := piece.hand.global_transform * piece.grip
+			piece.model.global_transform = at_rest.interpolate_with(in_palm, in_hand)
+
+func _socket(skeleton: Skeleton3D, bone: String) -> BoneAttachment3D:
+	if not sockets.has(bone):
+		var socket := BoneAttachment3D.new()
+		socket.name = "Socket_" + bone
+		socket.bone_name = bone
+		skeleton.add_child(socket)
+		sockets[bone] = socket
+	return sockets[bone]
+
+## A rest pose given in character space at rest (offset of the grip from the bone, direction the weapon points, its
+## flat side against the body), expressed in the bone's own space.
+static func _holster_in_bone(skeleton: Skeleton3D, bone: int, offset: Vector3, direction: Vector3) -> Transform3D:
+	var bone_rest := skeleton.get_bone_global_rest(bone)
+	var along := direction.normalized()
+	var flat := (Vector3.FORWARD - along * along.dot(Vector3.FORWARD)).normalized() # out of the back (-Z), square to the weapon
+	var across := along.cross(flat).normalized()
+	return bone_rest.affine_inverse() * Transform3D(Basis(across, along, flat), bone_rest.origin + offset)

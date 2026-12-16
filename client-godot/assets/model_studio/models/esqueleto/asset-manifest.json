@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "id": "esqueleto",
+  "kind": "monster",
+  "status": "runtime",
+  "displayName": "Esqueleto",
+  "provenance": {
+    "pipeline": "imported-generated",
+    "source": "Model Studio: proportionate Goblin Skeleton built in Blender 4.5 (1:1 UAL proportions, skull narrower than shoulders, fierce slanted sockets, fangs & 4-pair ribcage) and auto-rigged by blender/process_model.py (0 unweighted vertices)",
+    "referenceImage": "client-godot/assets/model_studio/models/esqueleto/reference.png",
+    "extraViews": [
+      "client-godot/assets/model_studio/models/esqueleto/reference_view2.png",
+      "client-godot/assets/model_studio/models/esqueleto/reference_view3.png",
+      "client-godot/assets/model_studio/models/esqueleto/reference_view4.png"
+    ],
+    "referenceLicense": "unverified: generic cute skeleton image supplied by the team; confirm the rights before a public release",
+    "generatorLicense": "TRELLIS (MIT) and InstantMesh (Apache-2.0) model weights; outputs owned by the team",
+    "animationSource": "UAL1/UAL2 Standard animation libraries already shipped in client-godot/assets/forge3d/models"
+  },
+  "files": {
+    "sourceModel": "client-godot/assets/model_studio/models/esqueleto/source.glb",
+    "mainModel": "client-godot/assets/model_studio/models/esqueleto/model.glb",
+    "runtimeModel": "client-godot/assets/model_studio/models/esqueleto/model.glb",
+    "catalogPng": "client-godot/assets/model_studio/models/esqueleto/card.png",
+    "studioMeta": "client-godot/assets/model_studio/models/esqueleto/meta.json",
+    "rigReport": "client-godot/assets/model_studio/models/esqueleto/report.json"
+  },
+  "budget": {
+    "runtimeTriangles": 8000,
+    "runtimeBytes": 3000000,
+    "materials": 1,
+    "textures": 1,
+    "skinnedMeshes": 1,
+    "bones": 65
+  },
+  "measured": {
+    "runtimeTriangles": 7600,
+    "runtimeBytes": 871060,
+    "bones": 65,
+    "unweightedVertices": 0
+  },
+  "rig": {
+    "skeletonId": "ual-standard-65",
+    "rootBone": "root",
+    "actorHeightMeters": 0.9,
+    "upAxis": "Y",
+    "forwardAxis": "+Z",
+    "maxSkinInfluences": 4,
+    "bigHeadFit": { "neckHeightFraction": 0.832, "retarget": "rotation-only (RotationOnlyRetarget), hips position scaled by hip ratio" },
+    "sockets": [
+      { "role": "root", "name": "root" },
+      { "role": "center-mass", "name": "spine_02" },
+      { "role": "head", "name": "Head" },
+      { "role": "vfx-origin", "name": "Head" },
+      { "role": "attack-origin", "name": "hand_r" },
+      { "role": "left-foot", "name": "foot_l" },
+      { "role": "right-foot", "name": "foot_r" }
+    ]
+  },
+  "actions": [
+    { "id": "idle", "role": "idle", "file": "client-godot/assets/forge3d/models/UAL1_Standard.glb", "clip": "Idle_Loop", "loop": true, "rootMotion": "in-place", "durationSeconds": 2.5, "contactEvents": [] },
+    { "id": "walk", "role": "locomotion", "file": "client-godot/assets/forge3d/models/UAL1_Standard.glb", "clip": "Walk_Loop", "loop": true, "rootMotion": "in-place", "durationSeconds": 1.21, "contactEvents": ["left-foot", "right-foot"] },
+    { "id": "attack", "role": "primary-attack", "file": "client-godot/assets/forge3d/models/UAL2_Standard.glb", "clip": "Zombie_Scratch", "loop": false, "rootMotion": "in-place", "durationSeconds": 1.5, "contactEvents": ["attack-active"] },
+    { "id": "hit", "role": "hit", "file": "client-godot/assets/forge3d/models/UAL1_Standard.glb", "clip": "Hit_Chest", "loop": false, "rootMotion": "in-place", "durationSeconds": 0.33, "contactEvents": ["impact"] },
+    { "id": "death", "role": "death", "file": "client-godot/assets/forge3d/models/UAL1_Standard.glb", "clip": "Death01", "loop": false, "rootMotion": "in-place", "durationSeconds": 2.4, "contactEvents": ["corpse-settle"] }
+  ],
+  "combat": {
+    "navigationCollider": { "shape": "cylinder", "radius": 0.58, "height": 1.6, "owner": "client-godot/scripts/actors/enemy.gd" },
+    "hurtboxes": [{ "id": "body", "shape": "cylinder", "socket": "center-mass", "note": "the navigation cylinder doubles as the hurt volume (hero attacks test enemies by distance)" }],
+    "attacks": [
+      {
+        "id": "scratch",
+        "actionId": "attack",
+        "originSocket": "attack-origin",
+        "rangeMeters": 1.7,
+        "cooldownSeconds": 1.6,
+        "telegraphSeconds": 0.35,
+        "activeSeconds": 0.25,
+        "recoverySeconds": 0.9,
+        "authoritative": false,
+        "note": "visual only: monsters do not damage the hero yet. Windows come from the clip: tests/verify_bestiary measures the hand_r speed peak at 0.48s of 1.5s and checks it stays inside telegraph..telegraph+active; use them when the attack starts dealing damage"
+      }
+    ]
+  },
+  "catalog": {
+    "cardImage": "client-godot/assets/model_studio/models/esqueleto/card.png",
+    "inspectorRoute": "http://127.0.0.1:8087/ (npm run model-studio, tab 5. Animações, model Esqueleto)",
+    "cardCanvasCount": 0,
+    "inspectorCanvasCount": 1,
+    "controls": ["action-select", "restart", "play-pause", "drag-rotate", "combat-state"]
+  },
+  "knownBoundaries": [
+    "attack is cosmetic: no authoritative damage, telegraph or hurt volume on the hero yet",
+    "the Model Studio is the inspector; it has no dedicated combat-state control (attack/hit/death are picked as actions)",
+    "reference image license is unverified"
+  ],
+  "verification": {
+    "focusedTests": true,
+    "build": false,
+    "lint": false,
+    "fullTestsRun": true,
+    "fullTestsPassedOrBaselineDocumented": true,
+    "browserDesktop": false,
+    "browserNarrow": false,
+    "consoleClean": false,
+    "scroll": false,
+    "dragRotation": false,
+    "allActions": true,
+    "monsterCombatContract": false
+  }
+}

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Códice de Estilos · Masmorra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans+SC:wght@500;700&display=swap">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<a class="skip-link" href="#styles">Pular para os estilos</a>
+
+<header class="masthead">
+  <div class="masthead__inner">
+    <p class="kicker">Masmorra · Direção de arte</p>
+    <h1>Códice de Estilos</h1>
+    <p class="lede">Duas perguntas separadas: <em>como o jogo é desenhado</em> e <em>em que mundo ele se passa</em>.
+      Cada herói desta página foi renderizado de verdade pela Sprite Forge: é exatamente o que o jogo recebe.</p>
+    <div class="pillars">
+      <div class="pillar">
+        <span class="pillar__glyph" aria-hidden="true">✒</span>
+        <h2>Estilo</h2>
+        <p>A mão do artista: contorno, sombra, pixels, proporção. Escolha <strong>um</strong> para o jogo todo.</p>
+      </div>
+      <div class="pillar">
+        <span class="pillar__glyph" aria-hidden="true">☾</span>
+        <h2>Tema</h2>
+        <p>O mundo: cores, clima, inimigos, música, história. Pode haver mais de um, um por mundo.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções">
+  <a href="#styles">Estilos</a>
+  <a href="#themes">Temas</a>
+  <a href="#mixer">Combinador</a>
+  <a href="#choices">Suas escolhas <span class="toc__count" data-favorite-count>0</span></a>
+</nav>
+
+<main>
+  <section id="styles" class="chapter" aria-labelledby="styles-title">
+    <header class="chapter__head">
+      <p class="chapter__number">Capítulo I</p>
+      <h2 id="styles-title">Estilos de arte</h2>
+      <p>O mesmo herói, os mesmos movimentos, treze técnicas. Troque a ação em cada quadro para ver como o estilo se comporta parado, correndo e no meio de um golpe.</p>
+    </header>
+    <div class="style-grid" data-style-grid></div>
+  </section>
+
+  <section id="themes" class="chapter" aria-labelledby="themes-title">
+    <header class="chapter__head">
+      <p class="chapter__number">Capítulo II</p>
+      <h2 id="themes-title">Temas de mundo</h2>
+      <p>Doze mundos, da fantasia ao cyberpunk. Paleta, luz e clima mudam o herói e o cenário; todos usam o estilo cel-shading, para comparar só o tema.</p>
+    </header>
+    <aside class="note">
+      <h3>Dica de direção</h3>
+      <p>O <strong>Limbo dos Portais</strong> já justifica vários temas: cada portal leva a um mundo. Só o <strong>estilo</strong> precisa ser único, senão o jogo parece uma colagem.</p>
+    </aside>
+    <div class="theme-list" data-theme-list></div>
+  </section>
+
+  <section id="mixer" class="chapter" aria-labelledby="mixer-title">
+    <header class="chapter__head">
+      <p class="chapter__number">Capítulo III</p>
+      <h2 id="mixer-title">Combinador</h2>
+      <p>Coloque um estilo dentro de um mundo. O cenário segue o tema; a roupa do herói segue as cores padrão.</p>
+    </header>
+    <div class="mixer">
+      <div class="mixer__controls">
+        <fieldset>
+          <legend>Estilo</legend>
+          <div class="chips" data-mixer-styles></div>
+        </fieldset>
+        <fieldset>
+          <legend>Tema</legend>
+          <div class="chips" data-mixer-themes></div>
+        </fieldset>
+        <div class="pairings">
+          <h3>Pares que combinam</h3>
+          <ul data-pairings></ul>
+        </div>
+      </div>
+      <figure class="mixer__stage">
+        <div class="stage stage--large" data-mixer-stage></div>
+        <figcaption data-mixer-caption></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="choices" class="chapter" aria-labelledby="choices-title">
+    <header class="chapter__head">
+      <p class="chapter__number">Capítulo IV</p>
+      <h2 id="choices-title">Suas escolhas</h2>
+      <p>Marque <span class="inline-heart" aria-hidden="true">♥</span> nos estilos e temas que chamaram sua atenção. Fica salvo neste navegador; copie o resumo para mandar ao Gabriel.</p>
+    </header>
+    <div class="ledger">
+      <div class="ledger__column">
+        <h3>Estilos marcados</h3>
+        <ul class="ledger__list" data-ledger="styles"></ul>
+      </div>
+      <div class="ledger__column">
+        <h3>Temas marcados</h3>
+        <ul class="ledger__list" data-ledger="themes"></ul>
+      </div>
+      <div class="ledger__notes">
+        <label for="notes">Anotações</label>
+        <textarea id="notes" rows="5" placeholder="Ex.: gostei do contorno grosso, mas quero o clima do Bosque Feérico…" data-notes></textarea>
+        <div class="ledger__actions">
+          <button type="button" class="button" data-copy>Copiar resumo</button>
+          <button type="button" class="button button--quiet" data-clear>Limpar marcações</button>
+          <p class="ledger__status" role="status" aria-live="polite" data-status></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="colophon">
+  <p><strong>Como foi feito.</strong> Um personagem 3D com esqueleto é animado e fotografado pela
+    <code>ferramentas-arte/sprite-forge</code> (Godot), com capa simulada e rastro de espada. Custo zero.
+    Modelos e animações de Quaternius (CC0). A “Ilustração por IA” é o Herói de Valdoria do Sprite Studio.</p>
+  <p>Para regenerar: <code>python3 ferramentas-arte/sprite-forge/style_guide.py</code></p>
+  <p>Indo para o 3D? Veja a <a href="../guia-3d/index.html">Mesa de Direção 3D</a>: oito estilos em cena 3D, incluindo a cidade de hoje.</p>
+</footer>
+
+<template id="style-card">
+  <article class="card">
+    <div class="stage" data-stage></div>
+    <div class="actions" role="group" aria-label="Ação">
+    </div>
+    <div class="card__body">
+      <header class="card__head">
+        <span class="card__numeral" data-numeral></span>
+        <div>
+          <h3 data-name></h3>
+          <p class="card__tagline" data-tagline></p>
+        </div>
+        <button type="button" class="heart" aria-pressed="false" data-favorite><span aria-hidden="true">♥</span><span class="visually-hidden">Favoritar</span></button>
+      </header>
+      <dl class="meters" data-meters></dl>
+      <div class="pros-cons">
+        <div><h4>A favor</h4><ul data-pros></ul></div>
+        <div><h4>Contra</h4><ul data-cons></ul></div>
+      </div>
+      <p class="card__refs" data-refs></p>
+    </div>
+  </article>
+</template>
+
+<template id="theme-card">
+  <article class="spread">
+    <div class="spread__stage stage stage--scene" data-stage></div>
+    <div class="spread__body">
+      <header class="card__head">
+        <span class="card__numeral" data-numeral></span>
+        <div>
+          <p class="spread__genre" data-genre></p>
+          <h3 data-name></h3>
+        </div>
+        <button type="button" class="heart" aria-pressed="false" data-favorite><span aria-hidden="true">♥</span><span class="visually-hidden">Favoritar</span></button>
+      </header>
+      <p class="spread__pitch" data-pitch></p>
+      <ul class="swatches" data-swatches aria-label="Paleta"></ul>
+      <dl class="facts">
+        <div><dt>Inimigos</dt><dd data-enemies></dd></div>
+        <div><dt>Clima e som</dt><dd data-mood></dd></div>
+        <div><dt>Lembra</dt><dd data-refs></dd></div>
+      </dl>
+      <div class="pros-cons">
+        <div><h4>A favor</h4><ul data-pros></ul></div>
+        <div><h4>Contra</h4><ul data-cons></ul></div>
+      </div>
+    </div>
+  </article>
+</template>
+
+<script src="sprites/catalog.js"></script>
+<script src="guide-data.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>

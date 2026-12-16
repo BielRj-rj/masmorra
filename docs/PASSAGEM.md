@@ -164,3 +164,156 @@
 
 
 
+
+## 15/12 14h30 — Herói de Valdoria no Godot (branch v3-godot)
+- Personagem gerado pelo Sprite Studio (andar e atacar, 4 direções × 4 quadros) e ligado no jogo como estilo "Herói" (tecla `V`).
+- Corrigido no Studio: o recorte comia ~7% do sprite (calça escura sobre fundo azul). Agora a tolerância é automática,
+  a franja do brilho vira transparência, "Manter posição da grade" evita tremor do corpo e o QC acusa recorte que come o sprite.
+- Teste: `STUDIO_HERO_SHOTS=<pasta> godot --path client-godot res://tests/verify_studio_hero.tscn`.
+- Falta: corrida de lado com passos mais variados (só há 2 poses diferentes), quadro próprio de parado, jogadores remotos com o
+  herói novo e peças trocáveis (hoje a armadura faz parte do desenho).
+- Não usar a chave de API da GVI; perguntar antes de qualquer geração paga.
+
+## 15/12 15h — Sprite Forge, prova de sprites fluidos (branch v3-godot)
+- Nova ferramenta em `ferramentas-arte/sprite-forge/` (ver README): anima um modelo 3D CC0 e exporta folhas de sprite. Custo zero.
+- No jogo: estilo "Forja" (`V`), com 8 direções, combo de 3 golpes e dano no quadro do impacto. O estilo padrão não mudou.
+- Teste: `FORGED_HERO_SHOTS=<pasta> godot --path client-godot res://tests/verify_forged_hero.tscn`.
+- Falta decidir se vira o padrão; depois: esquiva, dano, morte, outras classes, mapa de relevo para a luz e aba no Sprite Studio.
+
+## 15/12 15h40 — Códice de Estilos (guia para escolher estilo e tema)
+- Página `docs/visao/guia-de-estilos/index.html` (abrir direto no navegador): 13 estilos (fundamentos, anime/cartoon,
+  modernos como neon, flat e noir) e 12 temas (7 de fantasia; cyberpunk, synthwave, solarpunk, pós-apocalíptico e espacial),
+  combinador estilo × tema e lista de favoritos com resumo para copiar. Sprites reais da Forja, gerados por
+  `python3 ferramentas-arte/sprite-forge/style_guide.py` (cerca de 2 min).
+- A Forja ganhou opções de estilo nas receitas (sombra macia, contorno, pixel art, chibi) e prévias WebP com `--preview-row`.
+- Falta: o Vetto escolher estilo e tema; depois disso, produzir o herói final nesse caminho.
+
+## 15/12 15h30 — Herói 3D ao vivo (estilo "3D") e Forja dentro do client-godot
+- A Forja saiu de `ferramentas-arte/sprite-forge/` (lá ficaram README e `style_guide.py`) e foi para `client-godot/`
+  (`tools/sprite_forge/`, `scripts/forge/`, `shaders/forge/`, `assets/forge3d/`), para jogo e Forja usarem os mesmos modelos.
+- Estilo "3D" (`V` ou botão): o mesmo herói como modelo 3D, girando em 360°, capa simulada ao vivo (5 iterações) e rastro suavizado.
+  O combo e os tempos de dano são os mesmos do estilo "Forja" (`HeroActionState`).
+- Custo medido: a capa ao vivo leva cerca de 1,2 ms de CPU por quadro e por personagem; com muitos jogadores, simplificar ou desligar a capa nos remotos.
+
+## 15/12 17h — Rumo ao 3D: armadura em peças e Mesa de Direção 3D (branch v3-godot)
+- `export_raw.tscn` agora também separa o herói em `output/raw/<receita>_parts/`: `base.glb` (corpo animado), `armor_*.glb`
+  (capuz, ombreira, braçadeiras, cintos, joelheiras, botas) e `weapon_sword.glb`. Todas na pose de repouso, com os mesmos 65 ossos.
+- Style Lab (`client-godot/tools/style_lab/`): grava o mesmo momento de jogo em 8 estilos (realista, cel, anime, cartoon,
+  low-poly, pixel 3D, pintado, noir) e 3 mundos (Valdoria, cidade de hoje de dia e à noite). Gerar tudo:
+  `python3 ferramentas-arte/style-lab/build_guide.py` (cerca de 10 min). Página: `docs/visao/guia-3d/index.html`.
+- Peças novas, todas CC0 e gratuitas, em `client-godot/assets/style_lab/`: Downtown City, Medieval Village (Quaternius)
+  e quatro personagens com roupa atual (poly.pizza/Quaternius). Texturas reduzidas para 1024 px.
+- Combinado com o Vetto: a ferramenta modular de 3D (Armaria) vai alimentar o Hexágono de Aura. Falta escolher o estilo na página
+  e então construir: esqueleto padrão, catálogo de peças por espaço do hexágono, tela de montagem e modelo no Blender.
+- Estilo novo "MMO clássico" (`classic_mmo`): chibi de cabeça grande, cor saturada com luz macia, sem contorno, sombra redonda
+  no chão (sem sombras em tempo real) e câmera alta de 50°. Na linha dos MMOs 3D de 2005, como Tales of Pirates, sem copiar nenhum.
+
+## 15/12 18h — Herói montado por peças + Guarda-roupa no Mundo 0 (branch v3-godot)
+- Estilo novo "Peças" (`valdoria_pieces`, botão ou `V`): o herói é montado dos arquivos exportados em
+  `client-godot/assets/hero3d/valdoria_warrior/` (`base.glb` animado e um `.glb` por peça), com os materiais originais.
+  O `base.glb` é o corpo inteiro de roupa de baixo, cortado em regiões (`Body_Torso`, `Body_Feet`...); cada peça esconde só
+  a pele que cobre (lista em `wardrobe.json`, lida por `HeroWardrobe`), então o herói nunca fica sem pé ou com buraco.
+  Mesmo combo, capa e espada dos estilos "Forja" e "3D".
+- Guarda-roupa no Mundo 0 (à esquerda do portal de volta): chegar perto e apertar `E` troca para o estilo "Peças", aproxima
+  a câmera e abre o painel para vestir ou tirar a roupa (camisa, mangas e luvas, calça) e a armadura (capuz, ombreira,
+  braçadeiras, cintos, joelheiras e botas), com a opção de girar
+  o herói. O capuz esconde o cabelo. As peças escolhidas ficam salvas (`GameState.worn_pieces`).
+- Código: `HeroWardrobe` (lista de peças), `CharacterRig.build_from_files` / `attach_piece`, `LiveHeroModel.wear`,
+  `scripts/ui/wardrobe_panel.gd`. Teste: `client-godot/tests/verify_wardrobe.tscn`.
+- Detalhe conhecido: o capuz do pacote original tem algumas manchas claras na textura do topo.
+
+## 15/12 tarde — Model Studio: modelos 3D sem saber modelar (branch v3-godot, ainda sem commit)
+- Ferramenta nova `npm run model-studio` (porta 8087, só no próprio PC), guia em `ferramentas-arte/model-studio/README.md`.
+  Cinco abas: gerar modelo a partir de uma imagem, importar `.glb` e ligar ao esqueleto do herói (Blender sozinho),
+  armaria do herói com cores, animações da biblioteca escolhidas por ação, e prévia em 5 estilos.
+- Gerador a partir de imagem:
+  - Local e grátis (TripoSR na placa de vídeo), instalado em `/mnt/Storage/masmorra-tools`, porque o disco principal está cheio.
+  - Meshy, pago (~30 créditos por modelo). Só roda com a chave digitada na tela e a caixa de custo marcada.
+- O Blender 4.5 LTS também fica em `/mnt/Storage/masmorra-tools`, com um atalho em `~/.local/opt/blender`.
+- No jogo (Mundo 0):
+  - **Bestiário** à direita do portal de volta: cada modelo salvo no Studio aparece num pedestal, tocando as ações escolhidas
+    (`StudioCreature`, `StudioBestiary`; teste `client-godot/tests/verify_bestiary.tscn`).
+  - O guarda-roupa ganhou "Conjuntos do Model Studio", que aplica as peças e as cores
+    (`LiveHeroModel.tint`, `GameState.piece_tints`).
+- Depois:
+  - **Aba Ângulos:** a partir da frente, gera pose T e costas e lados. Grátis com InstantMesh ou com o prompt para o app do Gemini; pago com o Gemini direto.
+  - **TRELLIS grátis multi-ângulo** (Hugging Face, como no projeto do cardápio).
+  - **Pagos prontos:** Meshy, Tripo, Hunyuan3D, Rodin e Tripo P1.
+  - **Ajuste do esqueleto para cabeçudos**, mais animação só por rotação (`RotationOnlyRetarget`).
+  - **Esqueleto 3D:** é o primeiro monstro que usa modelo do Studio no lugar do sprite (`Enemy.STUDIO_MODELS`). Foi gerado no TRELLIS a partir de uma imagem genérica de esqueleto fofo, com 4 ângulos.
+  - **Ficha técnica do esqueleto** (skill `build-rigged-game-assets`): `assets/model_studio/models/esqueleto/asset-manifest.json`,
+    com o cartão `card.png`. Para conferir: `python3 .agents/skills/build-rigged-game-assets/scripts/validate_asset_manifest.py <ficha> --root .`.
+    - O `verify_bestiary` confere a ficha contra o jogo: as 5 ações (parado, andar, ataque, dano, morte), os sockets e as durações.
+    - A janela do golpe foi medida no clipe: o pico da mão fica em 0,48 s, dentro da janela de 0,35 a 0,60 s.
+    - A morte agora toca no jogo: o corpo cai, fica parado no chão e some (`Enemy._die`, `StudioCreature.FINAL_ACTIONS`).
+    - Ainda falta:
+      - o ataque causar dano de verdade no herói;
+      - um controle de estado de combate no Studio;
+      - gerar de novo em pose T;
+      - confirmar a licença da imagem de referência.
+  - **Pose padrão:** a pose T é o padrão em todo o Studio (aba Ângulos, prompts e predefinições); a pose A é opcional.
+    O auto-rig aceita as duas.
+  - **Botão "Custos dos serviços"** no topo do Studio: tabela com o preço de cada serviço grátis e pago, montada do catálogo do servidor.
+  - **TRELLIS.2:** o Space passou a exigir alvo de redução de pelo menos 100 mil triângulos; o Studio manda 100 mil e o Blender reduz depois.
+- Documentos de referência 3D trazidos dos PDFs da equipe:
+  - `docs/BIBLIA_ESTILO_3D.md`;
+  - `docs/ARQUITETURA_PERSONAGEM_MODULAR.md`;
+  - `docs/GUIA_PROMPTS_3D.md`.
+  O CLAUDE.md aponta para os três.
+- Modelo de exemplo `assets/model_studio/models/punk_teste/` (personagem CC0 da biblioteca, ligado ao esqueleto pelo Studio)
+  e conjunto `outfits/patrulheiro.json`.
+
+## 16/12 — Corpos base jogáveis no padrão dos docs (branch v3-godot, ainda sem commit)
+- Os corpos MakeHuman foram trocados por corpos novos, um masculino e um feminino:
+  - referência de 3 ângulos feita no Nano Banana (Gemini);
+  - modelo 3D feito no Hunyuan3D-2mv, rodando no Google Colab (T4 com RAM alta);
+  - esqueleto UAL e pesos ligados pelo Model Studio.
+- Exigências do Colab: Python 3.13 com `transformers==4.49.0`, `diffusers==0.32.2` e `huggingface_hub==0.29.3`.
+  A geração roda num subprocesso. Na T4 padrão (12,7 GB) a memória acaba; é preciso a RAM alta.
+- Licença: Tencent Hunyuan 3D 2.0 Community License. Ela não vale na UE, no Reino Unido nem na Coreia do Sul; revisar antes de vender o jogo.
+- **Modular, como pede o `docs/ARQUITETURA_PERSONAGEM_MODULAR.md`:**
+  - cada corpo vem cortado em `Slot_Head`, `Slot_Hair`, `Slot_Torso`, `Slot_Hands`, `Slot_Legs` e `Slot_Feet`, sobre um só esqueleto;
+  - tem couro cabeludo debaixo do cabelo, para o capacete não deixar buraco;
+  - script `ferramentas-arte/model-studio/blender/split_body_slots.py`, chamado pelo botão "Base" do Model Studio.
+- Números:
+  - masculino: 1,78 m, 19.276 triângulos;
+  - feminino: 1,66 m, 19.648 triângulos;
+  - textura 2048;
+  - ações: parado, andar, correr, atacar, dano, esquiva e morte.
+- Onde ficam os arquivos:
+  - corpos: `client-godot/assets/characters/player/chr_player_base_{m,f}.glb`;
+  - cópias usadas pelo jogo: `assets/model_studio/models/heroi_{masculino,feminino}/`, cada uma com a ficha `asset-manifest.json`;
+  - backup dos MakeHuman: `/mnt/Storage/masmorra-tools/backup-player-base-makehuman/`.
+- Teste novo: `client-godot/tests/verify_player_base.tscn`. Ele confere esqueleto, slots, triângulos, altura, pivô, couro cabeludo, ações e as fotos de QA a 50°.
+- Testes rodados e todos passaram: `verify_player_base`, `verify_bestiary`, `verify_wardrobe` e `verify_forged_hero`, mais `npm run typecheck` e `npm test`.
+- **Corpo novo é o herói padrão** (estilo `base_3d`, pacote "Semi-Realista Modular" na Criação). Quem já tinha save
+  passa uma vez para ele (`GameState.SETTINGS_VERSION = 2`); dá para trocar de estilo depois com `V`.
+- **Modo calmo e modo ataque** (tecla `R`, `PlayerBody` em `client-godot/scripts/actors/player_body.gd`):
+  - calmo: espada nas costas (`BoneAttachment3D` no `spine_03`), sem ataques; clicar mostra "Aperte R para puxar a arma";
+  - ataque: puxa a espada para a mão (`hand_r`), fica em guarda (`Sword_Idle`) e ataca num combo de 3 golpes
+    (`Sword_Regular_A`, `Sword_Regular_B`, `Sword_Attack`);
+  - o dano cai no instante do golpe (`impactAt`, medido no pico de velocidade da lâmina), não no clique;
+  - a biblioteca não tem animação de sacar espada: usamos o começo do `OverhandThrow` (mão vai às costas) e a espada
+    desliza entre costas e mão (`weaponGlide`), sem pular;
+  - o HUD mostra o modo atual; o Model Studio grava essas ações em todo corpo promovido a "Base".
+- Ao fechar o guarda-roupa do Mundo 0, o herói volta ao estilo que estava jogando.
+- **Movimento sem deslizar** (o herói andava a 6,8 u/s tocando a caminhada, feita para ~1,2 u/s):
+  - o corpo usa a escala do mundo dos outros heróis 3D (1,28, `ForgedAnimator.PIXEL_SCALE`);
+  - o passo (andar, correr, disparar) é escolhido pela velocidade real, e o ritmo da animação é ajustado a ela
+    (`groundSpeed` no `meta.json`, medido no pé de apoio; sem medida, usa a altura do corpo);
+  - acelera e freia em ~0,1 s; fica parado enquanto golpeia (estilo Diablo/PoE); o dash cancela o golpe;
+  - corpo e câmera são desenhados entre os passos de física (`hero.visual_position()`), porque a tela desenha
+    mais de 60 quadros por segundo e o corpo andava aos trancos;
+  - teste `client-godot/tests/verify_locomotion.tscn`: o pé de apoio desliza 2–3% da velocidade (antes, ~80%).
+- Falta no movimento: camada só do tronco para sacar/guardar a arma andando (hoje os pés deslizam ~0,3 s) e animações
+  de início, parada e virada.
+- Teste novo: `client-godot/tests/verify_combat_stance.tscn` (`STANCE_BODY=female` para o corpo feminino).
+- **Arsenal no Mundo 0 + 4 armas 3D** (`WeaponRack`, `WeaponModel`, `WeaponKits` em `scripts/world/weapon_rack.gd`, `scripts/actors/weapon_model.gd`, `scripts/data/weapon_kits.gd`):
+  - Estante "Arsenal" à esquerda dos bonecos de treino (`Vector3(-10.5, 0, -7.0)`), exibindo todas as 4 armas (`Espada Rúnica`, `Cajado de Cristal`, `Arco Composto` e `Adagas Gêmeas`); chegar perto e apertar **`E`** equipa na hora (e salva no `GameState`), com a arma atual marcada em verde `(em uso)` e mostrada no HUD.
+  - Cada arma tem modelo 3D próprio, posição guardada (`spine_03` nas costas ou `spine_01` cruzadas na lombar para as Adagas Gêmeas), pose de guarda (`combat_idle` / `staff_idle` / `bow_idle`) e golpes/projéteis próprios (`Sword` combo 3 golpes, `Adagas` jab+cross nas duas mãos, `Cajado` e `Arco` disparando projéteis).
+  - Teste novo: `client-godot/tests/verify_armory.tscn` (`ARMORY: OK`, 48 checagens) + `verify_combat_stance.tscn` (`COMBAT STANCE: OK`).
+- Falta:
+  - tintas de pele e cabelo por slot;
+  - trocar slots na Criação de Personagem;
+  - as roupas e armaduras de cada slot;
+  - refazer o esqueleto monstro em pose T.

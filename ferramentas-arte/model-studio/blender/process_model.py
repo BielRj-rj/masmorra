@@ -1,0 +1,435 @@
+"""Model Studio pipeline step, run headless by the Studio server:
+
+    blender -b --python process_model.py -- --input in.glb --output out.glb --report out.json
+        [--height 1.8] [--yaw 0] [--max-triangles 20000] [--autorig 1 --skeleton UAL1_Standard.glb]
+
+1. Imports any .glb (AI generated, a CC0 kit, a Mixamo export...).
+2. Turns it to face forward (--yaw degrees), scales it to --height meters, centers it and puts its feet on the ground.
+3. Reduces it to at most --max-triangles.
+4. With --autorig, drops whatever rig it had and binds it to the standard skeleton (the UAL skeleton every Masmorra
+   character uses) with automatic weights, so the whole UAL animation library plays on it. Works best on a humanoid
+   in T or A pose facing forward.
+5. Writes the result as .glb (Y up) and a JSON report the Studio shows.
+"""
+
+import json
+import math
+import sys
+
+import bpy
+from mathutils import Matrix, Vector
+
+
+def parse_args() -> dict:
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    options = {"height": "1.8", "yaw": "0", "max-triangles": "20000", "autorig": "0", "bind-pose": "auto"}
+    for i in range(0, len(argv) - 1, 2):
+        options[argv[i].lstrip("-")] = argv[i + 1]
+    return options
+
+
+def import_glb(path: str) -> list:
+    """Imports a .glb, minus the display shapes the importer makes for bones (a 2 m sphere that is not the model)."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=path)
+    imported = [obj for obj in bpy.data.objects if obj not in before]
+    bone_shapes = {bone.custom_shape.name for obj in imported if obj.type == "ARMATURE" for bone in obj.pose.bones if bone.custom_shape}
+    kept = [obj for obj in imported if obj.name not in bone_shapes]
+    for name in bone_shapes:
+        bpy.data.objects.remove(bpy.data.objects[name], do_unlink=True)
+    return kept
+
+
+def triangle_count(meshes: list) -> int:
+    return sum(sum(len(polygon.vertices) - 2 for polygon in mesh.data.polygons) for mesh in meshes)
+
+
+def world_bounds(meshes: list) -> tuple:
+    """Bounds of the meshes as posed (evaluated), in world space."""
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    low = Vector((float("inf"),) * 3)
+    high = Vector((float("-inf"),) * 3)
+    for mesh in meshes:
+        evaluated = mesh.evaluated_get(depsgraph)
+        for vertex in evaluated.to_mesh().vertices:
+            point = evaluated.matrix_world @ vertex.co
+            low = Vector(map(min, low, point))
+            high = Vector(map(max, high, point))
+        evaluated.to_mesh_clear()
+    return low, high
+
+
+def select_only(objects: list, active=None) -> None:
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = active or (objects[0] if objects else None)
+
+
+def strip_rig(objects: list) -> list:
+    """Keeps only the meshes, in their bind pose, with no armature, weights or animation."""
+    meshes = [obj for obj in objects if obj.type == "MESH"]
+    # Raw skinned vertices are not always the shape you see (e.g. rigs exported at x100): bake the old rig's rest pose in.
+    for armature in (obj for obj in objects if obj.type == "ARMATURE"):
+        armature.animation_data_clear()
+        for bone in armature.pose.bones:
+            bone.matrix_basis = Matrix.Identity(4)
+    bpy.context.view_layer.update()
+    for mesh in meshes:
+        if mesh.data.shape_keys:
+            select_only([mesh])
+            bpy.ops.object.shape_key_remove(all=True, apply_mix=True)
+        for modifier in list(mesh.modifiers):
+            if modifier.type == "ARMATURE":
+                select_only([mesh])
+                bpy.ops.object.modifier_apply(modifier=modifier.name)
+        world = mesh.matrix_world.copy()
+        mesh.parent = None
+        mesh.matrix_world = world
+        mesh.vertex_groups.clear()
+        mesh.animation_data_clear()
+    for obj in objects:
+        if obj.type != "MESH":
+            bpy.data.objects.remove(obj, do_unlink=True)
+    for action in list(bpy.data.actions):
+        bpy.data.actions.remove(action)
+    select_only(meshes)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    return meshes
+
+
+def decimate(meshes: list, max_triangles: int) -> None:
+    total = triangle_count(meshes)
+    if total <= max_triangles:
+        return
+    ratio = max_triangles / total
+    for mesh in meshes:
+        modifier = mesh.modifiers.new("Decimate", "DECIMATE")
+        modifier.ratio = ratio
+        modifier.use_collapse_triangulate = True
+        select_only([mesh])
+        bpy.ops.object.modifier_apply(modifier=modifier.name)
+        bpy.ops.object.shade_smooth()
+
+
+def normalize(roots: list, meshes: list, height: float, yaw_degrees: float) -> float:
+    """Turns, scales and moves the top-level objects so the model faces forward, is `height` tall and stands at the origin."""
+    turn = Matrix.Rotation(-yaw_degrees * 3.14159265 / 180.0, 4, "Z")
+    for root in roots:
+        root.matrix_world = turn @ root.matrix_world
+    bpy.context.view_layer.update()
+    low, high = world_bounds(meshes)
+    scale = height / max(high.z - low.z, 1e-6)
+    center = (low + high) / 2.0
+    fit = Matrix.Scale(scale, 4) @ Matrix.Translation(Vector((-center.x, -center.y, -low.z)))
+    for root in roots:
+        root.matrix_world = fit @ root.matrix_world
+    bpy.context.view_layer.update()
+    return scale
+
+
+NECK_BONE = "neck_01"
+NECK_SEARCH = (0.50, 0.95)  # never dip down into the waist; the neck sits just below the widest head slice
+NECK_SLICES = 44
+BIG_HEAD_MARGIN = 0.04  # neck this much lower than the mannequin's (as a fraction of height) means a big head
+
+
+def find_neck_height(meshes: list, height: float) -> float:
+    """Height of the narrowest slice directly under the widest part of the head: where a stylized (chibi) neck really is."""
+    points = [mesh.matrix_world @ vertex.co for mesh in meshes for vertex in mesh.data.vertices]
+    low_z, high_z = NECK_SEARCH[0] * height, NECK_SEARCH[1] * height
+    step = (high_z - low_z) / NECK_SLICES
+    slices = [[] for _ in range(NECK_SLICES)]
+    for point in points:
+        index = int((point.z - low_z) / step)
+        if 0 <= index < NECK_SLICES:
+            slices[index].append(point)
+
+    def radius(slice_points: list) -> float:
+        # Exclude outstretched T-pose arms (|x| > 22% of height) so slender torsos aren't polluted by arm vertices
+        core = [p for p in slice_points if abs(p.x) <= height * 0.22]
+        pts = core if len(core) >= 6 else slice_points
+        if len(pts) < 6:
+            return float("inf")
+        xs = sorted(point.x for point in pts)
+        ys = sorted(point.y for point in pts)
+        cx, cy = xs[len(xs) // 2], ys[len(ys) // 2]
+        distances = sorted(((point.x - cx) ** 2 + (point.y - cy) ** 2) ** 0.5 for point in pts)
+        return distances[int(len(distances) * 0.45)]
+
+    radii = [radius(slice_points) for slice_points in slices]
+    # Search for the widest head slice in the top 15% of the model (z >= 0.85h) so broad shoulders/chest never fool it.
+    head_start = max(NECK_SLICES // 2, int((0.85 * height - low_z) / step))
+    upper = range(min(head_start, NECK_SLICES - 1), NECK_SLICES)
+    widest_head = max(upper, key=lambda index: radii[index] if radii[index] != float("inf") else -1)
+    # Walk downward from widest_head and stop at the first neck trough before the shoulders/chest widen again.
+    neck = widest_head
+    min_r = radii[widest_head]
+    for index in range(widest_head - 1, -1, -1):
+        r = radii[index]
+        if r == float("inf"):
+            continue
+        if r < min_r:
+            min_r = r
+            neck = index
+        elif min_r < radii[widest_head] * 0.90 and r > min_r * 1.45:
+            break
+    return low_z + (neck + 0.5) * step
+
+
+def fit_to_proportions(armature, neck_height: float, height: float) -> bool:
+    """Moves the skeleton's neck to the model's neck: the body below shrinks evenly, the head bones spread
+    over the rest. Only for big heads; a regular body keeps the even fit. Returns whether it refitted."""
+    world = armature.matrix_world
+    neck_mannequin = (world @ armature.data.bones[NECK_BONE].head_local).z
+    if neck_height > neck_mannequin - BIG_HEAD_MARGIN * height:
+        return False
+    body_scale = neck_height / neck_mannequin
+    head_scale = (height - neck_height) / max(height - neck_mannequin, 1e-6)
+
+    def refit(point_local):
+        point = world @ point_local
+        if point.z <= neck_mannequin:
+            point = Vector((point.x * body_scale, point.y * body_scale, point.z * body_scale))
+        else:
+            point = Vector((point.x * body_scale, point.y * body_scale, neck_height + (point.z - neck_mannequin) * head_scale))
+        return world.inverted() @ point
+
+    select_only([armature], active=armature)
+    bpy.ops.object.mode_set(mode="EDIT")
+    # Joints move, but every bone keeps the library's direction and roll: the clips store absolute local
+    # rotations, so a bone that changed direction would bend wrong. Only bone lengths change.
+    bones = armature.data.edit_bones
+    for bone in bones:
+        bone.use_connect = False
+    targets = {}
+    for bone in bones:
+        head = refit(bone.head.copy())
+        stretch = body_scale if (world @ bone.head).z <= neck_mannequin else max(body_scale, head_scale)
+        targets[bone.name] = (head, head + (bone.tail - bone.head) * stretch, bone.roll)
+    for bone in bones:
+        bone.head, bone.tail, bone.roll = targets[bone.name]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return True
+
+
+ARM_BONES = ("upperarm_l", "upperarm_r")
+APOSE_DEFAULT_DEG = 40.0
+APOSE_AUTO_RANGE = (18.0, 58.0)
+
+
+def detect_arm_drop_degrees(meshes: list, armature, height: float) -> float:
+    """Estimates downward arm angle (degrees below horizontal) for vertices outside the shoulders."""
+    if not all(name in armature.data.bones for name in ARM_BONES):
+        return 0.0
+    world = armature.matrix_world
+    sh_l = world @ armature.data.bones["upperarm_l"].head_local
+    sh_r = world @ armature.data.bones["upperarm_r"].head_local
+    sh_x = max(abs(sh_l.x), abs(sh_r.x), height * 0.09)
+    sh_z = (sh_l.z + sh_r.z) * 0.5
+    z_min, z_max = sh_z - height * 0.42, sh_z + height * 0.16
+    angles = []
+    for mesh in meshes:
+        mw = mesh.matrix_world
+        for vertex in mesh.data.vertices:
+            pt = mw @ vertex.co
+            dx = abs(pt.x) - sh_x
+            if dx > height * 0.05 and z_min <= pt.z <= z_max:
+                angles.append(math.degrees(math.atan2(sh_z - pt.z, dx)))
+    if len(angles) < 12:
+        return 0.0
+    angles.sort()
+    return angles[len(angles) // 2]
+
+
+def _rotate_upperarms_pose(armature, drop_deg: float) -> None:
+    """Rotates upperarm_l/upperarm_r in Pose Mode around World Y (positive = downward into A-pose)."""
+    select_only([armature], active=armature)
+    bpy.ops.object.mode_set(mode="POSE")
+    arm_mat = armature.matrix_world
+    arm_inv = arm_mat.inverted()
+    rad = math.radians(drop_deg)
+    for name, sign in (("upperarm_l", 1.0), ("upperarm_r", -1.0)):
+        pb = armature.pose.bones.get(name)
+        if not pb:
+            continue
+        head_world = arm_mat @ pb.head
+        world_rot = Matrix.Rotation(sign * rad, 4, "Y")
+        pivot = Matrix.Translation(head_world) @ world_rot @ Matrix.Translation(-head_world)
+        pb.matrix = arm_inv @ pivot @ arm_mat @ pb.matrix
+        bpy.context.view_layer.update()
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def _point_to_segment_dist_sq(pt: Vector, a: Vector, b: Vector) -> float:
+    ab = b - a
+    denom = ab.length_squared
+    if denom < 1e-10:
+        return (pt - a).length_squared
+    t = max(0.0, min(1.0, (pt - a).dot(ab) / denom))
+    return (pt - (a + ab * t)).length_squared
+
+
+def assign_nearest_bone_weights(meshes: list, armature) -> int:
+    """Binds any vertices that Bone Heat left unweighted (e.g. detached fingers/accessories) to their closest deform bone."""
+    arm_mat = armature.matrix_world
+    segments = [
+        (bone.name, arm_mat @ bone.head_local, arm_mat @ bone.tail_local)
+        for bone in armature.data.bones
+        if bone.use_deform and not bone.name.lower().startswith(("root", "ik_"))
+    ]
+    if not segments:
+        return 0
+    fixed = 0
+    for mesh in meshes:
+        mw = mesh.matrix_world
+        for vertex in mesh.data.vertices:
+            if any(group.weight > 0.0 for group in vertex.groups):
+                continue
+            pt = mw @ vertex.co
+            best_name = min(segments, key=lambda item: _point_to_segment_dist_sq(pt, item[1], item[2]))[0]
+            group = mesh.vertex_groups.get(best_name) or mesh.vertex_groups.new(name=best_name)
+            group.add([vertex.index], 1.0, "REPLACE")
+            fixed += 1
+    return fixed
+
+
+def autorig(meshes: list, skeleton_path: str, height: float, bind_pose: str = "auto") -> dict:
+    """Binds the meshes to the standard skeleton, fitted to the model's height, with automatic (heat) weights.
+    Supports both T-pose and A-pose meshes while keeping the exported skeleton in exact UAL T-pose rest pose."""
+    imported = import_glb(skeleton_path)
+    armature = next(obj for obj in imported if obj.type == "ARMATURE")
+    # only the skinned mannequin measures the skeleton
+    mannequin = [obj for obj in imported if obj.type == "MESH" and obj.parent == armature]
+    low, high = world_bounds(mannequin)
+    for obj in imported:
+        if obj != armature and obj.type != "ARMATURE":
+            bpy.data.objects.remove(obj, do_unlink=True)
+    armature.animation_data_clear()
+    for action in list(bpy.data.actions):
+        bpy.data.actions.remove(action)
+    for bone in armature.pose.bones:
+        bone.matrix_basis = Matrix.Identity(4)
+    root = armature
+    while root.parent:
+        root = root.parent
+    root.matrix_world = Matrix.Scale(height / max(high.z - low.z, 1e-6), 4) @ root.matrix_world
+    bpy.context.view_layer.update()
+    neck_height = find_neck_height(meshes, height)
+    refitted = fit_to_proportions(armature, neck_height, height)
+    bpy.context.view_layer.update()
+
+    for mesh in meshes:  # heat weighting needs a closed, clean surface
+        select_only([mesh])
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.mesh.remove_doubles(threshold=0.0005)
+        bpy.ops.object.mode_set(mode="OBJECT")
+
+    detected_deg = detect_arm_drop_degrees(meshes, armature, height)
+    use_apose = (
+        bind_pose == "apose"
+        or (bind_pose == "auto" and APOSE_AUTO_RANGE[0] <= detected_deg <= APOSE_AUTO_RANGE[1])
+    )
+    applied_drop_deg = 0.0
+    if use_apose and all(name in armature.data.bones for name in ARM_BONES):
+        applied_drop_deg = max(24.0, min(52.0, detected_deg)) if APOSE_AUTO_RANGE[0] <= detected_deg <= APOSE_AUTO_RANGE[1] else APOSE_DEFAULT_DEG
+        # 1. Save exact UAL T-pose rest bones
+        select_only([armature], active=armature)
+        bpy.ops.object.mode_set(mode="EDIT")
+        saved_tpose = {b.name: (b.head.copy(), b.tail.copy(), b.roll) for b in armature.data.edit_bones}
+        bpy.ops.object.mode_set(mode="OBJECT")
+
+        # 2. Lower arms into A-pose & temporarily make A-pose the rest pose for clean heat weighting
+        _rotate_upperarms_pose(armature, applied_drop_deg)
+        select_only([armature], active=armature)
+        bpy.ops.object.mode_set(mode="POSE")
+        bpy.ops.pose.armature_apply(selected=False)
+        bpy.ops.object.mode_set(mode="OBJECT")
+
+        select_only(meshes + [armature], active=armature)
+        bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+        assign_nearest_bone_weights(meshes, armature)
+
+        # 3. Raise weighted mesh arms smoothly into T-pose, bake mesh vertices, and restore exact UAL T-pose rest skeleton
+        _rotate_upperarms_pose(armature, -applied_drop_deg)
+        bpy.context.view_layer.update()
+        for mesh in meshes:
+            select_only([mesh], active=mesh)
+            for mod in list(mesh.modifiers):
+                if mod.type == "ARMATURE":
+                    bpy.ops.object.modifier_apply(modifier=mod.name)
+        select_only([armature], active=armature)
+        bpy.ops.object.mode_set(mode="POSE")
+        for pb in armature.pose.bones:
+            pb.matrix_basis = Matrix.Identity(4)
+        bpy.ops.object.mode_set(mode="EDIT")
+        for b in armature.data.edit_bones:
+            b.use_connect = False
+        for b in armature.data.edit_bones:
+            b.head, b.tail, b.roll = saved_tpose[b.name]
+        bpy.ops.object.mode_set(mode="OBJECT")
+        bpy.context.view_layer.update()
+        for mesh in meshes:
+            mod = mesh.modifiers.new("Armature", "ARMATURE")
+            mod.object = armature
+    else:
+        select_only(meshes + [armature], active=armature)
+        bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+        assign_nearest_bone_weights(meshes, armature)
+
+    unweighted = 0
+    for mesh in meshes:
+        for vertex in mesh.data.vertices:
+            if not any(group.weight > 0.0 for group in vertex.groups):
+                unweighted += 1
+    return {
+        "bones": len(armature.data.bones),
+        "unweighted_vertices": unweighted,
+        "neck_height": round(neck_height / height, 3),
+        "big_head_fit": refitted,
+        "bind_pose": "apose" if applied_drop_deg > 0 else "tpose",
+        "arm_drop_deg": round(applied_drop_deg, 1),
+    }
+
+
+def main() -> None:
+    options = parse_args()
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    imported = import_glb(options["input"])
+    meshes = [obj for obj in imported if obj.type == "MESH"]
+    if not meshes:
+        raise SystemExit("no mesh in " + options["input"])
+    report = {"triangles_before": triangle_count(meshes)}
+    rig_wanted = options["autorig"] == "1"
+    had_rig = any(obj.type == "ARMATURE" for obj in imported)
+    if rig_wanted:
+        meshes = strip_rig(imported)
+        decimate(meshes, int(options["max-triangles"]))
+    elif not had_rig:
+        decimate(meshes, int(options["max-triangles"]))
+    roots = [obj for obj in bpy.data.objects if obj.parent is None]
+    report["scale"] = normalize(roots, meshes, float(options["height"]), float(options["yaw"]))
+    if rig_wanted:
+        select_only(meshes)
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        report.update(autorig(meshes, options["skeleton"], float(options["height"]), options.get("bind-pose", "auto")))
+        report["skeleton"] = "standard"
+    else:
+        report["skeleton"] = "own" if had_rig else "none"
+    report["triangles_after"] = triangle_count(meshes)
+    report["animations"] = sorted(action.name for action in bpy.data.actions)
+
+    bpy.ops.export_scene.gltf(
+        filepath=options["output"],
+        export_format="GLB",
+        export_yup=True,
+        export_animations=bool(report["animations"]),
+        export_animation_mode="ACTIONS",
+    )
+    with open(options["report"], "w", encoding="utf-8") as report_file:
+        json.dump(report, report_file, indent=2)
+    print("MODEL STUDIO:", json.dumps(report))
+
+
+main()

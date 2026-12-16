@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error ESM plain JS module from Sprite Studio
-import { addCrispOutline, buildGodotPaperDollTscn, buildGodotPbrMaterialTres, buildGodotSceneLayoutTscn, buildGodotSpriteFramesTres, cleanCellSpillover, defringeAlpha, generatePbrMaps, removeBackgroundBFS } from '../../ferramentas-arte/sprite-studio/public/sprite-ops.js';
+import { addCrispOutline, buildGodotPaperDollTscn, buildGodotPbrMaterialTres, buildGodotSceneLayoutTscn, buildGodotSpriteFramesTres, cleanCellSpillover, defringeAlpha, dissolveGlowFringe, estimateBackgroundTolerance, generatePbrMaps, measureOvercut, removeBackgroundBFS } from '../../ferramentas-arte/sprite-studio/public/sprite-ops.js';
 
 function createSolidImage(w: number, h: number, rgba: [number, number, number, number]) {
   const data = new Uint8ClampedArray(w * h * 4);
@@ -40,6 +40,48 @@ describe('Masmorra Sprite Studio PRO — sprite-ops', () => {
     expect(res.data[3]).toBe(0);
     expect(res.data[(2 * 7 + 2) * 4 + 3]).toBe(255);
     expect(res.data[(3 * 7 + 3) * 4 + 3]).toBe(255);
+  });
+
+  it('automatic tolerance keeps dark trousers that a fixed tolerance would eat on a navy backdrop', () => {
+    const navy: [number, number, number, number] = [32, 39, 55, 255];
+    const img = createSolidImage(40, 40, navy);
+    for (let x = 0; x < 40; x += 2) setPixel(img, x, 0, [36, 43, 58, 255]);
+    for (let y = 10; y < 30; y++) for (let x = 15; x < 25; x++) setPixel(img, x, y, [52, 46, 50, 255]);
+    const trousers = (20 * 40 + 20) * 4 + 3;
+
+    const fixed = removeBackgroundBFS(img, 34, 0, null, 0);
+    const auto = removeBackgroundBFS(img, estimateBackgroundTolerance(img), 0, null, 0);
+
+    expect(fixed.data[trousers]).toBe(0);
+    expect(measureOvercut(img, fixed)).toBeGreaterThan(0.5);
+    expect(auto.data[trousers]).toBe(255);
+    expect(auto.data[3]).toBe(0);
+    expect(measureOvercut(img, auto)).toBe(0);
+  });
+
+  it('pocketMinArea clears large enclosed background but keeps tiny same-coloured shading', () => {
+    const img = createSolidImage(30, 30, [32, 39, 55, 255]);
+    for (let y = 4; y < 26; y++) for (let x = 4; x < 26; x++) setPixel(img, x, y, [90, 200, 220, 255]);
+    for (let y = 8; y < 14; y++) for (let x = 8; x < 14; x++) setPixel(img, x, y, [32, 39, 55, 255]);
+    setPixel(img, 20, 20, [32, 39, 55, 255]);
+
+    const res = removeBackgroundBFS(img, 10, 0, null, 0, 20);
+    expect(res.data[(10 * 30 + 10) * 4 + 3]).toBe(0);
+    expect(res.data[(20 * 30 + 20) * 4 + 3]).toBe(255);
+  });
+
+  it('dissolveGlowFringe fades a cyan glow rim but leaves a black outline opaque', () => {
+    const img = createSolidImage(9, 9, [32, 39, 55, 255]);
+    setPixel(img, 4, 3, [40, 70, 90, 255]);
+    setPixel(img, 4, 4, [10, 8, 14, 255]);
+    const cut = removeBackgroundBFS(img, 10, 0, null, 0);
+
+    const res = dissolveGlowFringe(img, cut);
+    const glow = (3 * 9 + 4) * 4;
+    expect(res.data[glow + 3]).toBeGreaterThan(0);
+    expect(res.data[glow + 3]).toBeLessThan(128);
+    expect(res.data[glow + 2]).toBeGreaterThan(90);
+    expect(res.data[(4 * 9 + 4) * 4 + 3]).toBe(255);
   });
 
   it('defringeAlpha replaces contaminated edge RGB with opaque interior color', () => {

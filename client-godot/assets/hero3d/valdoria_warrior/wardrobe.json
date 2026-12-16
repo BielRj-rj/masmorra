@@ -1,0 +1,25 @@
+{
+	"base": "base.glb",
+	"groups": [
+		{
+			"label": "Roupa",
+			"pieces": [
+				{"id": "shirt", "label": "Camisa", "hides": ["Body_Torso"]},
+				{"id": "sleeves", "label": "Mangas e luvas", "hides": ["Body_Arms", "Body_Hands"]},
+				{"id": "pants", "label": "Calça", "hides": ["Body_Pelvis", "Body_Thighs", "Body_Calves"]}
+			]
+		},
+		{
+			"label": "Armadura",
+			"pieces": [
+				{"id": "hood", "label": "Capuz", "hides": ["Hair_SimpleParted"]},
+				{"id": "pauldron", "label": "Ombreira", "hides": []},
+				{"id": "bracers", "label": "Braçadeiras", "hides": []},
+				{"id": "belts", "label": "Cintos", "hides": []},
+				{"id": "knee_pads", "label": "Joelheiras", "hides": []},
+				{"id": "boots", "label": "Botas", "hides": ["Body_Calves", "Body_Feet"]}
+			]
+		}
+	],
+	"default_worn": ["shirt", "sleeves", "pants", "pauldron", "bracers", "belts", "knee_pads", "boots"]
+}

@@ -1,0 +1,13 @@
+{
+  "triangles_before": 40000,
+  "scale": 0.8922801860903707,
+  "bones": 65,
+  "unweighted_vertices": 0,
+  "neck_height": 0.853,
+  "big_head_fit": false,
+  "bind_pose": "tpose",
+  "arm_drop_deg": 0.0,
+  "skeleton": "standard",
+  "triangles_after": 17993,
+  "animations": []
+}

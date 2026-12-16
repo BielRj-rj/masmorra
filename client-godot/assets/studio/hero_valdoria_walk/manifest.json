@@ -1,0 +1,9 @@
+{
+  "name": "hero_valdoria_walk",
+  "action": "walk",
+  "cellSize": 256,
+  "cols": 4,
+  "rows": 4,
+  "frameCount": 16,
+  "fps": 9
+}

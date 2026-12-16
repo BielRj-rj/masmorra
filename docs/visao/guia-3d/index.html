@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Mesa de Direção 3D · Masmorra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<a class="skip-link" href="#monitor">Pular para o monitor</a>
+
+<header class="masthead">
+  <h1>Mesa de<br><span>Direção 3D</span></h1>
+  <p class="lede">Para o Masmorra em 3D: o mesmo instante de jogo, <strong>nove estilos</strong> e <strong>três mundos</strong>: o herói entra correndo, dá três golpes e respira.
+    Tudo foi renderizado pelo próprio Godot, com as mesmas peças e a mesma câmera. Muda só o jeito de desenhar e o lugar.</p>
+  <div class="masthead__reel" aria-hidden="true">
+    <img src="media/realistic/village.webp" alt="" width="960" height="540">
+    <img src="media/cel/city_day.webp" alt="" width="960" height="540">
+    <img src="media/pixel/village.webp" alt="" width="960" height="540">
+    <img src="media/anime/city_night.webp" alt="" width="960" height="540">
+  </div>
+  <dl class="axes">
+    <div><dt>Estilo</dt><dd>Como o jogo é desenhado: luz, contorno, cor. Um para o jogo inteiro.</dd></div>
+    <div><dt>Mundo</dt><dd>Onde a história se passa. Pode haver vários, todos no mesmo estilo.</dd></div>
+  </dl>
+</header>
+
+<nav class="toc" aria-label="Seções">
+  <a href="#monitor">Monitor</a>
+  <a href="#compare">Lado a lado</a>
+  <a href="#styles">Estilos</a>
+  <a href="#worlds">Mundos</a>
+  <a href="#cast">Elenco</a>
+  <a href="#choices">Decisão <span class="toc__count" data-pick-count>0</span></a>
+</nav>
+
+<main>
+  <section id="monitor" class="section" aria-labelledby="monitor-title">
+    <header class="section__head">
+      <p class="section__index">01</p>
+      <h2 id="monitor-title">Monitor</h2>
+      <p>Troque estilo e mundo sem perder o momento: o vídeo continua do mesmo ponto. Atalhos: <kbd>←</kbd> <kbd>→</kbd> estilo, <kbd>↑</kbd> <kbd>↓</kbd> mundo, <kbd>espaço</kbd> pausa.</p>
+    </header>
+    <div class="monitor">
+      <div class="monitor__screen">
+        <video data-monitor-video muted loop playsinline preload="auto"></video>
+        <div class="monitor__slate" aria-live="polite">
+          <span data-monitor-style></span>
+          <span data-monitor-world></span>
+        </div>
+        <button class="monitor__play" type="button" data-monitor-toggle aria-label="Pausar">❚❚</button>
+      </div>
+      <div class="monitor__controls">
+        <div class="picker" role="radiogroup" aria-label="Estilo" data-style-picker></div>
+        <div class="picker picker--worlds" role="radiogroup" aria-label="Mundo" data-world-picker></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="compare" class="section" aria-labelledby="compare-title">
+    <header class="section__head">
+      <p class="section__index">02</p>
+      <h2 id="compare-title">Lado a lado</h2>
+      <p>Dois estilos no mesmo mundo, tocando juntos e sincronizados.</p>
+    </header>
+    <div class="compare">
+      <figure class="compare__side">
+        <video data-compare-video="0" muted loop playsinline preload="auto"></video>
+        <figcaption><label>Esquerda <select data-compare-select="0"></select></label></figcaption>
+      </figure>
+      <figure class="compare__side">
+        <video data-compare-video="1" muted loop playsinline preload="auto"></video>
+        <figcaption><label>Direita <select data-compare-select="1"></select></label></figcaption>
+      </figure>
+    </div>
+    <div class="compare__world picker picker--worlds" role="radiogroup" aria-label="Mundo da comparação" data-compare-world></div>
+  </section>
+
+  <section id="styles" class="section" aria-labelledby="styles-title">
+    <header class="section__head">
+      <p class="section__index">03</p>
+      <h2 id="styles-title">Os nove estilos</h2>
+      <p>O que cada um entrega e o que custa. As notas vão de 1 a 5 e pensam no nosso caso: ARPG online, armaduras modulares, auras coloridas do hexágono.</p>
+    </header>
+    <div class="picker picker--worlds styles__world" role="radiogroup" aria-label="Mundo das fichas" data-card-world></div>
+    <div class="style-grid" data-style-grid></div>
+  </section>
+
+  <section id="worlds" class="section" aria-labelledby="worlds-title">
+    <header class="section__head">
+      <p class="section__index">04</p>
+      <h2 id="worlds-title">Mundos</h2>
+      <p>Três lugares para testar se o estilo aguenta tanto fantasia quanto o mundo de hoje.</p>
+    </header>
+    <div class="world-grid" data-world-grid></div>
+    <div class="ideas">
+      <p class="ideas__label">Ideias para juntar os dois</p>
+      <div class="ideas__list" data-ideas></div>
+    </div>
+  </section>
+
+  <section id="cast" class="section" aria-labelledby="cast-title">
+    <header class="section__head">
+      <p class="section__index">05</p>
+      <h2 id="cast-title">Elenco</h2>
+      <p data-lineup-note></p>
+    </header>
+    <div class="picker" role="radiogroup" aria-label="Estilo do elenco" data-cast-picker></div>
+    <figure class="cast">
+      <img data-cast-image src="media/cel/lineup.webp" alt="Elenco no estilo cel-shading" width="1100" height="560" loading="lazy">
+    </figure>
+  </section>
+
+  <section id="choices" class="section" aria-labelledby="choices-title">
+    <header class="section__head">
+      <p class="section__index">06</p>
+      <h2 id="choices-title">Decisão</h2>
+      <p>Marque com ★ os estilos e mundos que você gostou, nas fichas acima. Fica salvo neste navegador. Depois copie o resumo e mande para o time.</p>
+    </header>
+    <div class="decision">
+      <div class="decision__picks" data-picks></div>
+      <label class="decision__notes">
+        <span>Anotações</span>
+        <textarea data-notes rows="5" placeholder="Ex.: cel-shading, mas com a luz do realista; cidade à noite para as masmorras urbanas…"></textarea>
+      </label>
+      <div class="decision__actions">
+        <button type="button" class="button" data-copy>Copiar resumo</button>
+        <button type="button" class="button button--quiet" data-clear>Limpar escolhas</button>
+        <span class="decision__status" role="status" data-status></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <p>Renderizado no Godot 4.8 pelo <code>client-godot/tools/style_lab/</code>. Para gerar de novo: <code>python3 ferramentas-arte/style-lab/build_guide.py</code>.</p>
+  <p>Cenários e roupas atuais: pacotes gratuitos da Quaternius (CC0). Herói: Sprite Forge. São protótipos de estilo, não a arte final: o acabamento depende das peças que fizermos.</p>
+</footer>
+
+<script src="guide-data.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>

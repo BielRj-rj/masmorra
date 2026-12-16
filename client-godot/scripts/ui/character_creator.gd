@@ -1,19 +1,38 @@
 extends Control
 
-## Tela de Criação & Customização de Personagem (Estilo Hades + Hexágono de 6 Auras).
+## Tela de Criação & Customização de Personagem 3D com 2 opções de base:
+## 1) Estilizado Limpo (Quaternius CC0 · mesma base do Guarda-Roupas com rig UAL nativo + roupas modulares)
+## 2) Semi-Realista (Tripo AI / Meshy / Importado via Model Studio em chr_player_base_{m,f}.glb)
 
 const AuraHex := preload("res://scripts/data/aura_hexagon.gd")
-const ModularAvatarScript := preload("res://scripts/actors/modular_avatar.gd")
 const HexagonPickerScript := preload("res://scripts/ui/hexagon_picker.gd")
+const NenAuraShader := preload("res://assets/vfx/nen/nen_aura.gdshader")
+const FORGED_HERO_FOLDER := "res://assets/forge/valdoria_warrior"
+const FORGED_HERO_RECIPE := "valdoria_warrior"
+const QUATERNIUS_FEMALE_BASE := "res://assets/hero3d/valdoria_warrior/base_female.glb"
 
-var avatar_preview: Node2D
-var seal_preview: Sprite2D
+var stage_vp: SubViewport
+var stage_pivot: Node3D
+var stage_camera: Camera3D
+var preview_node: Node3D = null
+var preview_creature: StudioCreature = null
+var preview_live_hero: LiveHeroModel = null
+var loaded_key: String = ""
+
+var nen_overlay_mat: ShaderMaterial = null
+var nen_enabled: bool = false
+var show_wardrobe: bool = false
+var auto_spin: bool = false
+var iso_qa_view: bool = false
+var target_yaw: float = 0.0
+var current_action: String = "idle"
+
 var hex_picker: Control
 var aura_info_label: Label
+var model_meta_label: Label
+var wardrobe_toggle_btn: Button
 var name_input: LineEdit
-
-var pose_index: int = 0
-var option_buttons: Dictionary = {} # group_key -> { item_id -> Button }
+var option_buttons: Dictionary = {}
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -32,7 +51,7 @@ func _make_card_style() -> StyleBoxFlat:
 func _build_ui() -> void:
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.05, 0.06, 0.11)
+	bg.color = Color(0.06, 0.08, 0.13)
 	add_child(bg)
 
 	var margin := MarginContainer.new()
@@ -51,9 +70,9 @@ func _build_ui() -> void:
 	var header := HBoxContainer.new()
 	root_v.add_child(header)
 	var title := Label.new()
-	title.text = "CRIAÇÃO DE PERSONAGEM · Estilo Hades & Hexágono de Aura"
+	title.text = "CRIAÇÃO DE PERSONAGEM 3D · Estilizado (Quaternius) ou Semi-Realista (Tripo/Meshy)"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_font_size_override("font_size", 20)
 	title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.58))
 	header.add_child(title)
 
@@ -62,20 +81,20 @@ func _build_ui() -> void:
 	rand_btn.pressed.connect(_randomize)
 	header.add_child(rand_btn)
 
-	# Corpo em 3 colunas: [Prévia] [Customização] [Hexágono de Aura]
+	# Corpo em 3 colunas: [Prévia 3D] [Escolha de Base & Opções] [Hexágono Nen]
 	var cols := HBoxContainer.new()
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	cols.add_theme_constant_override("separation", 16)
 	root_v.add_child(cols)
 
-	# ---- Coluna 1: Prévia viva do Paper-Doll ----
+	# ---- Coluna 1: Prévia 3D ao vivo ----
 	var prev_card := PanelContainer.new()
-	prev_card.custom_minimum_size = Vector2(330, 0)
+	prev_card.custom_minimum_size = Vector2(400, 0)
 	prev_card.add_theme_stylebox_override("panel", _make_card_style())
 	cols.add_child(prev_card)
 
 	var prev_v := VBoxContainer.new()
-	prev_v.add_theme_constant_override("separation", 10)
+	prev_v.add_theme_constant_override("separation", 8)
 	prev_card.add_child(prev_v)
 
 	var stage := SubViewportContainer.new()
@@ -83,48 +102,97 @@ func _build_ui() -> void:
 	stage.stretch = true
 	prev_v.add_child(stage)
 
-	var vp := SubViewport.new()
-	vp.transparent_bg = true
-	vp.size = Vector2i(320, 380)
-	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	stage.add_child(vp)
+	stage_vp = SubViewport.new()
+	stage_vp.own_world_3d = true
+	stage_vp.msaa_3d = Viewport.MSAA_4X
+	stage_vp.size = Vector2i(390, 460)
+	stage_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	stage.add_child(stage_vp)
+	_build_3d_stage()
 
-	var stage_root := Node2D.new()
-	stage_root.position = Vector2(160, 325)
-	vp.add_child(stage_root)
+	model_meta_label = Label.new()
+	model_meta_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	model_meta_label.autowrap_mode = TextServer.AUTOWRAP_WORD
+	model_meta_label.add_theme_font_size_override("font_size", 11)
+	model_meta_label.add_theme_color_override("font_color", Color(0.75, 0.84, 0.96))
+	prev_v.add_child(model_meta_label)
 
-	var add_mat := CanvasItemMaterial.new()
-	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	seal_preview = Sprite2D.new()
-	seal_preview.texture = load("res://assets/hades/vfx/hex_seal.png")
-	seal_preview.material = add_mat
-	seal_preview.scale = Vector2(0.82, 0.34)
-	seal_preview.position = Vector2(0, -4)
-	seal_preview.z_index = -5
-	stage_root.add_child(seal_preview)
+	# Ângulos
+	var view_row := HBoxContainer.new()
+	view_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	view_row.add_theme_constant_override("separation", 6)
+	prev_v.add_child(view_row)
+	for pair in [[0.0, "Frente"], [PI * 0.22, "3/4"], [PI * 0.5, "Lado"], [PI, "Costas"]]:
+		var b := Button.new()
+		b.text = pair[1]
+		var ang: float = pair[0]
+		b.pressed.connect(func():
+			auto_spin = false
+			iso_qa_view = false
+			target_yaw = ang
+			_update_camera_transform()
+		)
+		view_row.add_child(b)
 
-	avatar_preview = Node2D.new()
-	avatar_preview.set_script(ModularAvatarScript)
-	avatar_preview.scale = Vector2(1.22, 1.22)
-	stage_root.add_child(avatar_preview)
+	var spin_btn := Button.new()
+	spin_btn.text = "↻ Girar"
+	spin_btn.pressed.connect(func(): auto_spin = not auto_spin)
+	view_row.add_child(spin_btn)
 
-	# Botões de giro / pose
+	# Ações
 	var pose_row := HBoxContainer.new()
 	pose_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	pose_row.add_theme_constant_override("separation", 6)
 	prev_v.add_child(pose_row)
-	for pair in [[0, "Frente"], [1, "Correndo"], [2, "Costas"], [3, "Ataque"]]:
+	for pair in [["idle", "Parado"], ["walk", "Andar"], ["run", "Correr"], ["attack", "Atacar"]]:
 		var b := Button.new()
 		b.text = pair[1]
+		var act: String = pair[0]
 		b.pressed.connect(func():
-			pose_index = int(pair[0])
-			_refresh_preview()
+			current_action = act
+			if preview_creature:
+				preview_creature.play(act)
+			elif preview_live_hero and act == "attack":
+				preview_live_hero.attack()
 		)
 		pose_row.add_child(b)
 
-	# ---- Coluna 2: Opções de Aparência & Equipamentos ----
+	# QA + Nen + Armadura Quaternius
+	var qa_row := HBoxContainer.new()
+	qa_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	qa_row.add_theme_constant_override("separation", 6)
+	prev_v.add_child(qa_row)
+
+	var iso_btn := Button.new()
+	iso_btn.text = "📐 Iso 50° QA"
+	iso_btn.pressed.connect(func():
+		iso_qa_view = not iso_qa_view
+		_update_camera_transform()
+	)
+	qa_row.add_child(iso_btn)
+
+	var nen_btn := Button.new()
+	nen_btn.text = "✨ Nen: OFF"
+	nen_btn.pressed.connect(func():
+		nen_enabled = not nen_enabled
+		nen_btn.text = "✨ Nen: ON" if nen_enabled else "✨ Nen: OFF"
+		_refresh_nen_material()
+	)
+	qa_row.add_child(nen_btn)
+
+	wardrobe_toggle_btn = Button.new()
+	wardrobe_toggle_btn.text = "🛡 Roupas: OFF"
+	wardrobe_toggle_btn.pressed.connect(func():
+		show_wardrobe = not show_wardrobe
+		wardrobe_toggle_btn.text = "🛡 Roupas: ON" if show_wardrobe else "🛡 Roupas: OFF"
+		loaded_key = ""
+		_refresh_preview()
+	)
+	qa_row.add_child(wardrobe_toggle_btn)
+
+	# ---- Coluna 2: Escolha das 2 Opções + Customização ----
 	var mid_card := PanelContainer.new()
-	mid_card.custom_minimum_size = Vector2(460, 0)
+	mid_card.custom_minimum_size = Vector2(410, 0)
 	mid_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid_card.add_theme_stylebox_override("panel", _make_card_style())
 	cols.add_child(mid_card)
@@ -152,16 +220,16 @@ func _build_ui() -> void:
 	name_input.placeholder_text = "Nome do seu herói"
 	name_row.add_child(name_input)
 
-	_add_option_group(mid_v, "Corpo Base", "body", AuraHex.BODIES)
-	_add_option_group(mid_v, "Cabeça / Cabelo / Elmo", "head", AuraHex.HEADS)
-	_add_option_group(mid_v, "Cor do Cabelo (cabelos tintáveis)", "hair_color", AuraHex.HAIR_COLORS)
+	_add_option_group(mid_v, "Opção de Modelo Base 3D (compare os 2 caminhos!)", "model_pack", AuraHex.MODEL_PACKS)
+	_add_option_group(mid_v, "Gênero do Personagem", "body", AuraHex.BODIES)
+	_add_option_group(mid_v, "Estilo de Arma Inicial", "weapon", AuraHex.WEAPONS)
+	_add_option_group(mid_v, "Cabeça / Penteado (slots modulares)", "head", AuraHex.HEADS)
+	_add_option_group(mid_v, "Cor do Cabelo", "hair_color", AuraHex.HAIR_COLORS)
 	_add_option_group(mid_v, "Roupa / Armadura", "chest", AuraHex.CHESTS)
-	_add_option_group(mid_v, "Capa", "cape", AuraHex.CAPES)
-	_add_option_group(mid_v, "Arma Inicial (define estilo de golpe)", "weapon", AuraHex.WEAPONS)
 
-	# ---- Coluna 3: Hexágono Interativo de 6 Auras ----
+	# ---- Coluna 3: Hexágono de 6 Auras Nen ----
 	var hex_card := PanelContainer.new()
-	hex_card.custom_minimum_size = Vector2(335, 0)
+	hex_card.custom_minimum_size = Vector2(330, 0)
 	hex_card.add_theme_stylebox_override("panel", _make_card_style())
 	cols.add_child(hex_card)
 
@@ -170,14 +238,14 @@ func _build_ui() -> void:
 	hex_card.add_child(hex_v)
 
 	var hex_title := Label.new()
-	hex_title.text = "Afinidade do Hexágono de Aura"
+	hex_title.text = "Afinidade do Hexágono de Aura (Nen)"
 	hex_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hex_title.add_theme_font_size_override("font_size", 15)
 	hex_title.add_theme_color_override("font_color", Color(0.85, 0.90, 1.0))
 	hex_v.add_child(hex_title)
 
 	var hex_sub := Label.new()
-	hex_sub.text = "Clique em qualquer vértice (100% / 80% / 60% / 40%)"
+	hex_sub.text = "Modelo base limpo · Aura aplicada via shader na Godot"
 	hex_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hex_sub.add_theme_font_size_override("font_size", 11)
 	hex_sub.add_theme_color_override("font_color", Color(0.68, 0.76, 0.88))
@@ -198,7 +266,7 @@ func _build_ui() -> void:
 	aura_info_label.add_theme_color_override("font_color", Color(0.90, 0.94, 1.0))
 	hex_v.add_child(aura_info_label)
 
-	# Rodapé: Entrar no Lobby ou direto no Mundo 0
+	# Rodapé
 	var foot := HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_END
 	foot.add_theme_constant_override("separation", 10)
@@ -215,6 +283,130 @@ func _build_ui() -> void:
 	btn_play.custom_minimum_size = Vector2(260, 42)
 	btn_play.pressed.connect(func(): _confirm_and_go("res://scenes/reino.tscn"))
 	foot.add_child(btn_play)
+
+func _build_3d_stage() -> void:
+	var world_env := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.14, 0.17, 0.24)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.86, 0.90, 0.98)
+	env.ambient_light_energy = 0.72
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	world_env.environment = env
+	stage_vp.add_child(world_env)
+
+	var key := DirectionalLight3D.new()
+	key.light_energy = 1.45
+	key.light_color = Color(1.0, 0.96, 0.91)
+	key.rotation_degrees = Vector3(-38, 32, 0)
+	key.shadow_enabled = true
+	stage_vp.add_child(key)
+
+	var fill := DirectionalLight3D.new()
+	fill.light_energy = 0.55
+	fill.light_color = Color(0.78, 0.88, 1.0)
+	fill.rotation_degrees = Vector3(-18, -125, 0)
+	stage_vp.add_child(fill)
+
+	var floor_mesh := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 1.35
+	cyl.bottom_radius = 1.45
+	cyl.height = 0.08
+	floor_mesh.mesh = cyl
+	floor_mesh.position.y = -0.04
+	var fmat := StandardMaterial3D.new()
+	fmat.albedo_color = Color(0.24, 0.28, 0.36)
+	fmat.roughness = 0.85
+	floor_mesh.material_override = fmat
+	stage_vp.add_child(floor_mesh)
+
+	stage_pivot = Node3D.new()
+	stage_vp.add_child(stage_pivot)
+
+	stage_camera = Camera3D.new()
+	stage_camera.fov = 34.0
+	stage_vp.add_child(stage_camera)
+	_update_camera_transform()
+
+func _update_camera_transform() -> void:
+	if not stage_camera:
+		return
+	var target := Vector3(0.0, 0.95, 0.0)
+	if iso_qa_view:
+		stage_camera.position = Vector3(0.0, 3.65, 3.05)
+	else:
+		stage_camera.position = Vector3(0.0, 1.12, 3.35)
+	stage_camera.look_at(target, Vector3.UP)
+
+func _ensure_preview_model() -> void:
+	var pack := str(GameState.avatar_config.get("model_pack", "realistic"))
+	var body_id := str(GameState.avatar_config.get("body", "male"))
+	wardrobe_toggle_btn.visible = (pack == "quaternius")
+
+	var key := "%s:%s:%s" % [pack, body_id, str(show_wardrobe)]
+	if loaded_key == key and preview_node != null:
+		return
+	if preview_node != null:
+		preview_node.queue_free()
+		preview_node = null
+		preview_creature = null
+		preview_live_hero = null
+
+	if pack == "quaternius":
+		if body_id == "female" and ResourceLoader.exists(QUATERNIUS_FEMALE_BASE):
+			var live_f := LiveHeroModel.new()
+			stage_pivot.add_child(live_f)
+			live_f.setup_from_pieces(FORGED_HERO_RECIPE, FORGED_HERO_FOLDER, GameState.worn_pieces if show_wardrobe else [], GameState.piece_tints)
+			live_f.scale = Vector3.ONE * 0.94
+			if live_f.cape: live_f.cape.visible = show_wardrobe
+			if live_f.sword: live_f.sword.visible = show_wardrobe
+			preview_node = live_f
+			preview_live_hero = live_f
+			model_meta_label.text = "Quaternius CC0 Feminino · rig UAL nativo 65 ossos"
+		else:
+			var live_m := LiveHeroModel.new()
+			stage_pivot.add_child(live_m)
+			live_m.setup_from_pieces(FORGED_HERO_RECIPE, FORGED_HERO_FOLDER, GameState.worn_pieces if show_wardrobe else [], GameState.piece_tints)
+			live_m.scale = Vector3.ONE * (0.93 if body_id == "female" else 1.0)
+			if live_m.cape: live_m.cape.visible = show_wardrobe
+			if live_m.sword: live_m.sword.visible = show_wardrobe
+			preview_node = live_m
+			preview_live_hero = live_m
+			if body_id == "female":
+				model_meta_label.text = "Quaternius CC0 (base fem. aguardando Universal Base Characters · mostrando base UAL limpa)"
+			else:
+				model_meta_label.text = "Quaternius CC0 Masculino · base.glb (Guarda-Roupas) · rig UAL nativo 65 ossos"
+	else:
+		var slug := "heroi_feminino" if body_id == "female" else "heroi_masculino"
+		var c := StudioCreature.new()
+		stage_pivot.add_child(c)
+		if c.setup(slug):
+			preview_node = c
+			preview_creature = c
+			preview_creature.play(current_action)
+			var tris := int(c.report.get("triangles_after", 0))
+			var h := float(c.meta.get("height", 1.78))
+			var fname := "chr_player_base_f.glb" if body_id == "female" else "chr_player_base_m.glb"
+			model_meta_label.text = "Semi-Realista · %s · %.2fm · %d tris (substituível via Model Studio com Tripo/Meshy)" % [fname, h, tris]
+		else:
+			c.queue_free()
+			model_meta_label.text = "Importe um .glb do Tripo P2.0 / Meshy no Model Studio e clique em 'Base Masc./Fem. (Godot)'"
+	loaded_key = key
+
+func _refresh_nen_material() -> void:
+	if preview_node == null:
+		return
+	var aura := AuraHex.get_aura(int(GameState.avatar_config.get("aura_index", 0)))
+	var acol: Color = aura["color"]
+	if nen_overlay_mat == null:
+		nen_overlay_mat = ShaderMaterial.new()
+		nen_overlay_mat.shader = NenAuraShader
+	nen_overlay_mat.set_shader_parameter("aura_color", acol)
+	nen_overlay_mat.set_shader_parameter("intensity", 0.72)
+	for node in preview_node.find_children("*", "MeshInstance3D", true, false):
+		(node as MeshInstance3D).material_overlay = nen_overlay_mat if nen_enabled else null
 
 func _add_option_group(parent: Control, title_text: String, cfg_key: String, items: Array[Dictionary]) -> void:
 	var lbl := Label.new()
@@ -245,30 +437,28 @@ func _add_option_group(parent: Control, title_text: String, cfg_key: String, ite
 
 func _randomize() -> void:
 	GameState.avatar_config["body"] = AuraHex.BODIES[randi() % AuraHex.BODIES.size()]["id"]
-	GameState.avatar_config["head"] = AuraHex.HEADS[randi() % AuraHex.HEADS.size()]["id"]
-	GameState.avatar_config["hair_color"] = AuraHex.HAIR_COLORS[randi() % AuraHex.HAIR_COLORS.size()]["id"]
-	GameState.avatar_config["chest"] = AuraHex.CHESTS[randi() % AuraHex.CHESTS.size()]["id"]
-	GameState.avatar_config["cape"] = AuraHex.CAPES[randi() % AuraHex.CAPES.size()]["id"]
 	GameState.avatar_config["weapon"] = AuraHex.WEAPONS[randi() % AuraHex.WEAPONS.size()]["id"]
 	GameState.avatar_config["aura_index"] = randi() % AuraHex.AURAS.size()
 	_refresh_preview()
 
 func _refresh_preview() -> void:
-	avatar_preview.call("apply_config", GameState.avatar_config)
-	avatar_preview.call("set_pose", pose_index, false, pose_index == 1, pose_index == 3)
+	_ensure_preview_model()
+	_refresh_nen_material()
 
 	var aura_idx := int(GameState.avatar_config.get("aura_index", 0))
 	var aura := AuraHex.get_aura(aura_idx)
-	var acol: Color = aura["color"]
-	seal_preview.modulate = Color(acol.r, acol.g, acol.b, 0.85)
 	hex_picker.call("set_selected", aura_idx)
 
 	var wpn := AuraHex.find_by_id(AuraHex.WEAPONS, str(GameState.avatar_config.get("weapon", "wpn_sword")))
 	var tipo := "Corpo-a-Corpo (Corte)" if bool(wpn["melee"]) else "Distância (Projétil)"
-	aura_info_label.text = "%s (%s)\n%s\n\nArma: %s · %s\nBônus: Dano %.0f%% · Vel %.0f%% · Crít +%d%%" % [
+	var pack_lbl := "Quaternius CC0 (Guarda-Roupas)" if str(GameState.avatar_config.get("model_pack", "realistic")) == "quaternius" else "Semi-Realista (Tripo/Meshy)"
+	var corpo := "Feminino" if str(GameState.avatar_config.get("body", "male")) == "female" else "Masculino"
+	aura_info_label.text = "%s (%s)\n%s\n\nOpção 3D: %s · %s\nArma: %s · %s\nBônus: Dano %.0f%% · Vel %.0f%% · Crít +%d%%" % [
 		str(aura["name"]),
 		str(aura["short"]),
 		str(aura["desc"]),
+		pack_lbl,
+		corpo,
 		str(wpn["label"]),
 		tipo,
 		float(aura["dmg_mult"]) * 100.0,
@@ -287,13 +477,19 @@ func _refresh_preview() -> void:
 				b.modulate = Color(0.55, 0.92, 1.0) if item_id == cur else Color(0.84, 0.86, 0.90)
 
 func _process(delta: float) -> void:
-	if seal_preview:
-		seal_preview.rotation += delta * 0.45
+	if preview_live_hero != null:
+		preview_live_hero.advance(delta, current_action == "walk" or current_action == "run", Vector3.ZERO)
+	if not stage_pivot:
+		return
+	if auto_spin:
+		target_yaw += delta * 0.85
+	stage_pivot.rotation.y = lerp_angle(stage_pivot.rotation.y, target_yaw, 1.0 - exp(-10.0 * delta))
 
 func _confirm_and_go(scene_path: String) -> void:
 	var n := name_input.text.strip_edges()
 	if n != "":
 		GameState.hero_name = n
-	GameState.art_style = "hades_modular"
+	var pack := str(GameState.avatar_config.get("model_pack", "realistic"))
+	GameState.art_style = "valdoria_pieces" if pack == "quaternius" else "base_3d"
 	GameState.save_settings()
 	get_tree().change_scene_to_file(scene_path)

@@ -3,6 +3,8 @@ extends Node
 ## Estado global de sessão, preferências locais e conversão de coordenadas Web <-> Godot.
 
 const SETTINGS_PATH := "user://settings.cfg"
+## Bumped when a default changes for everyone: 2 = the semi-realistic modular body ("base_3d") is the playable hero.
+const SETTINGS_VERSION := 2
 const PIXEL_SCALE := 0.05 # 1 px do mapa 2D = 0.05m no mundo 3D
 const TOWN_CENTER_2D := Vector2(480.0, 660.0) # Fonte central da Praça de Valdoria
 
@@ -19,12 +21,15 @@ var offline_mode: bool = false
 # Preferências de visualização (padrão aprovado: Perspectiva 26° HD-2D + Hades Modular)
 var camera_mode: String = "persp26" # persp26 | persp34 | ortho
 var time_mode: String = "day"       # day | sunset | night
-var art_style: String = "hades_modular" # hades_modular | lpc | style1_hd2d | style2_drakantos | style3_chibi | style4_fantasy
+var art_style: String = "base_3d" # base_3d | valdoria_forged | valdoria_3d | valdoria_pieces | hero_valdoria | hades_modular | lpc | style1_hd2d | style2_drakantos | style3_chibi | style4_fantasy
 var fps_visible: bool = true
+var worn_pieces: Array = HeroWardrobe.default_worn() # clothing and armor on the 3D hero built from pieces
+var piece_tints: Dictionary = {} # piece -> "#rrggbb", from a Model Studio outfit
 var current_location: String = "town" # town | limbo
 
 # Customização modular do personagem + afinidade do Hexágono de Aura
 var avatar_config: Dictionary = {
+	"model_pack": "realistic",
 	"body": "male",
 	"head": "hair_spiky",
 	"hair_color": "brown",
@@ -48,11 +53,19 @@ func load_settings() -> void:
 	time_mode = str(cfg.get_value("view", "time_mode", time_mode))
 	art_style = str(cfg.get_value("view", "art_style", art_style))
 	fps_visible = bool(cfg.get_value("view", "fps_visible", fps_visible))
+	worn_pieces = cfg.get_value("hero", "worn_pieces", worn_pieces)
+	piece_tints = cfg.get_value("hero", "piece_tints", piece_tints)
 	for k in avatar_config.keys():
 		avatar_config[k] = cfg.get_value("avatar", k, avatar_config[k])
+	if int(cfg.get_value("meta", "version", 1)) < SETTINGS_VERSION:
+		# Saves from before the modular bodies: switch once to the new playable hero; the style can be changed after.
+		art_style = "base_3d"
+		avatar_config["model_pack"] = "realistic"
+		save_settings()
 
 func save_settings() -> void:
 	var cfg := ConfigFile.new()
+	cfg.set_value("meta", "version", SETTINGS_VERSION)
 	cfg.set_value("net", "server_url", server_url)
 	cfg.set_value("net", "last_user", username)
 	cfg.set_value("hero", "class", hero_class)
@@ -61,6 +74,8 @@ func save_settings() -> void:
 	cfg.set_value("view", "time_mode", time_mode)
 	cfg.set_value("view", "art_style", art_style)
 	cfg.set_value("view", "fps_visible", fps_visible)
+	cfg.set_value("hero", "worn_pieces", worn_pieces)
+	cfg.set_value("hero", "piece_tints", piece_tints)
 	for k in avatar_config.keys():
 		cfg.set_value("avatar", k, avatar_config[k])
 	cfg.save(SETTINGS_PATH)

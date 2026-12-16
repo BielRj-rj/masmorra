@@ -1,0 +1,31 @@
+{
+	"actions": {
+		"idle": {
+			"clip": "Idle_Loop",
+			"source": "UAL1",
+			"from": 0,
+			"to": 2.5,
+			"speed": 1,
+			"loop": true
+		},
+		"walk": {
+			"clip": "Walk_Loop",
+			"source": "UAL1",
+			"from": 0,
+			"to": 1.33,
+			"speed": 1,
+			"loop": true
+		},
+		"attack": {
+			"clip": "Punch_Cross",
+			"source": "UAL1",
+			"from": 0,
+			"to": 1,
+			"speed": 1,
+			"loop": false
+		}
+	},
+	"style": "realistic",
+	"name": "Punk Teste",
+	"height": 1.75
+}

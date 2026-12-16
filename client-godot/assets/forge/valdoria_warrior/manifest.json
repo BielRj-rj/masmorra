@@ -1,0 +1,58 @@
+{
+	"animations": {
+		"attack_1": {
+			"cell": 384,
+			"clippedFrames": 0,
+			"feetBelowCenter": 90.6,
+			"frames": 16,
+			"impactSeconds": 0.14,
+			"loop": false,
+			"seconds": 0.56,
+			"sheet": "attack_1.png",
+			"strikeEndSeconds": 0.28
+		},
+		"attack_2": {
+			"cell": 413,
+			"clippedFrames": 0,
+			"feetBelowCenter": 90.6,
+			"frames": 16,
+			"impactSeconds": 0.105,
+			"loop": false,
+			"seconds": 0.56,
+			"sheet": "attack_2.png",
+			"strikeEndSeconds": 0.28
+		},
+		"attack_3": {
+			"cell": 422,
+			"clippedFrames": 0,
+			"feetBelowCenter": 90.6,
+			"frames": 18,
+			"impactSeconds": 0.288,
+			"loop": false,
+			"seconds": 0.74,
+			"sheet": "attack_3.png",
+			"strikeEndSeconds": 0.452
+		},
+		"idle": {
+			"cell": 278,
+			"clippedFrames": 0,
+			"feetBelowCenter": 82.0,
+			"frames": 16,
+			"loop": true,
+			"seconds": 1.67,
+			"sheet": "idle.png"
+		},
+		"run": {
+			"cell": 278,
+			"clippedFrames": 0,
+			"feetBelowCenter": 82.0,
+			"frames": 16,
+			"loop": true,
+			"seconds": 0.62,
+			"sheet": "run.png"
+		}
+	},
+	"directions": 8,
+	"pixelated": false,
+	"pixelsPerMeter": 96.0
+}

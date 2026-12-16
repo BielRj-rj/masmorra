@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Masmorra Model Studio — 3D para o Godot</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="badge">MASMORRA MODEL STUDIO</span>
+      <strong>Modelos 3D, esqueleto, animação e estilo para o Godot</strong>
+    </div>
+    <div class="status">
+      <span id="blenderBadge" class="pill">Blender…</span>
+      <span id="generatorBadge" class="pill">Gerador local…</span>
+      <button class="pill pill-button" id="costsBtn" type="button">Custos dos serviços</button>
+    </div>
+  </header>
+
+  <dialog class="costs-dialog" id="costsDialog" aria-labelledby="costsTitle">
+    <h3 id="costsTitle">Custos dos serviços</h3>
+    <p class="hint">Os grátis usam a cota diária de GPU do Hugging Face. Os pagos só rodam com a sua chave e a caixa de
+      custo marcada em cada geração. Preços de referência; confira na conta de cada serviço.</p>
+    <table class="costs-table">
+      <thead><tr><th scope="col">Etapa</th><th scope="col">Serviço</th><th scope="col">Preço</th><th scope="col">Detalhes</th></tr></thead>
+      <tbody id="costsRows"></tbody>
+    </table>
+    <form method="dialog"><button class="btn">Fechar</button></form>
+  </dialog>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn" data-tab="angles">1. Ângulos da referência</button>
+    <button class="tab-btn active" data-tab="generate">2. Gerar 3D</button>
+    <button class="tab-btn" data-tab="import">3. Importar e esqueleto</button>
+    <button class="tab-btn" data-tab="armory">4. Armaria do herói</button>
+    <button class="tab-btn" data-tab="animations">5. Animações</button>
+    <button class="tab-btn" data-tab="styles">6. Estilos</button>
+  </nav>
+
+  <main class="workspace">
+    <aside class="side">
+      <!-- 1. ANGLES -->
+      <section class="tab-panel" id="tab-angles">
+        <div class="panel">
+          <h3>Imagem de frente</h3>
+          <label class="dropzone" id="anglesDrop">
+            <input type="file" id="anglesFile" accept="image/png,image/jpeg,image/webp" hidden>
+            <span id="anglesLabel">Clique ou arraste a imagem de frente do personagem</span>
+          </label>
+          <label>Serviço
+            <select id="anglesProvider"></select>
+          </label>
+          <p class="hint" id="anglesCost"></p>
+          <label>Pose
+            <select id="anglesPose">
+              <option value="tpose" selected>Padronizar em pose T (padrão: braços horizontais, igual ao esqueleto das animações)</option>
+              <option value="apose">Padronizar em pose A (opcional: braços a ~45°)</option>
+              <option value="keep">Manter a pose da imagem</option>
+            </select>
+          </label>
+          <fieldset class="angle-picks" id="anglesPicks">
+            <legend>Ângulos a desenhar</legend>
+            <label class="check"><input type="checkbox" value="front" checked> Frente (nova pose)</label>
+            <label class="check"><input type="checkbox" value="back" checked> Costas</label>
+            <label class="check"><input type="checkbox" value="left" checked> Lado esquerdo</label>
+            <label class="check"><input type="checkbox" value="right"> Lado direito</label>
+            <label class="check"><input type="checkbox" value="three_quarter"> 3/4 de costas</label>
+          </fieldset>
+          <div id="anglesKeyFields" hidden>
+            <label><span id="anglesKeyLabel">Chave da API</span> <input id="anglesKey" type="password" autocomplete="off"></label>
+            <label class="check warn" id="anglesCostLine"><input type="checkbox" id="anglesCostOk"> <span id="anglesCostConfirm"></span></label>
+          </div>
+          <button class="btn primary" id="anglesBtn">Gerar ângulos</button>
+          <button class="btn" id="anglesCopyPrompt" title="Cole no app do Gemini junto com a imagem, de graça, e traga as imagens de volta">Copiar prompt de ângulos (grátis, manual)</button>
+          <div class="row">
+            <button class="btn" id="biblePromptHero" title="Prompt oficial da Bíblia de Estilo (4 vistas A-Pose, bright modern-fantasy, sem aura)">Prompt Bíblia: Herói/NPC</button>
+            <button class="btn" id="biblePromptMob" title="Prompt oficial da Bíblia de Estilo (3 vistas para monstros/criaturas, sem aura)">Prompt Bíblia: Monstro</button>
+          </div>
+          <p class="hint">Regra de Ouro (Bíblia 3D): nunca gere aura/Nen, fogo ou brilho na imagem 2D — toda aura entra via shader na Godot.</p>
+          <div class="progress" id="anglesProgress" hidden><div class="bar"></div><span></span></div>
+        </div>
+        <div class="panel" id="anglesResults" hidden>
+          <h3>Resultado</h3>
+          <p class="hint">Marque até 3 imagens boas (mesmo personagem, sem partes inventadas erradas). Clique numa imagem para ver maior.</p>
+          <div class="angle-grid" id="anglesGrid"></div>
+          <button class="btn primary" id="anglesUse">Usar na geração 3D</button>
+        </div>
+      </section>
+
+      <!-- 2. GENERATE -->
+      <section class="tab-panel active" id="tab-generate">
+        <div class="panel">
+          <h3>Referência</h3>
+          <label class="dropzone" id="referenceDrop">
+            <input type="file" id="referenceFile" accept="image/png,image/jpeg,image/webp" hidden>
+            <span id="referenceLabel">Clique ou arraste uma imagem (desenho, foto, concept)</span>
+          </label>
+          <p class="hint">Funciona melhor com 1 personagem inteiro, de frente, fundo limpo. Para humanoides, braços abertos (pose T ou A).</p>
+          <label class="dropzone views" id="viewsDrop">
+            <input type="file" id="viewsFile" accept="image/png,image/jpeg,image/webp" multiple hidden>
+            <span id="viewsLabel">Outros ângulos (opcional, até 3): lado, costas…</span>
+            <span class="thumbs" id="viewsThumbs"></span>
+          </label>
+          <p class="hint" id="viewsHint">Mais ângulos do mesmo personagem deixam a parte de trás certa em vez de inventada.</p>
+          <label>Nome <input id="generateName" value="Monstro"></label>
+          <label>Gerador
+            <select id="generateProvider">
+              <option value="local">Local no seu PC (grátis, TripoSR)</option>
+            </select>
+          </label>
+          <div id="cloudFields" hidden>
+            <p class="hint" id="cloudCost"></p>
+            <label><span id="cloudKeyLabel">Chave da API</span> <input id="cloudKey" type="password" autocomplete="off" placeholder="não fica salva"></label>
+            <label class="check warn"><input type="checkbox" id="cloudCostOk"> <span id="cloudCostConfirm">Entendo que esta geração é paga</span></label>
+          </div>
+          <label>Categoria (Bíblia de Estilo 3D)
+            <select id="generateCategory">
+              <option value="player_m">Personagem Jogável Masc. (1,78m · 12k–22k tris · Pose A)</option>
+              <option value="player_f">Personagem Jogável Fem. (1,66m · 12k–22k tris · Pose A)</option>
+              <option value="npc">NPC (1,75m · 6k–12k tris · Pose A)</option>
+              <option value="common" selected>Monstro Comum (1,40m · 2,5k–5k tris)</option>
+              <option value="elite">Elite / Raro (1,90m · 5k–9k tris)</option>
+              <option value="boss">Boss (3,60m · 15k–30k tris)</option>
+            </select>
+          </label>
+          <div class="grid2">
+            <label>Altura (m) <input id="generateHeight" type="number" value="1.4" min="0.1" step="0.1"></label>
+            <label>Triângulos máx. <input id="generateTriangles" type="number" value="4500" min="500" step="500"></label>
+          </div>
+          <label class="check"><input type="checkbox" id="generateRig" checked> É humanoide: ligar ao esqueleto padrão</label>
+          <label>Pose da malha (auto-rig)
+            <select id="generateBindPose">
+              <option value="auto">Detectar automaticamente (pose T ou A)</option>
+              <option value="tpose">Pose T (braços retos horizontais)</option>
+              <option value="apose">Pose A (opcional, braços a ~40° para baixo)</option>
+            </select>
+          </label>
+          <button class="btn primary" id="generateBtn">Gerar modelo 3D</button>
+          <div class="progress" id="generateProgress" hidden><div class="bar"></div><span></span></div>
+        </div>
+      </section>
+
+      <!-- 2. IMPORT -->
+      <section class="tab-panel" id="tab-import">
+        <div class="panel">
+          <h3>Importar .glb</h3>
+          <label class="dropzone" id="modelDrop">
+            <input type="file" id="modelFile" accept=".glb,model/gltf-binary" hidden>
+            <span id="modelLabel">Clique ou arraste um .glb (IA, pacote CC0, Mixamo…)</span>
+          </label>
+          <label>Nome <input id="importName" value="Personagem"></label>
+          <label>Categoria (Bíblia de Estilo 3D)
+            <select id="importCategory">
+              <option value="player_m" selected>Personagem Jogável Masc. (1,78m · 12k–22k tris · Pose A)</option>
+              <option value="player_f">Personagem Jogável Fem. (1,66m · 12k–22k tris · Pose A)</option>
+              <option value="npc">NPC (1,75m · 6k–12k tris · Pose A)</option>
+              <option value="common">Monstro Comum (1,40m · 2,5k–5k tris)</option>
+              <option value="elite">Elite / Raro (1,90m · 5k–9k tris)</option>
+              <option value="boss">Boss (3,60m · 15k–30k tris)</option>
+            </select>
+          </label>
+          <div class="grid2">
+            <label>Altura (m) <input id="importHeight" type="number" value="1.78" min="0.1" step="0.02"></label>
+            <label>Virar (graus)
+              <select id="importYaw"><option>0</option><option>90</option><option>180</option><option>270</option></select>
+            </label>
+          </div>
+          <label>Triângulos máx. <input id="importTriangles" type="number" value="18000" min="500" step="500"></label>
+          <label class="check"><input type="checkbox" id="importRig" checked> Ligar ao esqueleto padrão (troca o esqueleto que vier)</label>
+          <label>Pose da malha (auto-rig)
+            <select id="importBindPose">
+              <option value="auto">Detectar automaticamente (pose T ou A)</option>
+              <option value="tpose">Pose T (braços retos horizontais)</option>
+              <option value="apose">Pose A (opcional, braços a ~40° para baixo)</option>
+            </select>
+          </label>
+          <p class="hint">Sem esqueleto padrão, o modelo usa as próprias animações (se tiver).</p>
+          <button class="btn primary" id="importBtn">Processar no Blender</button>
+          <div class="progress" id="importProgress" hidden><div class="bar"></div><span></span></div>
+        </div>
+        <div class="panel">
+          <h3>Biblioteca de modelos</h3>
+          <ul class="list" id="modelList"></ul>
+          <p class="hint">Importou um .glb do Tripo P2.0 ou Meshy? Defina o modelo selecionado como base jogável no Godot:</p>
+          <div class="row">
+            <button class="btn" id="promoteMaleBtn" title="Salva o modelo selecionado em chr_player_base_m.glb">Base Masc. (Godot)</button>
+            <button class="btn" id="promoteFemaleBtn" title="Salva o modelo selecionado em chr_player_base_f.glb">Base Fem. (Godot)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. ARMORY -->
+      <section class="tab-panel" id="tab-armory">
+        <div class="panel">
+          <h3>Herói em peças</h3>
+          <p class="hint">Cada peça é um .glb próprio no esqueleto do corpo. A cor multiplica a textura da peça.</p>
+          <div id="armoryPieces"></div>
+          <div class="row">
+            <button class="btn" id="armoryAll">Vestir tudo</button>
+            <button class="btn" id="armoryNone">Tirar tudo</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Conjuntos</h3>
+          <label>Nome do conjunto <input id="outfitName" value="Patrulheiro"></label>
+          <button class="btn primary" id="outfitSave">Salvar conjunto para o jogo</button>
+          <ul class="list" id="outfitList"></ul>
+        </div>
+      </section>
+
+      <!-- 4. ANIMATIONS -->
+      <section class="tab-panel" id="tab-animations">
+        <div class="panel">
+          <h3>Clipes</h3>
+          <p class="hint" id="animationSource"></p>
+          <input id="clipSearch" placeholder="Buscar (walk, sword, death…)">
+          <ul class="list clips" id="clipList"></ul>
+        </div>
+        <div class="panel">
+          <h3>Trecho</h3>
+          <div class="grid2">
+            <label>Início (s) <input id="clipFrom" type="number" step="0.05" min="0" value="0"></label>
+            <label>Fim (s) <input id="clipTo" type="number" step="0.05" min="0" value="1"></label>
+          </div>
+          <div class="grid2">
+            <label>Velocidade <input id="clipSpeed" type="number" step="0.1" min="0.1" value="1"></label>
+            <label class="check"><input type="checkbox" id="clipLoop" checked> Repetir</label>
+          </div>
+          <h3>Ações do modelo</h3>
+          <p class="hint">Escolha um clipe e o trecho, depois clique na ação para usá-lo nela.</p>
+          <div id="actionSlots" class="slots"></div>
+          <button class="btn primary" id="actionsSave">Salvar ações no modelo</button>
+        </div>
+      </section>
+
+      <!-- 5. STYLES -->
+      <section class="tab-panel" id="tab-styles">
+        <div class="panel">
+          <h3>Estilo de arte</h3>
+          <div id="styleCards" class="cards"></div>
+          <label>Contorno <input id="outlineWidth" type="range" min="0.001" max="0.012" step="0.0005" value="0.004"></label>
+          <label>Cabeça no chibi <input id="chibiHead" type="range" min="1" max="2.2" step="0.05" value="1.7"></label>
+          <button class="btn primary" id="styleSave">Salvar estilo no modelo</button>
+        </div>
+      </section>
+    </aside>
+
+    <section class="stage">
+      <div class="stage-bar">
+        <strong id="stageTitle">Nada carregado</strong>
+        <span id="stageInfo" class="muted"></span>
+        <span class="spacer"></span>
+        <label class="check"><input type="checkbox" id="brightStage"> Cenário claro (QA)</label>
+        <label class="check"><input type="checkbox" id="turntable"> Girar</label>
+        <button class="btn sm" id="isoQaBtn" title="Testa leitura isométrica a 50° (Checklist QA da Bíblia 3D)">Iso 50° QA</button>
+        <button class="btn sm" id="frameBtn">Enquadrar</button>
+      </div>
+      <div class="viewport" id="viewport"></div>
+      <div class="toast" id="toast" hidden></div>
+    </section>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

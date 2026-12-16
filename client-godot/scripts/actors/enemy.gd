@@ -1,3 +1,4 @@
+class_name Enemy
 extends CharacterBody3D
 
 ## Inimigo 2.5D ou Boneco de Treino (Mundo 0 / Limbo):
@@ -5,6 +6,12 @@ extends CharacterBody3D
 ## - kind == "slime" | "skeleton" | "bat": perseguição leve, knockback, flash, dano flutuante e respawn.
 
 @export var kind: String = "slime"
+## Monster kinds drawn by a Model Studio model (assets/model_studio/models/<slug>/) when it exists, instead of the sprite.
+const STUDIO_MODELS := {"skeleton": "esqueleto"}
+const ATTACK_SHOW_RANGE := 1.7
+const ATTACK_SHOW_SECONDS := 1.6
+const CORPSE_LINGER_SECONDS := 0.8 # the fallen body stays this long after the death action ends
+const RESPAWN_SECONDS := 3.5
 @export var max_hp: int = 120
 @export var move_speed: float = 2.6
 @export var auto_respawn: bool = false
@@ -32,6 +39,9 @@ var dummy_mesh: Node3D
 var hp_bar: MeshInstance3D
 var hp_fill: MeshInstance3D
 var dps_label: Label3D
+var creature: StudioCreature # 3D body from the Model Studio, when this kind has one
+var attack_cooldown: float = 0.0
+var death_timer: float = 0.0 # counts the death action down before the body is removed
 
 func _ready() -> void:
 	home_pos = global_position
@@ -88,6 +98,7 @@ func _ready() -> void:
 
 	hp = max_hp
 	add_child(sprite)
+	_use_studio_model()
 
 	var bg_mat := StandardMaterial3D.new()
 	bg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -99,6 +110,8 @@ func _ready() -> void:
 	hp_bar.mesh = bg_mesh
 	hp_bar.material_override = bg_mat
 	hp_bar.position.y = 2.15 if kind == "skeleton" else 1.55
+	if creature:
+		hp_bar.position.y = creature.world_height(ForgedAnimator.PIXEL_SCALE) + 0.35
 	hp_bar.rotation_degrees.x = -38.0
 	add_child(hp_bar)
 
@@ -112,6 +125,19 @@ func _ready() -> void:
 	hp_fill.material_override = fill_mat
 	hp_fill.position = Vector3(0.0, 0.0, 0.01)
 	hp_bar.add_child(hp_fill)
+
+func _use_studio_model() -> void:
+	var slug: String = STUDIO_MODELS.get(kind, "")
+	if slug == "" or not StudioCreature.model_exists(slug):
+		return
+	var body := StudioCreature.new()
+	body.scale = Vector3.ONE * ForgedAnimator.PIXEL_SCALE # same world scale as the 3D hero
+	add_child(body)
+	if not body.setup(slug):
+		body.queue_free()
+		return
+	creature = body
+	sprite.visible = false
 
 func _build_dummy_visual() -> void:
 	dummy_mesh = Node3D.new()
@@ -185,6 +211,11 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if not alive:
+		if death_timer > 0.0:
+			death_timer -= delta
+			if death_timer <= 0.0:
+				_remove_body()
+			return
 		if auto_respawn:
 			respawn_timer -= delta
 			if respawn_timer <= 0.0:
@@ -226,6 +257,9 @@ func _physics_process(delta: float) -> void:
 	global_position.y = 0.0
 
 	var moving := desired.length() > 0.2
+	if creature:
+		_animate_creature(desired, moving, delta)
+		return
 	if moving:
 		anim_t += delta * (9.0 if kind == "skeleton" else 7.0)
 		var row := 2
@@ -246,6 +280,21 @@ func _physics_process(delta: float) -> void:
 
 	if is_flying:
 		sprite.position.y = 0.45 + sin(anim_t * 3.2) * 0.16
+
+## Monsters don't hurt the hero yet, so the attack is only shown: next to the hero the creature turns to it and
+## swings every ATTACK_SHOW_SECONDS.
+func _animate_creature(desired: Vector3, moving: bool, delta: float) -> void:
+	attack_cooldown = maxf(0.0, attack_cooldown - delta)
+	var hero := get_tree().get_first_node_in_group("hero") as Node3D
+	var facing := desired
+	if hero and global_position.distance_to(hero.global_position) < ATTACK_SHOW_RANGE:
+		facing = hero.global_position - global_position
+		if attack_cooldown == 0.0 and creature.has_action("attack"):
+			creature.play("attack")
+			attack_cooldown = ATTACK_SHOW_SECONDS
+	if facing.length() > 0.05:
+		creature.rotation.y = lerp_angle(creature.rotation.y, atan2(facing.x, facing.z), minf(1.0, delta * 10.0))
+	creature.keep_playing("walk" if moving else "idle")
 
 func _update_dummy_dps() -> void:
 	if not dps_label or hit_log.is_empty():
@@ -279,6 +328,8 @@ func take_damage(amount: int, impulse: Vector3, is_crit: bool = false) -> void:
 	knockback = impulse
 	flash_timer = 0.11
 	sprite.modulate = Color(2.8, 2.4, 2.0)
+	if creature and creature.has_action("hit"):
+		creature.play("hit")
 
 	var ratio := clampf(float(hp) / float(max_hp), 0.0, 1.0)
 	hp_fill.scale.x = maxf(0.001, ratio)
@@ -287,13 +338,25 @@ func take_damage(amount: int, impulse: Vector3, is_crit: bool = false) -> void:
 	_spawn_damage_number(amount, is_crit)
 
 	if hp <= 0:
-		alive = false
-		if auto_respawn:
-			respawn_timer = 3.5
-			visible = false
-			collision_layer = 0
-		else:
-			queue_free()
+		_die()
+
+## A Studio body plays its death action and lies there for a moment; sprites vanish at once.
+func _die() -> void:
+	alive = false
+	collision_layer = 0
+	if creature and creature.has_action("death"):
+		creature.play("death")
+		hp_bar.visible = false
+		death_timer = creature.action_seconds("death") + CORPSE_LINGER_SECONDS
+		return
+	_remove_body()
+
+func _remove_body() -> void:
+	if auto_respawn:
+		respawn_timer = RESPAWN_SECONDS
+		visible = false
+	else:
+		queue_free()
 
 func _respawn() -> void:
 	global_position = home_pos + Vector3(randf_range(-1.5, 1.5), 0.0, randf_range(-1.5, 1.5))
@@ -304,7 +367,10 @@ func _respawn() -> void:
 	sprite.modulate = Color.WHITE
 	alive = true
 	visible = true
+	hp_bar.visible = true
 	collision_layer = 2
+	if creature:
+		creature.play("idle")
 
 func _spawn_damage_number(amount: int, is_crit: bool) -> void:
 	var lbl := Label3D.new()

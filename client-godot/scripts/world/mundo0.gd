@@ -8,8 +8,16 @@ const HeroScript := preload("res://scripts/actors/hero.gd")
 const EnemyScript := preload("res://scripts/actors/enemy.gd")
 const HudScript := preload("res://scripts/ui/game_hud.gd")
 const LightingPresets := preload("res://scripts/world/lighting_presets.gd")
+const WardrobePanelScript := preload("res://scripts/ui/wardrobe_panel.gd")
 
 const RETURN_PORTAL_POS := Vector3(0.0, 0.0, 12.0)
+const WARDROBE_POSITION := Vector3(-11.0, 0.0, 7.0)
+const WARDROBE_REACH := 3.0
+const WARDROBE_ZOOM := 0.32
+const WARDROBE_FACING := Vector3(1.0, 0.0, 0.55) # Sword_Idle stands side-on: this turns the chest to the camera
+const ARMORY_POSITION := Vector3(-10.5, 0.0, -7.0) # rack facing the camera (+Z), stands along X
+const BESTIARY_POSITION := Vector3(5.0, 0.0, 8.0) # first pedestal; the row grows toward +x
+const WARDROBE_SPIN_SPEED := 1.1 # rad/s while "Girar o herói" is on
 
 var camera: Camera3D
 var hero: CharacterBody3D
@@ -20,6 +28,14 @@ var cam_zoom: float = 1.0
 var shake_trauma: float = 0.0
 var near_portal: bool = false
 var dummies: Array[Node3D] = []
+var near_wardrobe: bool = false
+var wardrobe_panel: CanvasLayer
+var zoom_before_wardrobe: float = 1.0
+var style_before_wardrobe: String = ""
+var spinning_hero: bool = false
+var bestiary: StudioBestiary
+var armory: WeaponRack
+var weapon_in_reach: String = "" # the armory weapon the hero stands in front of
 
 func _ready() -> void:
 	GameState.current_location = "limbo"
@@ -27,6 +43,14 @@ func _ready() -> void:
 	_build_arcane_floor()
 	_build_pillars()
 	_build_return_portal(RETURN_PORTAL_POS)
+	_build_wardrobe(WARDROBE_POSITION)
+	armory = WeaponRack.new()
+	armory.position = ARMORY_POSITION
+	add_child(armory)
+	armory.set_equipped(str(GameState.avatar_config.get("weapon", WeaponKits.DEFAULT_WEAPON)))
+	bestiary = StudioBestiary.new()
+	bestiary.position = BESTIARY_POSITION
+	add_child(bestiary)
 	_spawn_dummies()
 	_spawn_enemy("slime", Vector3(6.5, 0.0, -2.5))
 	_spawn_enemy("skeleton", Vector3(9.0, 0.0, 2.0))
@@ -174,6 +198,121 @@ func _build_return_portal(pos: Vector3) -> void:
 	lbl.position.y = 4.0
 	root.add_child(lbl)
 
+## A tall wooden wardrobe; standing next to it and pressing E opens the armor panel.
+func _build_wardrobe(pos: Vector3) -> void:
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.42, 0.26, 0.15)
+	wood.roughness = 0.75
+	var dark_wood := StandardMaterial3D.new()
+	dark_wood.albedo_color = Color(0.3, 0.18, 0.1)
+	dark_wood.roughness = 0.8
+	var brass := StandardMaterial3D.new()
+	brass.albedo_color = Color(0.95, 0.72, 0.35)
+	brass.metallic = 0.9
+	brass.roughness = 0.3
+
+	var body := StaticBody3D.new()
+	body.position = pos
+	add_child(body)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.0, 2.8, 0.9)
+	shape.shape = box
+	shape.position.y = 1.4
+	body.add_child(shape)
+	_add_box(body, Vector3(2.0, 2.6, 0.9), Vector3(0, 1.4, 0), wood) # cabinet
+	_add_box(body, Vector3(2.2, 0.16, 1.0), Vector3(0, 2.78, 0), dark_wood) # crown
+	_add_box(body, Vector3(2.1, 0.12, 0.95), Vector3(0, 0.06, 0), dark_wood) # plinth
+	for side in [-1.0, 1.0]:
+		_add_box(body, Vector3(0.9, 2.2, 0.06), Vector3(side * 0.48, 1.4, 0.46), dark_wood) # doors
+		_add_box(body, Vector3(0.06, 0.22, 0.06), Vector3(side * 0.1, 1.45, 0.5), brass) # handles
+
+	var light := OmniLight3D.new()
+	light.position = Vector3(0, 3.2, 1.6)
+	light.light_color = Color(1.0, 0.78, 0.5)
+	light.light_energy = 2.2
+	light.omni_range = 7.0
+	body.add_child(light)
+	var label := Label3D.new()
+	label.text = "Guarda-roupa\n[E]"
+	label.font_size = 38
+	label.outline_size = 10
+	label.modulate = Color(1.0, 0.82, 0.55)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.position.y = 3.7
+	body.add_child(label)
+
+func _add_box(parent: Node3D, size: Vector3, offset: Vector3, material: Material) -> void:
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	mesh.mesh = box
+	mesh.material_override = material
+	mesh.position = offset
+	parent.add_child(mesh)
+
+func is_wardrobe_open() -> bool:
+	return wardrobe_panel != null
+
+## Opens the wardrobe: the hero switches to the model built from pieces and the camera closes in.
+func open_wardrobe() -> void:
+	if is_wardrobe_open():
+		return
+	style_before_wardrobe = GameState.art_style
+	if GameState.art_style != "valdoria_pieces":
+		_apply_art_style("valdoria_pieces")
+	var model: LiveHeroModel = hero.call("pieces_model")
+	model.face(WARDROBE_FACING)
+	zoom_before_wardrobe = cam_zoom
+	cam_zoom = WARDROBE_ZOOM
+	_apply_camera_mode(GameState.camera_mode)
+	wardrobe_panel = WardrobePanelScript.new()
+	add_child(wardrobe_panel)
+	wardrobe_panel.call("show_worn", GameState.worn_pieces)
+	wardrobe_panel.connect("piece_toggled", _wear_piece)
+	wardrobe_panel.connect("spin_toggled", func(on: bool) -> void: spinning_hero = on)
+	wardrobe_panel.connect("closed", close_wardrobe)
+	wardrobe_panel.connect("outfit_chosen", _wear_outfit)
+
+func close_wardrobe() -> void:
+	if not is_wardrobe_open():
+		return
+	wardrobe_panel.queue_free()
+	wardrobe_panel = null
+	spinning_hero = false
+	cam_zoom = zoom_before_wardrobe
+	_apply_camera_mode(GameState.camera_mode)
+	if style_before_wardrobe != "" and style_before_wardrobe != GameState.art_style:
+		_apply_art_style(style_before_wardrobe) # the wardrobe dresses the piece hero; back to the one being played
+
+## Armory: the hero takes the weapon (saved, carried at once; drawn if the weapon was out).
+func take_weapon(weapon_id: String) -> void:
+	hero.call("equip_weapon", weapon_id)
+	armory.set_equipped(weapon_id)
+	hud.call("set_combat_stance", hero.call("is_in_combat_stance"), GameState.art_style == "base_3d")
+
+func _wear_piece(piece: String, worn: bool) -> void:
+	var model: LiveHeroModel = hero.call("pieces_model")
+	model.wear(piece, worn)
+	GameState.worn_pieces = HeroWardrobe.pieces().filter(func(id: String) -> bool: return model.is_wearing(id))
+	GameState.save_settings()
+
+## A Model Studio outfit: exactly its pieces, with its colors.
+func _wear_outfit(outfit: Dictionary) -> void:
+	var model: LiveHeroModel = hero.call("pieces_model")
+	var worn: Array = outfit.get("worn", [])
+	var tints: Dictionary = outfit.get("tints", {})
+	for piece in HeroWardrobe.pieces():
+		model.wear(piece, worn.has(piece))
+		model.tint(piece, Color.html(str(tints.get(piece, "#ffffff"))))
+	GameState.worn_pieces = HeroWardrobe.pieces().filter(func(id: String) -> bool: return model.is_wearing(id))
+	var saved_tints := {}
+	for piece in model.piece_tints:
+		saved_tints[piece] = "#" + model.tint_of(piece).to_html(false)
+	GameState.piece_tints = saved_tints
+	GameState.save_settings()
+	wardrobe_panel.call("show_worn", GameState.worn_pieces)
+
 func _spawn_dummies() -> void:
 	for pos in [Vector3(-6.0, 0.0, -4.5), Vector3(-2.5, 0.0, -7.5)]:
 		var d := CharacterBody3D.new()
@@ -245,6 +384,9 @@ func _setup_hud() -> void:
 	hero.connect("class_changed", func(c: String, _lbl: String): hud.call("set_active_class", c))
 	hud.call("set_active_class", GameState.hero_class)
 	hud.call("set_active_style", GameState.art_style)
+	hero.connect("stance_changed", func(on: bool): hud.call("set_combat_stance", on, GameState.art_style == "base_3d"))
+	hero.connect("attack_needs_combat_stance", func(): hud.call("flash_stance_hint"))
+	hud.call("set_combat_stance", hero.call("is_in_combat_stance"), GameState.art_style == "base_3d")
 
 func _unhandled_input(event: InputEvent) -> void:
 	var focus := get_viewport().gui_get_focus_owner()
@@ -255,12 +397,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			var next := "persp34" if GameState.camera_mode == "persp26" else ("ortho" if GameState.camera_mode == "persp34" else "persp26")
 			_apply_camera_mode(next)
 		elif event.keycode == KEY_V:
-			var order := ["hades_modular", "lpc", "style1_hd2d", "style2_drakantos", "style3_chibi", "style4_fantasy"]
+			var order := ["base_3d", "valdoria_forged", "valdoria_3d", "valdoria_pieces", "hero_valdoria", "hades_modular", "lpc", "style1_hd2d", "style2_drakantos", "style3_chibi", "style4_fantasy"]
 			var idx := order.find(GameState.art_style)
 			_apply_art_style(order[(idx + 1) % order.size()])
+		elif event.keycode == KEY_E and is_wardrobe_open():
+			close_wardrobe()
+		elif event.keycode == KEY_E and weapon_in_reach != "":
+			take_weapon(weapon_in_reach)
+		elif event.keycode == KEY_E and near_wardrobe:
+			open_wardrobe()
 		elif event.keycode == KEY_E and near_portal:
 			_return_to_lobby()
-	elif event is InputEventMouseButton and event.pressed:
+	elif event is InputEventMouseButton and event.pressed and not is_wardrobe_open():
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			cam_zoom = clampf(cam_zoom - 0.1, 0.65, 1.55)
 			_apply_camera_mode(GameState.camera_mode)
@@ -292,13 +440,31 @@ func _apply_art_style(style_id: String) -> void:
 	hero.call("set_art_style", style_id)
 	if hud:
 		hud.call("set_active_style", style_id)
+		hud.call("set_combat_stance", hero.call("is_in_combat_stance"), style_id == "base_3d")
 
 func _process(delta: float) -> void:
 	if return_ring:
 		return_ring.rotation.z -= delta * 0.9
 
 	near_portal = hero.global_position.distance_to(RETURN_PORTAL_POS) < 3.2
-	hud.call("set_prompt", "← Pressione [E] para voltar ao Lobby (Reino)" if near_portal else "")
+	near_wardrobe = hero.global_position.distance_to(WARDROBE_POSITION) < WARDROBE_REACH
+	if is_wardrobe_open() and not near_wardrobe:
+		close_wardrobe()
+	if spinning_hero:
+		var model: LiveHeroModel = hero.call("pieces_model")
+		model.target_yaw += WARDROBE_SPIN_SPEED * delta
+	bestiary.react_to(hero.global_position, delta)
+	weapon_in_reach = armory.weapon_in_reach(hero.global_position)
+	armory.set_highlighted(weapon_in_reach)
+	var prompt := ""
+	if weapon_in_reach != "":
+		var taken := weapon_in_reach == armory.equipped
+		prompt = ("%s (em uso)" if taken else "Pressione [E] para pegar: %s") % armory.label_of(weapon_in_reach)
+	elif near_wardrobe and not is_wardrobe_open():
+		prompt = "Pressione [E] para abrir o guarda-roupa"
+	elif near_portal:
+		prompt = "← Pressione [E] para voltar ao Lobby (Reino)"
+	hud.call("set_prompt", prompt)
 
 	NetClient.send_position(hero.global_position, int(hero.get("facing_row")), bool(hero.get("is_moving")), "limbo", delta)
 
@@ -306,10 +472,11 @@ func _process(delta: float) -> void:
 	if GameState.camera_mode == "ortho":
 		dist = 32.0
 	var dir_offset := Vector3(0.0, 21.0, 23.0).normalized() * dist
-	var target_pos := hero.global_position + dir_offset
+	var hero_drawn_at: Vector3 = hero.call("visual_position") # smooth between physics ticks, like the hero's body
+	var target_pos := hero_drawn_at + dir_offset
 	if shake_trauma > 0.0:
 		shake_trauma = maxf(0.0, shake_trauma - delta * 2.6)
 		var amt := shake_trauma * shake_trauma * 0.45
 		target_pos += Vector3(randf_range(-amt, amt), randf_range(-amt, amt), 0.0)
 	camera.global_position = camera.global_position.lerp(target_pos, minf(1.0, delta * 9.0))
-	camera.look_at(hero.global_position + Vector3(0.0, 0.8, 0.0), Vector3.UP)
+	camera.look_at(hero_drawn_at + Vector3(0.0, 0.8, 0.0), Vector3.UP)

@@ -15,43 +15,70 @@ function makeImageData(data, width, height) {
   return { data, width, height };
 }
 
+function borderPixelIndices({ width: w, height: h }) {
+  const indices = [];
+  for (let x = 0; x < w; x++) indices.push(x, (h - 1) * w + x);
+  for (let y = 0; y < h; y++) indices.push(y * w, y * w + w - 1);
+  return indices;
+}
+
+/** The picked key colour, or the median border colour (corner pixels alone are skewed by JPEG noise). */
+function resolveBackgroundRgb(imgData, keyRgb) {
+  if (Array.isArray(keyRgb) && keyRgb.length >= 3) return keyRgb;
+  const border = borderPixelIndices(imgData);
+  return [0, 1, 2].map((ch) => {
+    const values = border.map((p) => imgData.data[p * 4 + ch]).sort((a, b) => a - b);
+    return values[values.length >> 1];
+  });
+}
+
+function colorDistance(data, p, [r, g, b]) {
+  const i = p * 4;
+  return Math.hypot(data[i] - r, data[i + 1] - g, data[i + 2] - b);
+}
+
+/**
+ * Picks the tolerance from the noise actually present along the image border. A fixed value
+ * eats dark clothes on a dark backdrop; the 99th percentile ignores the few sprite pixels
+ * that touch the border.
+ */
+export function estimateBackgroundTolerance(imgData, keyRgb = null) {
+  const bg = resolveBackgroundRgb(imgData, keyRgb);
+  const distances = borderPixelIndices(imgData)
+    .map((p) => colorDistance(imgData.data, p, bg))
+    .sort((a, b) => a - b);
+  const noise = distances[Math.floor((distances.length - 1) * 0.99)];
+  return Math.round(Math.max(8, Math.min(60, noise * 1.6 + 4)));
+}
+
+/** Share of the sprite lost to the cut-out: erased pixels whose colour was clearly not background. */
+export function measureOvercut(source, cleaned, keyRgb = null) {
+  const bg = resolveBackgroundRgb(source, keyRgb);
+  const safeDistance = estimateBackgroundTolerance(source, keyRgb) + 4;
+  let kept = 0, lost = 0;
+  for (let p = 0; p < source.width * source.height; p++) {
+    if (cleaned.data[p * 4 + 3] > 0) kept++;
+    else if (source.data[p * 4 + 3] > 20 && colorDistance(source.data, p, bg) > safeDistance) lost++;
+  }
+  return kept + lost > 0 ? lost / (kept + lost) : 0;
+}
+
 /**
  * Remove o fundo a partir das bordas usando BFS 4-conectado (protege cores escuras dentro do personagem).
- * Se `keyRgb` ([r,g,b]) for informado, usa essa cor; senão amostra a média dos 4 cantos.
+ * Se `keyRgb` ([r,g,b]) for informado, usa essa cor; senão usa a mediana da borda da imagem.
+ * `pocketMinArea` > 0 também apaga bolsões de fundo cercados pelo sprite (ex: dentro do arco da espada).
  */
-export function removeBackgroundBFS(imgData, tolerance = 34, feather = 16, keyRgb = null, defringePasses = 2) {
+export function removeBackgroundBFS(imgData, tolerance = 34, feather = 16, keyRgb = null, defringePasses = 2, pocketMinArea = 0) {
   const { width: w, height: h, data } = imgData;
   const out = new Uint8ClampedArray(data);
 
-  let bgR = 0, bgG = 0, bgB = 0;
-  if (Array.isArray(keyRgb) && keyRgb.length >= 3) {
-    [bgR, bgG, bgB] = keyRgb;
-  } else {
-    const corners = [
-      0,
-      (w - 1) * 4,
-      (h - 1) * w * 4,
-      ((h - 1) * w + (w - 1)) * 4,
-    ];
-    for (const idx of corners) {
-      bgR += data[idx];
-      bgG += data[idx + 1];
-      bgB += data[idx + 2];
-    }
-    bgR /= 4; bgG /= 4; bgB /= 4;
-  }
+  const bg = resolveBackgroundRgb(imgData, keyRgb);
 
   const isBg = new Uint8Array(w * h);
   const queue = new Int32Array(w * h);
   let qh = 0, qt = 0;
 
-  const distAt = (p) => {
-    const i = p * 4;
-    const dr = data[i] - bgR;
-    const dg = data[i + 1] - bgG;
-    const db = data[i + 2] - bgB;
-    return Math.sqrt(dr * dr + dg * dg + db * db);
-  };
+  const distAt = (p) => colorDistance(data, p, bg);
 
   const trySeed = (x, y) => {
     const p = y * w + x;
@@ -65,14 +92,32 @@ export function removeBackgroundBFS(imgData, tolerance = 34, feather = 16, keyRg
   for (let x = 0; x < w; x++) { trySeed(x, 0); trySeed(x, h - 1); }
   for (let y = 0; y < h; y++) { trySeed(0, y); trySeed(w - 1, y); }
 
-  while (qh < qt) {
-    const cur = queue[qh++];
-    const cx = cur % w;
-    const cy = (cur / w) | 0;
-    if (cx > 0) trySeed(cx - 1, cy);
-    if (cx + 1 < w) trySeed(cx + 1, cy);
-    if (cy > 0) trySeed(cx, cy - 1);
-    if (cy + 1 < h) trySeed(cx, cy + 1);
+  const flood = () => {
+    while (qh < qt) {
+      const cur = queue[qh++];
+      const cx = cur % w;
+      const cy = (cur / w) | 0;
+      if (cx > 0) trySeed(cx - 1, cy);
+      if (cx + 1 < w) trySeed(cx + 1, cy);
+      if (cy > 0) trySeed(cx, cy - 1);
+      if (cy + 1 < h) trySeed(cx, cy + 1);
+    }
+  };
+  flood();
+
+  if (pocketMinArea > 0) {
+    for (let p = 0; p < w * h; p++) {
+      if (isBg[p] || distAt(p) > tolerance) continue;
+      const start = qt;
+      trySeed(p % w, (p / w) | 0);
+      flood();
+      let distanceSum = 0;
+      for (let q = start; q < qt; q++) distanceSum += distAt(queue[q]);
+      const isFlatBackdrop = distanceSum / (qt - start) <= tolerance * 0.5;
+      // Small or off-colour regions are sprite shading, not gaps in the pose. 2 = visited, kept.
+      if (qt - start < pocketMinArea || !isFlatBackdrop) for (let q = start; q < qt; q++) isBg[queue[q]] = 2;
+    }
+    for (let p = 0; p < w * h; p++) if (isBg[p] === 2) isBg[p] = 0;
   }
 
   for (let p = 0; p < w * h; p++) {
@@ -98,6 +143,44 @@ export function removeBackgroundBFS(imgData, tolerance = 34, feather = 16, keyRg
 
   const base = makeImageData(out, w, h);
   return defringePasses > 0 ? defringeAlpha(base, defringePasses) : base;
+}
+
+/**
+ * Turns the murky rim where a cool glow (blade, slash arc) fades into the backdrop into real
+ * transparency. Walks inward from the cut edge only through pixels that gained more blue/green
+ * than red over the backdrop, so black outlines and clothes stop it.
+ */
+export function dissolveGlowFringe(source, cleaned, keyRgb = null, reach = 10, fullOpacityDistance = 120) {
+  const { width: w, height: h, data } = source;
+  const bg = resolveBackgroundRgb(source, keyRgb);
+  const out = new Uint8ClampedArray(cleaned.data);
+  const visited = new Uint8Array(w * h);
+  let front = [];
+  for (let p = 0; p < w * h; p++) if (out[p * 4 + 3] === 0) { visited[p] = 1; front.push(p); }
+
+  const isFadingGlow = (p) => {
+    const i = p * 4;
+    const coolGain = Math.min(data[i + 1] - bg[1], data[i + 2] - bg[2]);
+    return coolGain > 2 && coolGain > (data[i] - bg[0]) * 1.3 && colorDistance(data, p, bg) < fullOpacityDistance;
+  };
+
+  for (let step = 0; step < reach && front.length; step++) {
+    const next = [];
+    for (const p of front) {
+      const x = p % w;
+      const neighbors = [x > 0 ? p - 1 : -1, x + 1 < w ? p + 1 : -1, p - w, p + w];
+      for (const n of neighbors) {
+        if (n < 0 || n >= w * h || visited[n] || !isFadingGlow(n)) continue;
+        visited[n] = 1;
+        next.push(n);
+        const alpha = colorDistance(data, n, bg) / fullOpacityDistance;
+        for (let ch = 0; ch < 3; ch++) out[n * 4 + ch] = bg[ch] + (data[n * 4 + ch] - bg[ch]) / alpha;
+        out[n * 4 + 3] = Math.round(255 * alpha);
+      }
+    }
+    front = next;
+  }
+  return makeImageData(out, w, h);
 }
 
 /**
@@ -253,7 +336,7 @@ export function addCrispOutline(imgData, rgb = [20, 16, 28], thickness = 1) {
 /**
  * Analisa qualidade de um spritesheet já processado (QC Gate do estúdio).
  */
-export function analyzeSpriteQuality(frames, cellSize, rows, cols) {
+export function analyzeSpriteQuality(frames, cellSize, rows, cols, overcut = 0) {
   const issues = [];
   let emptyCount = 0;
   let haloSuspects = 0;
@@ -286,6 +369,7 @@ export function analyzeSpriteQuality(frames, cellSize, rows, cols) {
     }
   }
 
+  if (overcut > 0.01) issues.push(`O recorte comeu ${(overcut * 100).toFixed(1)}% do sprite — baixe a Tolerância ou ligue o modo automático.`);
   if (emptyCount > 0) issues.push(`${emptyCount} quadro(s) vazio(s) detectado(s).`);
   if (haloSuspects > 0) issues.push(`Possível halo residual em ${haloSuspects} quadro(s) — aumente Tolerância ou Defringe.`);
   if (maxH > 0 && minH < maxH * 0.72) issues.push(`Altura oscila muito entre quadros (${minH}px → ${maxH}px).`);
@@ -309,7 +393,8 @@ export function analyzeSpriteQuality(frames, cellSize, rows, cols) {
  * e alinha os pés na mesma linha de base.
  */
 export function sliceToAlignedFrames(srcCanvas, cols, rows, cellSize = 256, alignBottom = true, pixelArt = false, opts = {}) {
-  const { cleanSpill = true, outlinePx = 0 } = opts;
+  // keepCellAnchor: trust the sheet's own grid, so a swinging sword never shifts or rescales the body.
+  const { cleanSpill = true, outlinePx = 0, keepCellAnchor = false } = opts;
   const ctx = srcCanvas.getContext('2d');
   const cw = Math.floor(srcCanvas.width / cols);
   const ch = Math.floor(srcCanvas.height / rows);
@@ -352,7 +437,7 @@ export function sliceToAlignedFrames(srcCanvas, cols, rows, cellSize = 256, alig
   }
 
   const pad = Math.max(4, Math.round(cellSize * 0.06));
-  const scale = (cellSize - pad * 2) / maxDim;
+  const scale = keepCellAnchor ? cellSize / Math.max(cw, ch) : (cellSize - pad * 2) / maxDim;
   const frames = [];
   for (const item of cells) {
     const fc = document.createElement('canvas');
@@ -364,7 +449,7 @@ export function sliceToAlignedFrames(srcCanvas, cols, rows, cellSize = 256, alig
       const b = item.box;
       const nw = Math.max(1, Math.round(b.w * scale));
       const nh = Math.max(1, Math.round(b.h * scale));
-      const dx = Math.floor((cellSize - nw) / 2);
+      const dx = keepCellAnchor ? Math.round((cellSize - cw * scale) / 2 + b.x * scale) : Math.floor((cellSize - nw) / 2);
       const dy = alignBottom ? (cellSize - Math.max(2, Math.round(pad * 0.6)) - nh) : Math.floor((cellSize - nh) / 2);
       fctx.drawImage(item.canvas, b.x, b.y, b.w, b.h, dx, dy, nw, nh);
       if (outlinePx > 0) {

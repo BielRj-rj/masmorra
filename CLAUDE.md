@@ -10,6 +10,18 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
 
 > **Passagem entre sessões:** leia [docs/PASSAGEM.md](docs/PASSAGEM.md) antes de
 > começar (onde o trabalho parou) e atualize-o ao terminar cada tarefa.
+>
+> **Bíblia de Estilo & Especificações 3D (Godot 4):** siga obrigatoriamente
+> [docs/BIBLIA_ESTILO_3D.md](docs/BIBLIA_ESTILO_3D.md) (estilo *bright modern-fantasy*
+> semi-realista, regra "personagem limpo / Aura Nen só na engine", orçamentos de
+> polígonos/texturas, convenção `res://assets/characters/player/chr_player_base_{m,f}.glb`,
+> Style Anchor 2D→3D e checklist QA isométrico 50°).
+>
+> **Personagens e monstros 3D:** antes de modelar, gerar ou montar personagens, leia também
+> [docs/ARQUITETURA_PERSONAGEM_MODULAR.md](docs/ARQUITETURA_PERSONAGEM_MODULAR.md) (slots modulares
+> sobre um único esqueleto, troca de malha, tintas por máscara) e
+> [docs/GUIA_PROMPTS_3D.md](docs/GUIA_PROMPTS_3D.md) (regras de imagem 2D→3D e prompts de turnaround).
+> Pose de repouso: **T é o padrão** (esqueleto UAL das animações); **A é opcional**.
 
 ## Estado das Fases
 
@@ -82,7 +94,7 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
   decisão arquitetural em [ADR-0006](docs/adr/0006-migracao-cliente-godot-4.md), spec em [docs/fases/fase-godot/spec.md](docs/fases/fase-godot/spec.md), issue pai [#25](https://github.com/BielRj-rj/masmorra/issues/25) e sub-issues `#26`–`#30`.
   Estratégia enxuta: começar **apenas por Lobby (Reino 2.5D) + Mundo 0 (Limbo)** em `client-godot/` (Godot 4.8 Standard / GDScript + Forward+, câmera padrão **26° HD-2D** com troca `26°/34°/Ortho`), mantendo `src/server/` intacto e `src/client/` (Web) congelado como referência.
   Entregue: [#26](https://github.com/BielRj-rj/masmorra/issues/26) (fundação `client-godot/`, login real `/api/login` + `/api/register` + `/api/ws-ticket`, WebSocket cross-play Web↔Godot com jogadores online e chat, Lobby 2.5D com Dia/Tarde/Noite e FPS `F2`, Mundo 0 com 2 bonecos de DPS 5s e invocador de monstros; validado com import/smoke headless e teste de integração real contra `localhost:8085`).
-  Direção de arte & pipeline entregues na `v3-godot`: iluminação HD-2D calibrada (AgX, contraste quente/frio, glow HDR-only, sombras de contato em `scripts/world/lighting_presets.gd`), comparador de 4 estilos (`V`), **Criação de Personagem Modular estilo Hades + Hexágono de Aura** (`scenes/character_creator.tscn`, `modular_avatar.gd`, `aura_hexagon.gd`, `hexagon_picker.gd` — avanço parcial da [#29](https://github.com/BielRj-rj/masmorra/issues/29)) e **Masmorra Sprite Studio** (`npm run studio` em `ferramentas-arte/sprite-studio/`, porta `8086`, englobando Sprite Animator + Paper-Doll 17 camadas + Scene-to-Game + 2D→3D PBR Relight WebGL com exportação direta para `client-godot/assets/studio/`).
+  Direção de arte & pipeline entregues na `v3-godot`: iluminação HD-2D calibrada (AgX, contraste quente/frio, glow HDR-only, sombras de contato em `scripts/world/lighting_presets.gd`), comparador de 4 estilos (`V`), **Criação de Personagem Modular estilo Hades + Hexágono de Aura** (`scenes/character_creator.tscn`, `modular_avatar.gd`, `aura_hexagon.gd`, `hexagon_picker.gd` — avanço parcial da [#29](https://github.com/BielRj-rj/masmorra/issues/29)) e **Masmorra Sprite Studio** (`npm run studio` em `ferramentas-arte/sprite-studio/`, porta `8086`, englobando Sprite Animator + Paper-Doll 17 camadas + Scene-to-Game + 2D→3D PBR Relight WebGL com exportação direta para `client-godot/assets/studio/`). Primeiro personagem feito por ele: **Herói de Valdoria** (`hero_valdoria_walk` + `hero_valdoria_attack`, 4 direções × 4 quadros), estilo padrão do cliente Godot; teste visual em `client-godot/tests/verify_studio_hero.tscn`. Prova da **Sprite Forge** (cena `client-godot/tools/sprite_forge/forge.tscn`, guia em `ferramentas-arte/sprite-forge/README.md`: personagem 3D CC0 → folhas em 8 direções com capa simulada e rastro de espada) jogável em dois estilos que dividem o combo (`HeroActionState`): `valdoria_forged` (botão "Forja", sprites via `forged_animator.gd`) e `valdoria_3d` (botão "3D", modelo ao vivo via `live_hero_model.gd`); teste em `client-godot/tests/verify_forged_hero.tscn` (`HERO_STYLE=valdoria_3d` para o 3D). Estilo `valdoria_pieces` ("Peças"): herói montado dos `.glb` exportados (`assets/hero3d/`), com **guarda-roupa no Mundo 0** para trocar roupa e armadura peça por peça sobre o corpo inteiro (`HeroWardrobe`, `wardrobe_panel.gd`; teste `tests/verify_wardrobe.tscn`). **Masmorra Model Studio** (`npm run model-studio` em `ferramentas-arte/model-studio/`, porta `8087`): imagem → modelo 3D (TripoSR local ou Meshy pago), esqueleto UAL automático via Blender, ações de animação, conjuntos do herói e estilos; salva em `client-godot/assets/model_studio/`, lido em runtime pelo Bestiário do Mundo 0 (`StudioCreature`, teste `tests/verify_bestiary.tscn`). Corpos base jogáveis `assets/characters/player/chr_player_base_{m,f}.glb` cortados nos 6 slots modulares (`Slot_Head/Hair/Torso/Hands/Legs/Feet`, `blender/split_body_slots.py`; teste `tests/verify_player_base.tscn`), herói padrão (estilo `base_3d`) com locomoção sincronizada à velocidade real (`verify_locomotion.tscn`), modo calmo/ataque na tecla R (`PlayerBody`; teste `tests/verify_combat_stance.tscn`) e **Arsenal de 4 armas 3D no Mundo 0** (`WeaponRack`, `WeaponModel`, `WeaponKits`: Espada Rúnica, Cajado de Cristal, Arco Composto e Adagas Gêmeas; teste `tests/verify_armory.tscn`). Guia para escolher estilo e tema em `docs/visao/guia-de-estilos/`; para o 3D, Style Lab (`client-godot/tools/style_lab/`, 9 estilos × 3 mundos, incluindo o "MMO clássico" chibi) e página `docs/visao/guia-3d/`.
   Próxima *frontier* desbloqueada: [#27](https://github.com/BielRj-rj/masmorra/issues/27) (painel dev completo do Mundo 0), [#28](https://github.com/BielRj-rj/masmorra/issues/28) (NPCs, diálogos, save persistido e mochila no Lobby) e [#30](https://github.com/BielRj-rj/masmorra/issues/30) (export PC + touch + CI Godot).
 - **Fase 4 (Multiplayer Autoritativo + Combate Sincronizado) — planejada:**
   evoluir o WebSocket para simulação compartilhada (`src/shared/`), predição no
@@ -158,9 +170,10 @@ npm start              # roda node server.js (modo produção/local)
 | **Combate, game feel, hitstop, shake, AoE, áudio** | `arpg-combat-game-feel`, `arpg-enemy-ai-encounters` |
 | **Multiplayer, WebSocket, predição, anti-cheat** | `arpg-multiplayer-netcode`, `security-review` |
 | **HUD, menus, popovers, animações, gestos, mobile/tablet** | `emil-design-eng`, `animate`, `animation-performance`, `mobile-native`, `arpg-web-hud-controls`, `break-ui` |
+| **Modelos 3D, rig, animação de personagens/monstros (Model Studio, Godot)** | `build-rigged-game-assets` (ficha técnica + testes do asset), `image-to-3d-character`, `godot-animation` |
 | **Documentação, ADRs e glossário** | `domain-modeling`, `documentation-and-adrs`, `arpg-repo-docs-testing` |
 
-## Skills do Projeto (Compartilhadas com Todo o Time — 68 skills)
+## Skills do Projeto (Compartilhadas com Todo o Time — 71 skills)
 
 Todas as skills vivem canonicamente em `.agents/skills/` e são espelhadas em
 `.claude/skills/` via `npm run sync:skills` (arquivos reais, sem symlinks, para
@@ -190,6 +203,11 @@ funcionar igualmente no Windows e no Linux).
   `documentation-writer`, `performance-tuning`, `security-review`,
   `frontend-design`, `interface-design`, `web-design-guidelines`,
   `vercel-react-best-practices`.
+- **Modelos 3D & Animação (3 skills da comunidade):**
+  `build-rigged-game-assets` e `image-to-3d-character` (`mengto/skills`) e
+  `godot-animation` (`gamedev-skills/awesome-gamedev-agent-skills`). Os passos
+  pagos da `image-to-3d-character` (Tripo, geração de imagem) só rodam com
+  aprovação explícita de custo; prefira o Model Studio grátis (TRELLIS/InstantMesh).
 
 ## Agent skills
 

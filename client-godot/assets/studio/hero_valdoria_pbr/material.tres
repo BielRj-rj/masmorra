@@ -1,0 +1,19 @@
+[gd_resource type="StandardMaterial3D" load_steps=5 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/studio/hero_valdoria_pbr/albedo.png" id="1_albedo"]
+[ext_resource type="Texture2D" path="res://assets/studio/hero_valdoria_pbr/normal.png" id="2_normal"]
+[ext_resource type="Texture2D" path="res://assets/studio/hero_valdoria_pbr/roughness.png" id="3_rough"]
+[ext_resource type="Texture2D" path="res://assets/studio/hero_valdoria_pbr/depth.png" id="4_depth"]
+
+[resource]
+transparency = 2
+alpha_scissor_threshold = 0.45
+cull_mode = 2
+albedo_texture = ExtResource("1_albedo")
+roughness_texture = ExtResource("3_rough")
+normal_enabled = true
+normal_scale = 1.22
+normal_texture = ExtResource("2_normal")
+heightmap_enabled = true
+heightmap_scale = 2.0
+heightmap_texture = ExtResource("4_depth")

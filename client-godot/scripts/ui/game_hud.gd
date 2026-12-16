@@ -7,6 +7,8 @@ extends CanvasLayer
 ## - Controles sandbox no Mundo 0 (+Slime / +Esqueleto / +Morcego / Limpar / Zerar DPS)
 ## - Chat real integrado ao WebSocket (Enter foca / Esc desfoca sem roubar WASD)
 
+const AuraHex := preload("res://scripts/data/aura_hexagon.gd")
+
 signal camera_selected(mode: String)
 signal time_selected(mode: String)
 signal style_selected(style_id: String)
@@ -26,6 +28,8 @@ var stutter_badge: Label
 var stats_label: Label
 var status_label: Label
 var prompt_label: Label
+var stance_label: Label
+var stance_in_combat := false
 var chat_log: RichTextLabel
 var chat_input: LineEdit
 
@@ -147,6 +151,7 @@ func _build_ui() -> void:
 	right_box.offset_top = 10
 	right_box.offset_right = -10
 	right_box.offset_left = -390
+	right_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	right_box.add_theme_constant_override("separation", 6)
 	add_child(right_box)
 
@@ -172,7 +177,7 @@ func _build_ui() -> void:
 	style_lbl.text = "Arte (V):"
 	style_lbl.add_theme_font_size_override("font_size", 12)
 	style_row.add_child(style_lbl)
-	for pair in [["hades_modular", "Hades Mod"], ["lpc", "LPC"], ["style1_hd2d", "1:HD-2D"], ["style2_drakantos", "2:Drak"], ["style3_chibi", "3:Chibi"], ["style4_fantasy", "4:Hades"]]:
+	for pair in [["base_3d", "Base 3D"], ["valdoria_forged", "Forja"], ["valdoria_3d", "3D"], ["valdoria_pieces", "Peças"], ["hero_valdoria", "Herói"], ["hades_modular", "Modular"], ["lpc", "LPC"], ["style1_hd2d", "HD-2D"], ["style2_drakantos", "Drak"], ["style3_chibi", "Chibi"], ["style4_fantasy", "Hades"]]:
 		var btn := _make_btn(pair[1])
 		btn.pressed.connect(func(): style_selected.emit(pair[0]))
 		style_row.add_child(btn)
@@ -237,6 +242,20 @@ func _build_ui() -> void:
 	prompt_label.add_theme_constant_override("shadow_offset_y", 1)
 	add_child(prompt_label)
 
+	stance_label = Label.new()
+	stance_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	stance_label.offset_bottom = -128
+	stance_label.offset_top = -156
+	stance_label.offset_left = -220
+	stance_label.offset_right = 220
+	stance_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stance_label.visible = false
+	stance_label.add_theme_font_size_override("font_size", 15)
+	stance_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
+	stance_label.add_theme_constant_override("shadow_offset_x", 1)
+	stance_label.add_theme_constant_override("shadow_offset_y", 1)
+	add_child(stance_label)
+
 	# ---- Chat online no canto inferior esquerdo ----
 	var chat_panel := PanelContainer.new()
 	chat_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -287,7 +306,7 @@ func _build_ui() -> void:
 
 	var hint := Label.new()
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.text = "WASD/Dir: mover · Esq: atacar · Espaço: dash · E: portal · F2: FPS · C: câm · Roda: zoom" if is_mundo0 else "WASD/Dir: mover · Espaço: dash · E: Portal Mundo 0 · Enter: chat · F2: FPS · C: câm · N: luz"
+	hint.text = "WASD/Dir: mover · R: modo ataque · Esq: atacar · Espaço: dash · E: portal · F2: FPS · C: câm · Roda: zoom" if is_mundo0 else "WASD/Dir: mover · R: sacar/guardar arma · Espaço: dash · E: Portal Mundo 0 · Enter: chat · F2: FPS · C: câm · N: luz"
 	hint.add_theme_font_size_override("font_size", 11)
 	hint.add_theme_color_override("font_color", Color(0.92, 0.95, 1.0, 0.9))
 	hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
@@ -352,6 +371,27 @@ func set_prompt(text: String) -> void:
 		return
 	prompt_label.text = text
 	prompt_label.visible = text != ""
+
+## The hero's weapon stance (only the base 3D body has one; available = false hides the badge).
+func set_combat_stance(in_combat: bool, available: bool = true) -> void:
+	stance_in_combat = in_combat
+	stance_label.visible = available
+	stance_label.modulate = Color.WHITE
+	var weapon := AuraHex.find_by_id(AuraHex.WEAPONS, str(GameState.avatar_config.get("weapon", "wpn_sword")))
+	var weapon_label := str(weapon.get("label", "arma"))
+	stance_label.text = ("Modo ataque · %s · R guarda" if in_combat else "Modo calmo · R puxa: %s") % weapon_label
+	stance_label.add_theme_color_override("font_color", Color(1.0, 0.5, 0.38) if in_combat else Color(0.72, 0.9, 1.0))
+
+## Clicked to attack with the weapon on the back: the badge blinks with the key to press.
+func flash_stance_hint() -> void:
+	stance_label.visible = true
+	stance_label.text = "Aperte R para puxar a arma e atacar"
+	stance_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
+	var tween := stance_label.create_tween()
+	stance_label.modulate = Color(1.4, 1.4, 1.4)
+	tween.tween_property(stance_label, "modulate", Color.WHITE, 0.35)
+	tween.tween_interval(1.2)
+	tween.tween_callback(func(): set_combat_stance(stance_in_combat, stance_label.visible))
 
 func set_active_camera(mode: String) -> void:
 	for k in cam_buttons:

@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Masmorra — Protótipo Comparativo: 2D vs 2.5D vs 3D Isométrico</title>
+<style>
+  :root {
+    --bg: #0c1018;
+    --panel: #141b28;
+    --panel-2: #1a2334;
+    --border: #2a3750;
+    --text: #e8eef8;
+    --muted: #9aa9c2;
+    --accent: #38bdf8;
+    --gold: #f5b942;
+    --green: #34d399;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow-x: hidden;
+  }
+  .app {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 8px 4px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: linear-gradient(135deg, #131c2c, #192438);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+  }
+  .title-block h1 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    background: rgba(56, 189, 248, 0.16);
+    color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .title-block p {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-group {
+    display: inline-flex;
+    background: #0e1420;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 3px;
+    gap: 3px;
+  }
+  button {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+    white-space: nowrap;
+  }
+  button:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+  button.active {
+    background: rgba(56, 189, 248, 0.18);
+    color: #fff;
+    border-color: rgba(56, 189, 248, 0.45);
+  }
+  .action-btn {
+    background: var(--panel-2);
+    border-color: var(--border);
+    color: var(--text);
+  }
+  .action-btn:hover { background: #222f46; }
+  .action-btn.gold { border-color: rgba(245, 185, 66, 0.45); color: #fde68a; }
+
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .keys { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  kbd {
+    display: inline-block;
+    background: #0c121d;
+    border: 1px solid #334563;
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    padding: 1px 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: var(--text);
+    margin-right: 3px;
+  }
+  .cam-readout {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .grid.single {
+    grid-template-columns: 1fr;
+  }
+  @media (max-width: 660px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .card.hidden { display: none; }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 11px;
+    min-height: 54px;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+    gap: 6px;
+  }
+  .card-title {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .card-title strong {
+    font-size: 13px;
+    color: #fff;
+  }
+  .card-title span {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .tag-2d { background: rgba(52, 211, 153, 0.14); color: var(--green); border: 1px solid rgba(52,211,153,0.35); }
+  .tag-25d { background: rgba(245, 185, 66, 0.14); color: var(--gold); border: 1px solid rgba(245,185,66,0.35); }
+  .tag-3d { background: rgba(56, 189, 248, 0.14); color: var(--accent); border: 1px solid rgba(56,189,248,0.35); }
+
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    min-height: 210px;
+    aspect-ratio: 4 / 3;
+    background: #0a1424;
+    overflow: hidden;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .js-warn {
+    background: rgba(245, 185, 66, 0.14);
+    border: 1px solid rgba(245, 185, 66, 0.45);
+    color: #fde68a;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .grid.single .stage-wrap {
+    aspect-ratio: 16 / 9;
+    max-height: 540px;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .hud-pill {
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    background: rgba(10, 15, 25, 0.72);
+    backdrop-filter: blur(4px);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: #dbeafe;
+    font-size: 10px;
+    padding: 3px 6px;
+    border-radius: 5px;
+    pointer-events: none;
+  }
+  .hud-pill.right {
+    left: auto;
+    right: 8px;
+  }
+
+  .card-body {
+    padding: 11px 13px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .spec-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .mini-chip {
+    background: #0e1420;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 7px;
+    font-size: 11px;
+    color: #cbd5e1;
+  }
+  .pros-cons {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .pro { color: #86efac; }
+  .con { color: #fda4af; }
+  .meter-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 2px;
+    padding-top: 7px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .dots { display: inline-flex; gap: 3px; }
+  .dot {
+    width: 12px;
+    height: 5px;
+    border-radius: 3px;
+    background: #233047;
+  }
+  .dot.on-green { background: var(--green); }
+  .dot.on-gold { background: var(--gold); }
+  .dot.on-rose { background: var(--rose); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-block">
+      <h1>Masmorra — Protótipo dos 3 Estilos Visuais <span class="badge">Interativo</span></h1>
+      <p>Mesmo porto, mesmo herói com Aura, mesmo barco e mesmos monstros — renderizados em tempo real nos 3 estilos para decidir.</p>
+    </div>
+    <div class="toolbar">
+      <div class="btn-group" id="modeTabs">
+        <button data-mode="all" class="active">3 Lado a Lado</button>
+        <button data-mode="2d">Só 2D</button>
+        <button data-mode="25d">Só 2.5D</button>
+        <button data-mode="3d">Só 3D Iso</button>
+      </div>
+      <button class="action-btn gold" id="btnLighting">☀ Dia</button>
+      <button class="action-btn" id="btnAutoOrbit">↻ Auto-Girar: OFF</button>
+    </div>
+  </header>
+
+  <div class="js-warn" id="jsWarn">
+    <strong>⚠️ Os protótipos não apareceram?</strong> Você provavelmente abriu este arquivo direto na <strong>prévia do WhatsApp, Telegram, Google Drive ou Arquivos do celular</strong> — esses apps bloqueiam animações por segurança. <strong>Baixe o arquivo no PC e dê dois cliques para abrir no Chrome, Edge ou Safari</strong> (ou peça o link online).
+  </div>
+
+  <div class="controls-bar">
+    <div class="keys">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Andar 360°</span>
+      <span><kbd>Espaço</kbd> ou <strong>Clique</strong> Golpe de Aura</span>
+      <span><kbd>Q</kbd><kbd>E</kbd> Girar câmera (2.5D e 3D)</span>
+      <span><kbd>+</kbd><kbd>-</kbd> Zoom</span>
+    </div>
+    <div class="cam-readout">
+      <button class="action-btn" id="btnRotL">⟲ Girar Esq</button>
+      <button class="action-btn" id="btnRotR">⟳ Girar Dir</button>
+      <button class="action-btn" id="btnAttack">⚔ Atacar</button>
+    </div>
+  </div>
+
+  <main class="grid" id="grid">
+    <!-- 2D CARD -->
+    <section class="card" data-view="2d">
+      <div class="card-head">
+        <div class="card-title">
+          <strong>1. 2D Top-Down</strong>
+          <span>Drakantos • Pixel Art 3/4</span>
+        </div>
+        <span class="tag tag-2d">Fixa</span>
+      </div>
+      <div class="stage-wrap">
+        <canvas id="cv2d" width="640" height="480"></canvas>
+        <div class="hud-pill">Y-Sort + Luz 2D</div>
+        <div class="hud-pill right" id="hud2d">Fixo</div>
+      </div>
+      <div class="card-body">
+        <div class="spec-row">
+          <span class="mini-chip">Cenário: 2D</span>
+          <span class="mini-chip">Personagem: Sprite 2D</span>
+          <span class="mini-chip">Rotação: Não</span>
+        </div>
+        <div class="pros-cons">
+          <div class="pro">✓ Reaproveita 100% do Masmorra atual; mais rápido de criar ilhas, monstros e skins em dupla.</div>
+          <div class="con">✗ Câmera sempre no mesmo ângulo; sem sensação de relevo real ao girar o mapa.</div>
+        </div>
+        <div class="meter-row">
+          <span>Velocidade p/ 2 pessoas criarem conteúdo</span>
+          <span class="dots"><i class="dot on-green"></i><i class="dot on-green"></i><i class="dot on-green"></i><i class="dot on-green"></i><i class="dot on-green"></i></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2.5D CARD -->
+    <section class="card" data-view="25d">
+      <div class="card-head">
+        <div class="card-title">
+          <strong>2. 2.5D Híbrido</strong>
+          <span>Ragnarok • Mundo 3D + 2D</span>
+        </div>
+        <span class="tag tag-25d">360°</span>
+      </div>
+      <div class="stage-wrap">
+        <canvas id="cv25d" width="640" height="480"></canvas>
+        <div class="hud-pill">3D + Billboards</div>
+        <div class="hud-pill right" id="hud25d">45°</div>
+      </div>
+      <div class="card-body">
+        <div class="spec-row">
+          <span class="mini-chip">Cenário: 3D real</span>
+          <span class="mini-chip">Personagem: Sprite 2D</span>
+          <span class="mini-chip">Rotação: 360°</span>
+        </div>
+        <div class="pros-cons">
+          <div class="pro">✓ Câmera gira livremente, relevo/rampas reais, charme clássico de Ragnarok e reaproveita sprites 2D!</div>
+          <div class="con">✗ Precisa montar mapas e prédios em 3D (mais trabalho de cenário que o 2D puro).</div>
+        </div>
+        <div class="meter-row">
+          <span>Velocidade p/ 2 pessoas criarem conteúdo</span>
+          <span class="dots"><i class="dot on-gold"></i><i class="dot on-gold"></i><i class="dot on-gold"></i><i class="dot"></i><i class="dot"></i></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3D ISO CARD -->
+    <section class="card" data-view="3d">
+      <div class="card-head">
+        <div class="card-title">
+          <strong>3. 3D Isométrico</strong>
+          <span>Tales of Pirates • Low-Poly</span>
+        </div>
+        <span class="tag tag-3d">360°</span>
+      </div>
+      <div class="stage-wrap">
+        <canvas id="cv3d" width="640" height="480"></canvas>
+        <div class="hud-pill">Tudo 3D Low-Poly</div>
+        <div class="hud-pill right" id="hud3d">45°</div>
+      </div>
+      <div class="card-body">
+        <div class="spec-row">
+          <span class="mini-chip">Cenário: 3D real</span>
+          <span class="mini-chip">Personagem: 3D Low-Poly</span>
+          <span class="mini-chip">Rotação: 360°</span>
+        </div>
+        <div class="pros-cons">
+          <div class="pro">✓ Visual exato de Tales of Pirates / Albion; barcos, armas e armaduras mudam em 3D de verdade.</div>
+          <div class="con">✗ Exige modelar, texturizar e animar TUDO em 3D (muito mais trabalhoso para uma dupla).</div>
+        </div>
+        <div class="meter-row">
+          <span>Velocidade p/ 2 pessoas criarem conteúdo</span>
+          <span class="dots"><i class="dot on-rose"></i><i class="dot on-rose"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i></span>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const jsWarn = document.getElementById('jsWarn');
+  if (jsWarn) jsWarn.style.display = 'none';
+  // =========================================================
+  // SHARED LIVE WORLD (same port island rendered 3 ways)
+  // Coordinates: x, z in [-7..7], y = elevation (up)
+  // =========================================================
+  const WORLD_MIN = -6.2, WORLD_MAX = 6.2;
+
+  const state = {
+    t: 0,
+    sunset: false,
+    autoOrbit: false,
+    yaw: Math.PI * 0.25, // 45 deg classic isometric
+    pitch: 0.62,         // ~35.5 deg
+    zoom: 1.0,
+    keys: Object.create(null),
+    hero: {
+      x: 0.1,
+      z: 0.9,
+      angle: 0.5,
+      walkPhase: 0,
+      moving: false,
+      attackTimer: 0,
+      attackMax: 0.32,
+      auraPulse: 0
+    },
+    slimes: [
+      { x: 2.3, z: -0.4, baseX: 2.3, baseZ: -0.4, phase: 0.0, hit: 0, color: '#38bdf8', dark: '#0284c7' },
+      { x: -2.2, z: 1.5, baseX: -2.2, baseZ: 1.5, phase: 2.1, hit: 0, color: '#a78bfa', dark: '#6d28d9' },
+      { x: 1.4, z: 2.6, baseX: 1.4, baseZ: 2.6, phase: 4.0, hit: 0, color: '#34d399', dark: '#059669' }
+    ],
+    particles: [],
+    rotNotice2d: 0
+  };
+
+  // Terrain elevation function (real heightfield for 2.5D and 3D!)
+  function terrainHeight(x, z) {
+    // Ocean on the south/east corner (z > 3.2 or x > 4.2)
+    const waterDist = Math.max(z - 3.0, x - 4.0);
+    if (waterDist > 0.6) return -0.55;
+    if (waterDist > 0) return -0.55 * (waterDist / 0.6);
+
+    // Raised stone plaza in the north-west (x in [-4.5..1.5], z in [-4.5..-0.8])
+    const px = clamp((x - (-1.4)) / 2.6, -1, 1);
+    const pz = clamp((z - (-2.6)) / 1.9, -1, 1);
+    const dx = Math.max(0, Math.abs(x + 1.4) - 2.0);
+    const dz = Math.max(0, Math.abs(z + 2.6) - 1.3);
+    const d = Math.hypot(dx, dz);
+    if (d < 0.9) {
+      const h = smoothstep(0.9, 0.0, d) * 0.72;
+      return h;
+    }
+    return 0.0;
+  }
+
+  function terrainType(x, z) {
+    if (z > 3.35 || x > 4.35) return 'water';
+    if (z > 2.45 || x > 3.55) return 'sand';
+    if (x > -3.7 && x < 0.9 && z > -4.2 && z < -1.1) return 'stone';
+    // Cobble path from plaza down to dock
+    if (Math.abs(x - 0.0) < 0.75 && z >= -1.2 && z <= 3.1) return 'path';
+    return 'grass';
+  }
+
+  // Static props
+  const PROPS = {
+    tavern: { x: -2.4, z: -2.9, w: 2.1, d: 1.8, h: 1.7 },
+    tower:  { x: 1.1, z: -3.2, r: 0.75, h: 2.6 },
+    portal: { x: -0.4, z: -1.8 }, // Glowing Aura Crystal / Portal
+    pier:   { x: 0.0, z: 3.1, w: 1.25, len: 2.5 },
+    ship:   { x: 2.3, z: 4.55 },
+    trees: [
+      { x: -4.1, z: -0.2, kind: 'pine', s: 1.05 },
+      { x: -3.6, z: 2.0, kind: 'palm', s: 1.0 },
+      { x: 3.1, z: -2.2, kind: 'pine', s: 0.95 },
+      { x: 3.0, z: 1.6, kind: 'palm', s: 1.08 },
+      { x: -1.6, z: 2.55, kind: 'palm', s: 0.92 }
+    ]
+  };
+
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function smoothstep(e0, e1, x) {
+    const t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  function triggerAttack() {
+    const h = state.hero;
+    if (h.attackTimer > 0.08) return;
+    h.attackTimer = h.attackMax;
+    const fx = h.x + Math.cos(h.angle) * 1.05;
+    const fz = h.z + Math.sin(h.angle) * 1.05;
+    for (const s of state.slimes) {
+      const dist = Math.hypot(s.x - fx, s.z - fz);
+      if (dist < 1.55) {
+        s.hit = 0.28;
+      }
+    }
+    for (let i = 0; i < 14; i++) {
+      const a = h.angle + (Math.random() - 0.5) * 1.6;
+      const spd = 1.6 + Math.random() * 2.4;
+      state.particles.push({
+        x: h.x + Math.cos(a) * 0.5,
+        y: terrainHeight(h.x, h.z) + 0.55,
+        z: h.z + Math.sin(a) * 0.5,
+        vx: Math.cos(a) * spd,
+        vy: 1.2 + Math.random() * 1.6,
+        vz: Math.sin(a) * spd,
+        life: 0.45 + Math.random() * 0.2,
+        maxLife: 0.65,
+        color: i % 2 === 0 ? '#38bdf8' : '#fde047'
+      });
+    }
+  }
+
+  // Colliders for walking
+  function resolveHeroPos(nx, nz) {
+    // Allow walking onto the wooden pier!
+    const onPier = Math.abs(nx - PROPS.pier.x) < 0.52 && nz > 2.4 && nz < 5.25;
+    if (!onPier) {
+      nx = clamp(nx, -4.6, 3.6);
+      nz = clamp(nz, -4.4, 2.95);
+    } else {
+      nx = clamp(nx, -0.5, 0.5);
+      nz = clamp(nz, -4.4, 5.2);
+    }
+    // Keep outside tavern box
+    const tv = PROPS.tavern;
+    const pad = 0.38;
+    if (nx > tv.x - tv.w / 2 - pad && nx < tv.x + tv.w / 2 + pad &&
+        nz > tv.z - tv.d / 2 - pad && nz < tv.z + tv.d / 2 + pad) {
+      const dl = Math.abs(nx - (tv.x - tv.w / 2 - pad));
+      const dr = Math.abs(nx - (tv.x + tv.w / 2 + pad));
+      const dt = Math.abs(nz - (tv.z - tv.d / 2 - pad));
+      const db = Math.abs(nz - (tv.z + tv.d / 2 + pad));
+      const m = Math.min(dl, dr, dt, db);
+      if (m === dl) nx = tv.x - tv.w / 2 - pad;
+      else if (m === dr) nx = tv.x + tv.w / 2 + pad;
+      else if (m === dt) nz = tv.z - tv.d / 2 - pad;
+      else nz = tv.z + tv.d / 2 + pad;
+    }
+    // Keep outside tower circle
+    const tw = PROPS.tower;
+    const tdx = nx - tw.x, tdz = nz - tw.z;
+    const td = Math.hypot(tdx, tdz);
+    if (td < tw.r + 0.35 && td > 0.001) {
+      nx = tw.x + (tdx / td) * (tw.r + 0.35);
+      nz = tw.z + (tdz / td) * (tw.r + 0.35);
+    }
+    return [nx, nz];
+  }
+
+  function update(dt) {
+    state.t += dt;
+    if (state.autoOrbit) state.yaw += dt * 0.45;
+    if (state.keys['q']) { state.yaw -= dt * 1.5; state.rotNotice2d = 1.0; }
+    if (state.keys['e']) { state.yaw += dt * 1.5; state.rotNotice2d = 1.0; }
+    if (state.rotNotice2d > 0) state.rotNotice2d = Math.max(0, state.rotNotice2d - dt);
+
+    // Movement relative to screen (intuitive in 2D and matches current 3D/2.5D yaw)
+    let ix = 0, iz = 0;
+    if (state.keys['w'] || state.keys['arrowup']) iz -= 1;
+    if (state.keys['s'] || state.keys['arrowdown']) iz += 1;
+    if (state.keys['a'] || state.keys['arrowleft']) ix -= 1;
+    if (state.keys['d'] || state.keys['arrowright']) ix += 1;
+
+    const h = state.hero;
+    h.auraPulse += dt * 3.2;
+    if (h.attackTimer > 0) h.attackTimer = Math.max(0, h.attackTimer - dt);
+
+    if (ix !== 0 || iz !== 0) {
+      const len = Math.hypot(ix, iz);
+      ix /= len; iz /= len;
+      const spd = 3.1;
+      const [nx, nz] = resolveHeroPos(h.x + ix * spd * dt, h.z + iz * spd * dt);
+      h.x = nx; h.z = nz;
+      h.angle = Math.atan2(iz, ix);
+      h.moving = true;
+      h.walkPhase += dt * 10;
+    } else {
+      h.moving = false;
+    }
+
+    // Slimes gentle patrol + hop
+    for (const s of state.slimes) {
+      s.phase += dt * 2.4;
+      s.x = s.baseX + Math.cos(s.phase * 0.55) * 0.42;
+      s.z = s.baseZ + Math.sin(s.phase * 0.45) * 0.35;
+      if (s.hit > 0) s.hit = Math.max(0, s.hit - dt);
+    }
+
+    // Particles
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) { state.particles.splice(i, 1); continue; }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
+      p.vy -= 5.2 * dt;
+    }
+  }
+
+  // =========================================================
+  // COLOR / SHADING HELPERS
+  // =========================================================
+  function hexToRgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function shadeColor(hex, factor, sunsetTint = false) {
+    let [r, g, b] = hexToRgb(hex);
+    if (sunsetTint) {
+      r = Math.min(255, r * 1.15 + 16);
+      g = g * 0.88 + 4;
+      b = b * 0.78 + 14;
+    }
+    r = clamp(Math.round(r * factor), 0, 255);
+    g = clamp(Math.round(g * factor), 0, 255);
+    b = clamp(Math.round(b * factor), 0, 255);
+    return `rgb(${r},${g},${b})`;
+  }
+
+  // =========================================================
+  // SHARED 2D PIXEL-ART STYLE SPRITE PAINTER (used by 2D & 2.5D)
+  // =========================================================
+  function drawHeroSprite2D(ctx, sx, sy, scale, facingRelCam, walkPhase, moving, attackT, attackMax, auraPulse) {
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(scale, scale);
+
+    // Nen Aura ring at feet
+    const pulse = 1 + Math.sin(auraPulse) * 0.08;
+    ctx.save();
+    ctx.scale(1, 0.52);
+    ctx.beginPath();
+    ctx.arc(0, 4, 21 * pulse, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+    ctx.fill();
+    ctx.restore();
+
+    // Soft ground shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.34)';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 13, 6.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const bob = moving ? Math.abs(Math.sin(walkPhase)) * 3.5 : Math.sin(auraPulse * 0.6) * 0.8;
+    const legSwing = moving ? Math.sin(walkPhase) * 3.5 : 0;
+
+    // Normalize facing into 4 directions (0=right, 1=front, 2=left, 3=back)
+    const a = ((facingRelCam % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    const dir = (a >= Math.PI * 0.25 && a < Math.PI * 0.75) ? 'front'
+      : (a >= Math.PI * 0.75 && a < Math.PI * 1.25) ? 'left'
+      : (a >= Math.PI * 1.25 && a < Math.PI * 1.75) ? 'back' : 'right';
+
+    ctx.translate(0, -bob);
+
+    // Cape behind if facing front/side
+    if (dir !== 'back') {
+      ctx.fillStyle = '#be123c';
+      ctx.beginPath();
+      ctx.moveTo(-9, -24);
+      ctx.lineTo(9, -24);
+      ctx.lineTo(12, -5);
+      ctx.lineTo(-12, -5);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Boots / legs
+    ctx.fillStyle = '#3b2416';
+    ctx.fillRect(-7, -9 + legSwing * 0.5, 5, 9);
+    ctx.fillRect(2, -9 - legSwing * 0.5, 5, 9);
+
+    // Tunic / armor body
+    ctx.fillStyle = '#1e3a5f';
+    ctx.fillRect(-9, -25, 18, 17);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-9, -15, 18, 3); // aura belt
+    ctx.fillStyle = '#f5b942';
+    ctx.fillRect(-2, -16, 4, 5); // buckle
+
+    // Cape on top if facing back
+    if (dir === 'back') {
+      ctx.fillStyle = '#e11d48';
+      ctx.beginPath();
+      ctx.moveTo(-10, -25);
+      ctx.lineTo(10, -25);
+      ctx.lineTo(13, -5);
+      ctx.lineTo(-13, -5);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Head
+    ctx.fillStyle = '#fcd5b5';
+    ctx.fillRect(-8, -39, 16, 14);
+    // Hair
+    ctx.fillStyle = '#1f2937';
+    ctx.fillRect(-9, -42, 18, 6);
+    if (dir === 'back') {
+      ctx.fillRect(-9, -38, 18, 11);
+    } else if (dir === 'front') {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-5, -33, 3, 3);
+      ctx.fillRect(2, -33, 3, 3);
+    } else if (dir === 'right') {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(3, -33, 3, 3);
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(-9, -38, 5, 8);
+    } else {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-6, -33, 3, 3);
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(4, -38, 5, 8);
+    }
+
+    // Adventurer headband / pirate feather accent
+    ctx.fillStyle = '#f5b942';
+    ctx.fillRect(-9, -39, 18, 2.5);
+
+    // Sword + slash arc
+    const swSide = dir === 'left' ? -1 : 1;
+    ctx.save();
+    ctx.translate(swSide * 10, -18);
+    const swing = attackT > 0 ? (1 - attackT / attackMax) * 2.4 - 1.1 : -0.35;
+    ctx.rotate(swSide * swing);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(-2, -18, 4, 18);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-1, -17, 2, 15);
+    ctx.fillStyle = '#f5b942';
+    ctx.fillRect(-5, -2, 10, 3);
+    ctx.restore();
+
+    if (attackT > 0) {
+      const p = 1 - attackT / attackMax;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - p * 1.05);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(0, -14, 24 + p * 8, facingRelCam - 0.9, facingRelCam + 0.9);
+      ctx.stroke();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, -14, 26 + p * 8, facingRelCam - 0.7, facingRelCam + 0.7);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function drawSlimeSprite2D(ctx, sx, sy, scale, s) {
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(scale, scale);
+    const hop = Math.max(0, Math.sin(s.phase * 1.8)) * 7;
+    const squash = hop > 0.5 ? 0.92 : 1.08;
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 13 * squash, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.translate(0, -hop);
+    ctx.scale(squash, 1 / squash);
+    ctx.fillStyle = s.hit > 0 ? '#ffffff' : s.color;
+    ctx.beginPath();
+    ctx.arc(0, -8, 12, Math.PI, 0);
+    ctx.lineTo(12, 0);
+    ctx.quadraticCurveTo(0, 4, -12, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = s.hit > 0 ? '#fde047' : s.dark;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Highlight + eyes
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.beginPath();
+    ctx.ellipse(-4, -13, 3.5, 2, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-5, -9, 3, 3.5);
+    ctx.fillRect(2, -9, 3, 3.5);
+    ctx.restore();
+  }
+
+  function drawTreeSprite2D(ctx, sx, sy, scale, kind, t) {
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(scale, scale);
+    const sway = Math.sin(t * 2 + sx * 0.03) * 2.5;
+    ctx.fillStyle = 'rgba(0,0,0,0.26)';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 18, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (kind === 'pine') {
+      ctx.fillStyle = '#5c3a21';
+      ctx.fillRect(-5, -18, 10, 18);
+      const layers = [
+        { y: -14, w: 24, h: 20, c: '#166534' },
+        { y: -27, w: 19, h: 19, c: '#15803d' },
+        { y: -39, w: 13, h: 16, c: '#22c55e' }
+      ];
+      for (const L of layers) {
+        ctx.fillStyle = L.c;
+        ctx.beginPath();
+        ctx.moveTo(sway * 0.5, L.y - L.h);
+        ctx.lineTo(-L.w, L.y);
+        ctx.lineTo(L.w, L.y);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else {
+      // Palm tree
+      ctx.strokeStyle = '#7c4a26';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(6 + sway * 0.4, -22, 10 + sway, -42);
+      ctx.stroke();
+      const tx = 10 + sway, ty = -42;
+      const fronds = [-2.5, -1.7, -0.7, 0.2, 1.1];
+      ctx.fillStyle = '#16a34a';
+      for (const fa of fronds) {
+        ctx.save();
+        ctx.translate(tx, ty);
+        ctx.rotate(fa + sway * 0.02);
+        ctx.beginPath();
+        ctx.ellipse(14, 0, 15, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  // =========================================================
+  // RENDERER 1: 2D TOP-DOWN / 3/4 (Drakantos style)
+  // =========================================================
+  function render2D(canvas) {
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const scale = Math.min(W, H) / 11.2 * state.zoom;
+    const cx = W * 0.5, cy = H * 0.52;
+    const to2D = (wx, wz, wy = 0) => [
+      cx + (wx - state.hero.x * 0.22) * scale,
+      cy + (wz - state.hero.z * 0.22) * scale * 0.86 - wy * scale * 0.55
+    ];
+
+    // Sky / Ocean backdrop
+    ctx.fillStyle = state.sunset ? '#1b3556' : '#155e8a';
+    ctx.fillRect(0, 0, W, H);
+
+    // Animated water waves
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.24)';
+    ctx.lineWidth = 2;
+    for (let i = -6; i <= 7; i++) {
+      for (let j = -5; j <= 6; j++) {
+        if (terrainType(i, j) !== 'water') continue;
+        const [wx, wy] = to2D(i, j);
+        const shift = Math.sin(state.t * 2.4 + i + j) * 6;
+        ctx.beginPath();
+        ctx.moveTo(wx - 12 + shift, wy);
+        ctx.quadraticCurveTo(wx + shift, wy - 4, wx + 12 + shift, wy);
+        ctx.stroke();
+      }
+    }
+
+    // Tile grid ground (classic 2D Drakantos / pixel-tile feel)
+    const step = 0.65;
+    for (let z = -5.2; z <= 5.5; z += step) {
+      for (let x = -5.4; x <= 5.4; x += step) {
+        const typ = terrainType(x, z);
+        if (typ === 'water') continue;
+        const [sx, sy] = to2D(x, z);
+        const tw = step * scale + 1.2;
+        const th = step * scale * 0.86 + 1.2;
+        const checker = ((Math.round(x * 2) + Math.round(z * 2)) & 1) ? 1.03 : 0.97;
+        const elev = terrainHeight(x, z);
+        let col = '#3b8c4c';
+        if (typ === 'sand') col = '#d9b574';
+        else if (typ === 'stone') col = '#7a8799';
+        else if (typ === 'path') col = '#b09872';
+
+        // Cliff edge face under elevated plaza (2D 3/4 trick!)
+        if (elev > 0.2 && terrainHeight(x, z + step) < elev - 0.15) {
+          ctx.fillStyle = shadeColor('#475569', 0.85, state.sunset);
+          ctx.fillRect(sx - tw / 2, sy - th / 2 + 4, tw, th * 0.95);
+        }
+        ctx.fillStyle = shadeColor(col, checker, state.sunset);
+        ctx.fillRect(sx - tw / 2, sy - th / 2 - elev * scale * 0.45, tw, th);
+
+        // Tile grout/flower details
+        if (typ === 'stone') {
+          ctx.strokeStyle = 'rgba(15,23,42,0.22)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(sx - tw / 2, sy - th / 2 - elev * scale * 0.45, tw, th);
+        } else if (typ === 'grass' && ((Math.round(x * 7) * 13 + Math.round(z * 11)) % 7 === 0)) {
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(sx - 1.5, sy - 1.5, 3, 3);
+        }
+      }
+    }
+
+    // Wooden pier (2D flat planks + posts)
+    {
+      const p = PROPS.pier;
+      const [px, py] = to2D(p.x, p.z + p.len * 0.5);
+      const pw = p.w * scale;
+      const ph = p.len * scale * 0.86;
+      ctx.fillStyle = shadeColor('#5c3a21', 0.8, state.sunset);
+      ctx.fillRect(px - pw / 2, py - ph / 2 + 7, pw, ph);
+      ctx.fillStyle = shadeColor('#9a6539', 1.0, state.sunset);
+      ctx.fillRect(px - pw / 2, py - ph / 2, pw, ph);
+      ctx.strokeStyle = '#5c3a21';
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 8; i++) {
+        const y = py - ph / 2 + (i + 0.5) * (ph / 8);
+        ctx.beginPath(); ctx.moveTo(px - pw / 2, y); ctx.lineTo(px + pw / 2, y); ctx.stroke();
+      }
+    }
+
+    // Y-sorted renderables (classic 2D painter order by Z)
+    const drawList = [];
+
+    // Tavern (2D 3/4 building)
+    drawList.push({
+      z: PROPS.tavern.z + PROPS.tavern.d * 0.45,
+      draw: () => {
+        const tv = PROPS.tavern;
+        const elev = terrainHeight(tv.x, tv.z);
+        const [bx, by] = to2D(tv.x, tv.z, elev);
+        const bw = tv.w * scale, bh = tv.h * scale * 0.65;
+        const u = scale * 0.032;
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.fillRect(bx - bw / 2 + 5 * u, by - 2 * u, bw, 12 * u);
+        ctx.fillStyle = shadeColor('#d6c4a5', 1.0, state.sunset);
+        ctx.fillRect(bx - bw / 2, by - bh, bw, bh);
+        ctx.strokeStyle = '#4a3525';
+        ctx.lineWidth = Math.max(1.2, 1.4 * u);
+        ctx.strokeRect(bx - bw / 2, by - bh, bw, bh);
+        ctx.fillStyle = '#5c3a21';
+        ctx.fillRect(bx - 7 * u, by - 18 * u, 14 * u, 18 * u);
+        ctx.fillStyle = state.sunset ? '#fde047' : '#bae6fd';
+        ctx.fillRect(bx - bw * 0.36, by - bh * 0.62, 11 * u, 10 * u);
+        ctx.fillRect(bx + bw * 0.16, by - bh * 0.62, 11 * u, 10 * u);
+        ctx.fillStyle = shadeColor('#b91c1c', 1.0, state.sunset);
+        ctx.beginPath();
+        ctx.moveTo(bx - bw * 0.58, by - bh + 2 * u);
+        ctx.lineTo(bx, by - bh - 22 * u);
+        ctx.lineTo(bx + bw * 0.58, by - bh + 2 * u);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#7f1d1d';
+        ctx.stroke();
+      }
+    });
+
+    // Watchtower
+    drawList.push({
+      z: PROPS.tower.z + 0.5,
+      draw: () => {
+        const tw = PROPS.tower;
+        const elev = terrainHeight(tw.x, tw.z);
+        const [tx, ty] = to2D(tw.x, tw.z, elev);
+        const r = tw.r * scale * 0.82;
+        const h = tw.h * scale * 0.58;
+        ctx.fillStyle = shadeColor('#64748b', 1.0, state.sunset);
+        ctx.fillRect(tx - r, ty - h, r * 2, h);
+        ctx.fillStyle = shadeColor('#94a3b8', 1.0, state.sunset);
+        ctx.fillRect(tx - r, ty - h, r * 0.65, h);
+        // Cone roof
+        ctx.fillStyle = shadeColor('#1d4ed8', 1.0, state.sunset);
+        ctx.beginPath();
+        ctx.moveTo(tx - r * 1.25, ty - h + 2);
+        ctx.lineTo(tx, ty - h - r * 1.45);
+        ctx.lineTo(tx + r * 1.25, ty - h + 2);
+        ctx.closePath();
+        ctx.fill();
+      }
+    });
+
+    // Aura Portal Crystal
+    drawList.push({
+      z: PROPS.portal.z,
+      draw: () => {
+        const pt = PROPS.portal;
+        const elev = terrainHeight(pt.x, pt.z);
+        const [px, py] = to2D(pt.x, pt.z, elev);
+        const u = scale * 0.032;
+        const bob = Math.sin(state.t * 3) * 3 * u;
+        const g = ctx.createRadialGradient(px, py - 15 * u + bob, 2, px, py - 15 * u + bob, 22 * u);
+        g.addColorStop(0, 'rgba(56,189,248,0.85)');
+        g.addColorStop(1, 'rgba(56,189,248,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(px, py - 15 * u + bob, 22 * u, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(px, py - 28 * u + bob);
+        ctx.lineTo(px + 8 * u, py - 15 * u + bob);
+        ctx.lineTo(px, py - 3 * u + bob);
+        ctx.lineTo(px - 8 * u, py - 15 * u + bob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
+    });
+
+    // Pirate Ship (2D side/top-down sprite)
+    drawList.push({
+      z: PROPS.ship.z,
+      draw: () => {
+        const u = scale * 0.032;
+        const bob = Math.sin(state.t * 2.2) * 2.5 * u;
+        const [sx, sy] = to2D(PROPS.ship.x, PROPS.ship.z);
+        ctx.save();
+        ctx.translate(sx, sy + bob);
+        ctx.scale(u, u);
+        ctx.strokeStyle = 'rgba(224,242,254,0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(0, 8, 36, 11, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = shadeColor('#7c3f1d', 1.0, state.sunset);
+        ctx.beginPath();
+        ctx.moveTo(-32, -3);
+        ctx.lineTo(34, -3);
+        ctx.lineTo(22, 11);
+        ctx.lineTo(-22, 11);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(-29, -6, 58, 5);
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(-2, -46, 4, 44);
+        ctx.fillStyle = shadeColor('#f8fafc', 1.0, state.sunset);
+        ctx.beginPath();
+        ctx.moveTo(2, -42);
+        ctx.quadraticCurveTo(22, -28, 2, -12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-2, -48, 14, 8);
+        ctx.fillStyle = '#f5b942';
+        ctx.fillRect(3, -46, 4, 3);
+        ctx.restore();
+      }
+    });
+
+    // Trees
+    for (const tr of PROPS.trees) {
+      drawList.push({
+        z: tr.z,
+        draw: () => {
+          const [tx, ty] = to2D(tr.x, tr.z, terrainHeight(tr.x, tr.z));
+          drawTreeSprite2D(ctx, tx, ty, tr.s * state.zoom * (W / 540), tr.kind, state.t);
+        }
+      });
+    }
+
+    // Slimes
+    for (const s of state.slimes) {
+      drawList.push({
+        z: s.z,
+        draw: () => {
+          const [sx, sy] = to2D(s.x, s.z, terrainHeight(s.x, s.z));
+          drawSlimeSprite2D(ctx, sx, sy, state.zoom * (W / 520), s);
+        }
+      });
+    }
+
+    // Hero
+    drawList.push({
+      z: state.hero.z,
+      draw: () => {
+        const h = state.hero;
+        const [hx, hy] = to2D(h.x, h.z, terrainHeight(h.x, h.z));
+        drawHeroSprite2D(ctx, hx, hy, state.zoom * (W / 500), h.angle, h.walkPhase, h.moving, h.attackTimer, h.attackMax, h.auraPulse);
+      }
+    });
+
+    drawList.sort((a, b) => a.z - b.z);
+    for (const item of drawList) item.draw();
+
+    // Particles
+    for (const p of state.particles) {
+      const [px, py] = to2D(p.x, p.z, p.y);
+      ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 2D Lightmap overlay in sunset mode
+    if (state.sunset) {
+      ctx.fillStyle = 'rgba(25, 16, 48, 0.30)';
+      ctx.fillRect(0, 0, W, H);
+      const [px, py] = to2D(PROPS.portal.x, PROPS.portal.z, 0.7);
+      const g = ctx.createRadialGradient(px, py, 5, px, py, 120);
+      g.addColorStop(0, 'rgba(56,189,248,0.28)');
+      g.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    document.getElementById('hud2d').textContent = state.rotNotice2d > 0 ? 'Câmera fixa (não gira!)' : 'Ângulo fixo';
+  }
+
+  // =========================================================
+  // SHARED 3D ISOMETRIC ENGINE (used by both 2.5D and 3D!)
+  // =========================================================
+  function makeCamera(W, H) {
+    const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+    const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+    const scale = Math.min(W, H) / 11.4 * state.zoom;
+    const ox = state.hero.x * 0.25;
+    const oz = state.hero.z * 0.25 + 0.35;
+
+    return {
+      W, H, scale, cy, sy, cp, sp,
+      project(x, y, z) {
+        const dx = x - ox;
+        const dz = z - oz;
+        // Rotate around Y (yaw)
+        const rx = dx * cy - dz * sy;
+        const rz = dx * sy + dz * cy;
+        // Tilt around X (pitch)
+        const ry = y * cp - rz * sp;
+        const depth = y * sp + rz * cp;
+        // Subtle perspective feel for richer 3D volume
+        const persp = 1 / (1 - depth * 0.018);
+        return {
+          x: W * 0.5 + rx * scale * persp,
+          y: H * 0.51 - ry * scale * persp,
+          depth,
+          s: persp
+        };
+      }
+    };
+  }
+
+  // Sun direction for Lambert face shading
+  function getSun() {
+    return state.sunset ? { x: -0.7, y: 0.45, z: -0.55 } : { x: 0.45, y: 0.82, z: -0.35 };
+  }
+
+  function faceNormal(a, b, c) {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+    const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    const nx = uy * vz - uz * vy;
+    const ny = uz * vx - ux * vz;
+    const nz = ux * vy - uy * vx;
+    const l = Math.hypot(nx, ny, nz) || 1;
+    return [nx / l, ny / l, nz / l];
+  }
+
+  function addPoly(queue, cam, pts3, baseHex, strokeHex = null, depthBias = 0) {
+    const p2 = pts3.map(p => cam.project(p[0], p[1], p[2]));
+    // Backface cull in screen space (optional only for closed solids; skip for terrain/open)
+    let depth = 0;
+    for (const p of p2) depth += p.depth;
+    depth = depth / p2.length + depthBias;
+
+    const n = faceNormal(pts3[0], pts3[1], pts3[2]);
+    const sun = getSun();
+    // Flip normal if pointing downward on double-sided polygons
+    let dot = n[0] * sun.x + n[1] * sun.y + n[2] * sun.z;
+    if (dot < -0.95) dot = -dot;
+    const lit = clamp(0.56 + Math.max(0, dot) * 0.52, 0.45, 1.15);
+    const fill = shadeColor(baseHex, lit, state.sunset);
+
+    queue.push({
+      depth,
+      draw(ctx) {
+        ctx.beginPath();
+        ctx.moveTo(p2[0].x, p2[0].y);
+        for (let i = 1; i < p2.length; i++) ctx.lineTo(p2[i].x, p2[i].y);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (strokeHex) {
+          ctx.strokeStyle = strokeHex;
+          ctx.lineWidth = 0.85;
+          ctx.stroke();
+        }
+      }
+    });
+  }
+
+  function addBox(queue, cam, cx, by, cz, w, h, d, colSide, colTop, rotY = 0) {
+    const hw = w / 2, hd = d / 2;
+    const c = Math.cos(rotY), s = Math.sin(rotY);
+    const pt = (lx, ly, lz) => [cx + lx * c - lz * s, by + ly, cz + lx * s + lz * c];
+    const b0 = pt(-hw, 0, -hd), b1 = pt(hw, 0, -hd), b2 = pt(hw, 0, hd), b3 = pt(-hw, 0, hd);
+    const t0 = pt(-hw, h, -hd), t1 = pt(hw, h, -hd), t2 = pt(hw, h, hd), t3 = pt(-hw, h, hd);
+    const stroke = 'rgba(15,23,42,0.18)';
+    addPoly(queue, cam, [t0, t1, t2, t3], colTop || colSide, stroke);
+    addPoly(queue, cam, [b3, b2, t2, t3], colSide, stroke);
+    addPoly(queue, cam, [b2, b1, t1, t2], colSide, stroke);
+    addPoly(queue, cam, [b1, b0, t0, t1], colSide, stroke);
+    addPoly(queue, cam, [b0, b3, t3, t0], colSide, stroke);
+  }
+
+  function addPyramid(queue, cam, cx, by, cz, r, h, sides, col, rotY = 0) {
+    const apex = [cx, by + h, cz];
+    const ring = [];
+    for (let i = 0; i < sides; i++) {
+      const a = rotY + (i / sides) * Math.PI * 2;
+      ring.push([cx + Math.cos(a) * r, by, cz + Math.sin(a) * r]);
+    }
+    for (let i = 0; i < sides; i++) {
+      const a = ring[i], b = ring[(i + 1) % sides];
+      addPoly(queue, cam, [a, b, apex], col, 'rgba(15,23,42,0.16)');
+    }
+  }
+
+  function addCylinder(queue, cam, cx, by, cz, rBot, rTop, h, sides, col, colTop) {
+    const bot = [], top = [];
+    for (let i = 0; i < sides; i++) {
+      const a = (i / sides) * Math.PI * 2;
+      bot.push([cx + Math.cos(a) * rBot, by, cz + Math.sin(a) * rBot]);
+      top.push([cx + Math.cos(a) * rTop, by + h, cz + Math.sin(a) * rTop]);
+    }
+    for (let i = 0; i < sides; i++) {
+      const ni = (i + 1) % sides;
+      addPoly(queue, cam, [bot[i], bot[ni], top[ni], top[i]], col, 'rgba(15,23,42,0.14)');
+    }
+    if (colTop) addPoly(queue, cam, top, colTop, 'rgba(15,23,42,0.14)');
+  }
+
+  // Build shared 3D terrain + architecture (used in BOTH 2.5D and 3D!)
+  function buildWorld3DGeometry(queue, cam, include3DEntities) {
+    // 1. Heightfield terrain grid (Ragnarok .GND / TOP terrain mesh)
+    const N = 16;
+    const min = -5.2, max = 5.2, step = (max - min) / N;
+    for (let iz = 0; iz < N; iz++) {
+      for (let ix = 0; ix < N; ix++) {
+        const x0 = min + ix * step, x1 = x0 + step;
+        const z0 = min + iz * step, z1 = z0 + step;
+        const mx = (x0 + x1) * 0.5, mz = (z0 + z1) * 0.5;
+        const typ = terrainType(mx, mz);
+
+        let y00 = terrainHeight(x0, z0), y10 = terrainHeight(x1, z0);
+        let y11 = terrainHeight(x1, z1), y01 = terrainHeight(x0, z1);
+
+        let col = '#439652';
+        if (typ === 'water') {
+          const w00 = Math.sin(state.t * 2.2 + x0 + z0) * 0.06;
+          const w10 = Math.sin(state.t * 2.2 + x1 + z0) * 0.06;
+          const w11 = Math.sin(state.t * 2.2 + x1 + z1) * 0.06;
+          const w01 = Math.sin(state.t * 2.2 + x0 + z1) * 0.06;
+          y00 = -0.32 + w00; y10 = -0.32 + w10; y11 = -0.32 + w11; y01 = -0.32 + w01;
+          col = '#0ea5e9';
+        } else if (typ === 'sand') {
+          col = '#e2be7d';
+        } else if (typ === 'stone') {
+          col = '#8a97a8';
+        } else if (typ === 'path') {
+          col = '#bca279';
+        }
+
+        const checker = ((ix + iz) & 1) ? 0 : 1;
+        if (typ === 'grass' && checker) col = '#3c8a4b';
+        if (typ === 'stone' && checker) col = '#7f8c9d';
+        if (typ === 'water' && checker) col = '#0284c7';
+
+        addPoly(
+          queue, cam,
+          [[x0, y00, z0], [x1, y10, z0], [x1, y11, z1], [x0, y01, z1]],
+          col,
+          typ === 'stone' ? 'rgba(15,23,42,0.22)' : 'rgba(255,255,255,0.05)',
+          -6.0 // terrain always sorts under props/characters standing on it
+        );
+      }
+    }
+
+    // 2. Wooden Pier (3D planks + pilings)
+    {
+      const p = PROPS.pier;
+      addBox(queue, cam, p.x, 0.02, p.z + p.len * 0.5, p.w, 0.14, p.len, '#7c4a26', '#a46b3e');
+      for (const sx of [-0.5, 0.5]) {
+        for (const sz of [3.5, 4.4, 5.2]) {
+          addBox(queue, cam, p.x + sx, -0.5, sz, 0.14, 0.72, 0.14, '#4e2f18', '#6b4223');
+        }
+      }
+    }
+
+    // 3. Port Tavern (3D walls + pitched roof + chimney)
+    {
+      const tv = PROPS.tavern;
+      const by = terrainHeight(tv.x, tv.z);
+      addBox(queue, cam, tv.x, by, tv.z, tv.w, tv.h * 0.75, tv.d, '#d6c4a5', '#c7b290');
+      // Pitched roof (4 triangular slopes)
+      addPyramid(queue, cam, tv.x, by + tv.h * 0.75, tv.z, 1.55, 1.05, 4, '#b91c1c', Math.PI * 0.25);
+      // Chimney
+      addBox(queue, cam, tv.x + 0.55, by + tv.h * 0.8, tv.z - 0.35, 0.32, 0.9, 0.32, '#64748b', '#475569');
+      // Warm window patch on front wall
+      const wY = by + 0.55;
+      addPoly(queue, cam, [
+        [tv.x - 0.65, wY, tv.z + tv.d / 2 + 0.02],
+        [tv.x - 0.25, wY, tv.z + tv.d / 2 + 0.02],
+        [tv.x - 0.25, wY + 0.42, tv.z + tv.d / 2 + 0.02],
+        [tv.x - 0.65, wY + 0.42, tv.z + tv.d / 2 + 0.02]
+      ], state.sunset ? '#fde047' : '#bae6fd', '#451a03');
+      addPoly(queue, cam, [
+        [tv.x + 0.15, by + 0.02, tv.z + tv.d / 2 + 0.02],
+        [tv.x + 0.62, by + 0.02, tv.z + tv.d / 2 + 0.02],
+        [tv.x + 0.62, by + 0.82, tv.z + tv.d / 2 + 0.02],
+        [tv.x + 0.15, by + 0.82, tv.z + tv.d / 2 + 0.02]
+      ], '#5c3a21', '#3b2416');
+    }
+
+    // 4. Lighthouse / Watchtower
+    {
+      const tw = PROPS.tower;
+      const by = terrainHeight(tw.x, tw.z);
+      addCylinder(queue, cam, tw.x, by, tw.z, tw.r, tw.r * 0.85, tw.h * 0.82, 8, '#7c8ba1', '#94a3b8');
+      addPyramid(queue, cam, tw.x, by + tw.h * 0.82, tw.z, tw.r * 1.15, 1.1, 8, '#2563eb', 0);
+    }
+
+    // 5. Spinning 3D Aura Crystal Portal
+    {
+      const pt = PROPS.portal;
+      const by = terrainHeight(pt.x, pt.z) + 0.55 + Math.sin(state.t * 3) * 0.14;
+      addPyramid(queue, cam, pt.x, by, pt.z, 0.34, 0.62, 4, '#38bdf8', state.t * 1.4);
+      addPyramid(queue, cam, pt.x, by, pt.z, 0.34, -0.52, 4, '#0284c7', state.t * 1.4);
+    }
+
+    // 6. 3D Pirate Ship (bobbing on waves!)
+    {
+      const sp = PROPS.ship;
+      const bob = Math.sin(state.t * 2.2) * 0.08;
+      const sy = -0.25 + bob;
+      // Hull + deck + cabin
+      addBox(queue, cam, sp.x, sy, sp.z, 2.0, 0.45, 0.95, '#7c3f1d', '#b45309', -0.18);
+      addBox(queue, cam, sp.x - 0.65, sy + 0.42, sp.z - 0.1, 0.65, 0.42, 0.82, '#92400e', '#b45309', -0.18);
+      // Mast
+      addBox(queue, cam, sp.x + 0.1, sy + 0.42, sp.z, 0.11, 2.0, 0.11, '#451a03', '#451a03', -0.18);
+      // Sail
+      const sa = -0.18;
+      const sc = Math.cos(sa), ss = Math.sin(sa);
+      const spPt = (lx, ly, lz) => [sp.x + 0.1 + lx * sc - lz * ss, sy + 0.42 + ly, sp.z + lx * ss + lz * sc];
+      addPoly(queue, cam, [
+        spPt(0.08, 1.85, -0.65),
+        spPt(0.08, 1.85, 0.65),
+        spPt(0.45, 1.15, 0.68),
+        spPt(0.45, 1.15, -0.68)
+      ], '#f8fafc', 'rgba(15,23,42,0.18)');
+      addPoly(queue, cam, [
+        spPt(0.45, 1.15, -0.68),
+        spPt(0.45, 1.15, 0.68),
+        spPt(0.12, 0.45, 0.60),
+        spPt(0.12, 0.45, -0.60)
+      ], '#e2e8f0', 'rgba(15,23,42,0.18)');
+      // Pirate flag
+      addBox(queue, cam, sp.x + 0.3, sy + 2.32, sp.z + 0.05, 0.45, 0.24, 0.05, '#0f172a', '#0f172a', -0.18);
+    }
+
+    // 7. Trees, Slimes, Hero — either 2D Billboards (2.5D) OR full 3D Low-Poly (3D)!
+    if (!include3DEntities) {
+      // === 2.5D RAGNAROK MODE: 2D Billboard sprites standing in 3D space ===
+      for (const tr of PROPS.trees) {
+        const p = cam.project(tr.x, terrainHeight(tr.x, tr.z), tr.z);
+        queue.push({
+          depth: p.depth + 0.15,
+          draw(ctx) {
+            drawTreeSprite2D(ctx, p.x, p.y, tr.s * state.zoom * p.s * (cam.W / 470), tr.kind, state.t);
+          }
+        });
+      }
+      for (const s of state.slimes) {
+        const p = cam.project(s.x, terrainHeight(s.x, s.z), s.z);
+        queue.push({
+          depth: p.depth + 0.15,
+          draw(ctx) {
+            drawSlimeSprite2D(ctx, p.x, p.y, state.zoom * p.s * (cam.W / 470), s);
+          }
+        });
+      }
+      {
+        const h = state.hero;
+        const p = cam.project(h.x, terrainHeight(h.x, h.z), h.z);
+        // Facing relative to current camera yaw (iconic Ragnarok 8/4-way sprite flip!)
+        const relAngle = h.angle + state.yaw;
+        queue.push({
+          depth: p.depth + 0.2,
+          draw(ctx) {
+            drawHeroSprite2D(ctx, p.x, p.y, state.zoom * p.s * (cam.W / 450), relAngle, h.walkPhase, h.moving, h.attackTimer, h.attackMax, h.auraPulse);
+          }
+        });
+      }
+    } else {
+      // === 3D ISOMETRIC LOW-POLY MODE (Tales of Pirates / Albion) ===
+      // 3D Low-Poly Trees
+      for (const tr of PROPS.trees) {
+        const by = terrainHeight(tr.x, tr.z);
+        const s = tr.s;
+        if (tr.kind === 'pine') {
+          addCylinder(queue, cam, tr.x, by, tr.z, 0.14 * s, 0.1 * s, 0.55 * s, 6, '#6b4223');
+          addPyramid(queue, cam, tr.x, by + 0.45 * s, tr.z, 0.72 * s, 0.78 * s, 6, '#15803d', 0.2);
+          addPyramid(queue, cam, tr.x, by + 0.92 * s, tr.z, 0.56 * s, 0.72 * s, 6, '#16a34a', 0.7);
+          addPyramid(queue, cam, tr.x, by + 1.35 * s, tr.z, 0.36 * s, 0.58 * s, 6, '#22c55e', 0.2);
+        } else {
+          // Low-poly palm
+          const sway = Math.sin(state.t * 2 + tr.x) * 0.08;
+          addCylinder(queue, cam, tr.x, by, tr.z, 0.14 * s, 0.11 * s, 0.75 * s, 6, '#854d27');
+          addCylinder(queue, cam, tr.x + 0.12 + sway * 0.4, by + 0.7 * s, tr.z, 0.11 * s, 0.08 * s, 0.75 * s, 6, '#9a5b2e');
+          const topX = tr.x + 0.18 + sway, topY = by + 1.42 * s, topZ = tr.z;
+          for (let f = 0; f < 5; f++) {
+            const a = (f / 5) * Math.PI * 2 + sway;
+            const fx = topX + Math.cos(a) * 0.78 * s;
+            const fz = topZ + Math.sin(a) * 0.78 * s;
+            const lx = -Math.sin(a) * 0.18 * s, lz = Math.cos(a) * 0.18 * s;
+            addPoly(queue, cam, [
+              [topX, topY, topZ],
+              [topX + Math.cos(a) * 0.4 * s + lx, topY + 0.15, topZ + Math.sin(a) * 0.4 * s + lz],
+              [fx, topY - 0.22, fz],
+              [topX + Math.cos(a) * 0.4 * s - lx, topY + 0.15, topZ + Math.sin(a) * 0.4 * s - lz]
+            ], '#22c55e', 'rgba(15,23,42,0.18)');
+          }
+        }
+      }
+
+      // 3D Low-Poly Slimes
+      for (const s of state.slimes) {
+        const by = terrainHeight(s.x, s.z);
+        const hop = Math.max(0, Math.sin(s.phase * 1.8)) * 0.35;
+        const col = s.hit > 0 ? '#ffffff' : s.color;
+        // Shadow
+        const sp = cam.project(s.x, by + 0.02, s.z);
+        queue.push({
+          depth: sp.depth - 0.1,
+          draw(ctx) {
+            ctx.fillStyle = 'rgba(0,0,0,0.28)';
+            ctx.beginPath(); ctx.ellipse(sp.x, sp.y, 13 * sp.s * state.zoom, 6 * sp.s * state.zoom, 0, 0, Math.PI * 2); ctx.fill();
+          }
+        });
+        addCylinder(queue, cam, s.x, by + hop, s.z, 0.34, 0.28, 0.22, 6, col);
+        addPyramid(queue, cam, s.x, by + hop + 0.22, s.z, 0.28, 0.26, 6, col, 0);
+      }
+
+      // 3D Low-Poly Hero (articulated torso, head, hat, legs, sword + 3D aura ring!)
+      {
+        const h = state.hero;
+        const by = terrainHeight(h.x, h.z);
+        const bob = h.moving ? Math.abs(Math.sin(h.walkPhase)) * 0.08 : Math.sin(h.auraPulse * 0.6) * 0.02;
+        const rot = -h.angle + Math.PI * 0.5;
+        const legSwing = h.moving ? Math.sin(h.walkPhase) * 0.15 : 0;
+
+        // 3D Aura Ring on ground
+        const auraPts = [];
+        const rAura = 0.66 * (1 + Math.sin(h.auraPulse) * 0.08);
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2;
+          auraPts.push(cam.project(h.x + Math.cos(a) * rAura, by + 0.04, h.z + Math.sin(a) * rAura));
+        }
+        const hp = cam.project(h.x, by + 0.04, h.z);
+        queue.push({
+          depth: hp.depth - 0.2,
+          draw(ctx) {
+            ctx.beginPath();
+            ctx.moveTo(auraPts[0].x, auraPts[0].y);
+            for (let i = 1; i < auraPts.length; i++) ctx.lineTo(auraPts[i].x, auraPts[i].y);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(56,189,248,0.18)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(56,189,248,0.9)';
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+          }
+        });
+
+        const cf = Math.cos(rot), sf = Math.sin(rot);
+        const local = (lx, lz) => [h.x + lx * cf - lz * sf, h.z + lx * sf + lz * cf];
+
+        // Legs
+        const [l1x, l1z] = local(-0.13, legSwing);
+        const [l2x, l2z] = local(0.13, -legSwing);
+        addBox(queue, cam, l1x, by + bob, l1z, 0.16, 0.34, 0.18, '#3b2416', '#3b2416', rot);
+        addBox(queue, cam, l2x, by + bob, l2z, 0.16, 0.34, 0.18, '#3b2416', '#3b2416', rot);
+
+        // Torso + Aura Sash
+        addBox(queue, cam, h.x, by + 0.34 + bob, h.z, 0.50, 0.54, 0.32, '#2563eb', '#38bdf8', rot);
+        // Red Cape on back
+        const [cx, cz] = local(0, -0.20);
+        addBox(queue, cam, cx, by + 0.28 + bob, cz, 0.48, 0.56, 0.09, '#e11d48', '#be123c', rot);
+
+        // Head
+        addBox(queue, cam, h.x, by + 0.90 + bob, h.z, 0.44, 0.42, 0.42, '#fcd5b5', '#fcd5b5', rot);
+        // Pirate / Adventurer stylized 3D Hat (Tales of Pirates signature!)
+        addBox(queue, cam, h.x, by + 1.28 + bob, h.z, 0.66, 0.11, 0.62, '#334155', '#475569', rot);
+        addPyramid(queue, cam, h.x, by + 1.39 + bob, h.z, 0.32, 0.28, 4, '#1e293b', rot + Math.PI * 0.25);
+        // Gold hat trim
+        addBox(queue, cam, h.x, by + 1.37 + bob, h.z, 0.46, 0.06, 0.46, '#f5b942', '#fde047', rot);
+
+        // 3D Glowing Sword
+        const swP = h.attackTimer > 0 ? (1 - h.attackTimer / h.attackMax) : 0;
+        const swAngle = rot + (h.attackTimer > 0 ? (swP * 2.2 - 1.1) : 0);
+        const [sx, sz] = local(0.36, 0.26);
+        addBox(queue, cam, sx, by + 0.58 + bob, sz, 0.10, 0.78, 0.10, '#38bdf8', '#e0f2fe', swAngle);
+
+        // 3D Slash arc
+        if (h.attackTimer > 0) {
+          const arcPts = [];
+          for (let i = 0; i <= 10; i++) {
+            const a = h.angle - 0.9 + (i / 10) * 1.8;
+            const r = 0.95 + swP * 0.25;
+            arcPts.push(cam.project(h.x + Math.cos(a) * r, by + 0.55, h.z + Math.sin(a) * r));
+          }
+          queue.push({
+            depth: hp.depth + 1.2,
+            draw(ctx) {
+              ctx.save();
+              ctx.globalAlpha = Math.max(0, 1 - swP);
+              ctx.beginPath();
+              ctx.moveTo(arcPts[0].x, arcPts[0].y);
+              for (let i = 1; i < arcPts.length; i++) ctx.lineTo(arcPts[i].x, arcPts[i].y);
+              ctx.strokeStyle = '#38bdf8';
+              ctx.lineWidth = 6;
+              ctx.lineCap = 'round';
+              ctx.stroke();
+              ctx.strokeStyle = '#fef08a';
+              ctx.lineWidth = 2;
+              ctx.stroke();
+              ctx.restore();
+            }
+          });
+        }
+      }
+    }
+
+    // Particles in 3D space
+    for (const p of state.particles) {
+      const pp = cam.project(p.x, p.y, p.z);
+      queue.push({
+        depth: pp.depth + 0.8,
+        draw(ctx) {
+          ctx.save();
+          ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(pp.x, pp.y, 3.8 * pp.s, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      });
+    }
+  }
+
+  function renderIsometric(canvas, isFull3D, hudId) {
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    // Sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    if (state.sunset) {
+      sky.addColorStop(0, '#1e1b4b');
+      sky.addColorStop(0.55, '#6b21a8');
+      sky.addColorStop(1, '#ea580c');
+    } else {
+      sky.addColorStop(0, '#0c4a6e');
+      sky.addColorStop(0.55, '#0369a1');
+      sky.addColorStop(1, '#0284c7');
+    }
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    const cam = makeCamera(W, H);
+    const queue = [];
+    buildWorld3DGeometry(queue, cam, isFull3D);
+
+    // Painter's sort: farthest first, nearest last
+    queue.sort((a, b) => a.depth - b.depth);
+    for (const item of queue) item.draw(ctx);
+
+    const deg = Math.round((((state.yaw * 180) / Math.PI) % 360 + 360) % 360);
+    document.getElementById(hudId).textContent = `Câmera ${deg}°`;
+  }
+
+  // =========================================================
+  // CANVAS SIZING & UI WIRING
+  // =========================================================
+  const cv2d = document.getElementById('cv2d');
+  const cv25d = document.getElementById('cv25d');
+  const cv3d = document.getElementById('cv3d');
+  const canvases = [cv2d, cv25d, cv3d];
+
+  function resizeAll() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    for (const c of canvases) {
+      const r = c.parentElement.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      const w = Math.round(r.width * dpr);
+      const h = Math.round(r.height * dpr);
+      if (c.width !== w || c.height !== h) {
+        c.width = w; c.height = h;
+      }
+    }
+  }
+
+  // Mode switcher
+  const grid = document.getElementById('grid');
+  document.getElementById('modeTabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const mode = btn.dataset.mode;
+    document.querySelectorAll('#modeTabs button').forEach(b => b.classList.toggle('active', b === btn));
+    grid.classList.toggle('single', mode !== 'all');
+    document.querySelectorAll('.card').forEach(card => {
+      card.classList.toggle('hidden', mode !== 'all' && card.dataset.view !== mode);
+    });
+    requestAnimationFrame(resizeAll);
+  });
+
+  // Buttons
+  const btnLighting = document.getElementById('btnLighting');
+  btnLighting.addEventListener('click', () => {
+    state.sunset = !state.sunset;
+    btnLighting.textContent = state.sunset ? '🌇 Entardecer' : '☀ Dia';
+  });
+
+  const btnAutoOrbit = document.getElementById('btnAutoOrbit');
+  btnAutoOrbit.addEventListener('click', () => {
+    state.autoOrbit = !state.autoOrbit;
+    btnAutoOrbit.textContent = state.autoOrbit ? '↻ Auto-Girar: ON' : '↻ Auto-Girar: OFF';
+    btnAutoOrbit.classList.toggle('active', state.autoOrbit);
+  });
+
+  document.getElementById('btnRotL').addEventListener('click', () => { state.yaw -= Math.PI / 6; state.rotNotice2d = 1.2; });
+  document.getElementById('btnRotR').addEventListener('click', () => { state.yaw += Math.PI / 6; state.rotNotice2d = 1.2; });
+  document.getElementById('btnAttack').addEventListener('click', triggerAttack);
+
+  // Mouse & Touch drag to orbit on 2.5D & 3D canvases, tap/click to attack
+  let dragging = false, dragX = 0, dragMoved = false;
+  for (const c of canvases) {
+    c.addEventListener('pointerdown', (e) => {
+      dragging = true; dragX = e.clientX; dragMoved = false;
+      if (c.setPointerCapture) { try { c.setPointerCapture(e.pointerId); } catch (_) {} }
+    });
+    c.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - dragX;
+      if (Math.abs(dx) > 3) dragMoved = true;
+      dragX = e.clientX;
+      state.yaw += dx * 0.009;
+      state.rotNotice2d = 1.0;
+    });
+    c.addEventListener('pointerup', () => {
+      if (dragging && !dragMoved) triggerAttack();
+      dragging = false;
+    });
+    c.addEventListener('pointercancel', () => { dragging = false; });
+    c.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      state.zoom = clamp(state.zoom + (e.deltaY > 0 ? -0.08 : 0.08), 0.72, 1.45);
+    }, { passive: false });
+  }
+
+  // Keyboard
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    state.keys[k] = true;
+    if (k === ' ') { e.preventDefault(); triggerAttack(); }
+    if (k === '+' || k === '=') state.zoom = clamp(state.zoom + 0.08, 0.72, 1.45);
+    if (k === '-') state.zoom = clamp(state.zoom - 0.08, 0.72, 1.45);
+  });
+  window.addEventListener('keyup', (e) => {
+    state.keys[e.key.toLowerCase()] = false;
+  });
+  window.addEventListener('resize', resizeAll);
+  window.addEventListener('load', resizeAll);
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(resizeAll);
+    for (const c of canvases) ro.observe(c.parentElement);
+  }
+
+  function isVisible(c) {
+    const card = c.closest('.card');
+    return card && !card.classList.contains('hidden');
+  }
+
+  // Main loop
+  resizeAll();
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    if (isVisible(cv2d)) render2D(cv2d);
+    if (isVisible(cv25d)) renderIsometric(cv25d, false, 'hud25d');
+    if (isVisible(cv3d)) renderIsometric(cv3d, true, 'hud3d');
+    requestAnimationFrame(frame);
+  }
+  render2D(cv2d);
+  renderIsometric(cv25d, false, 'hud25d');
+  renderIsometric(cv3d, true, 'hud3d');
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

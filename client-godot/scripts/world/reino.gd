@@ -469,6 +469,9 @@ func _setup_hud() -> void:
 	hero.connect("class_changed", func(c: String, _lbl: String): hud.call("set_active_class", c))
 	hud.call("set_active_class", GameState.hero_class)
 	hud.call("set_active_style", GameState.art_style)
+	hero.connect("stance_changed", func(on: bool): hud.call("set_combat_stance", on, GameState.art_style == "base_3d"))
+	hero.connect("attack_needs_combat_stance", func(): hud.call("flash_stance_hint"))
+	hud.call("set_combat_stance", hero.call("is_in_combat_stance"), GameState.art_style == "base_3d")
 
 func _sync_remote_players(list: Array) -> void:
 	var seen: Dictionary = {}
@@ -507,7 +510,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var next := "sunset" if GameState.time_mode == "day" else ("night" if GameState.time_mode == "sunset" else "day")
 			_apply_time_mode(next)
 		elif event.keycode == KEY_V:
-			var order := ["hades_modular", "lpc", "style1_hd2d", "style2_drakantos", "style3_chibi", "style4_fantasy"]
+			var order := ["base_3d", "valdoria_forged", "valdoria_3d", "valdoria_pieces", "hero_valdoria", "hades_modular", "lpc", "style1_hd2d", "style2_drakantos", "style3_chibi", "style4_fantasy"]
 			var idx := order.find(GameState.art_style)
 			_apply_art_style(order[(idx + 1) % order.size()])
 		elif event.keycode == KEY_E and near_portal:
@@ -554,6 +557,7 @@ func _apply_art_style(style_id: String) -> void:
 	hero.call("set_art_style", style_id)
 	if hud:
 		hud.call("set_active_style", style_id)
+		hud.call("set_combat_stance", hero.call("is_in_combat_stance"), style_id == "base_3d")
 
 func _process(delta: float) -> void:
 	if portal_ring:
@@ -569,6 +573,7 @@ func _process(delta: float) -> void:
 	if GameState.camera_mode == "ortho":
 		dist = 32.0
 	var dir_offset := Vector3(0.0, 21.0, 23.0).normalized() * dist
-	var target_pos := hero.global_position + dir_offset
+	var hero_drawn_at: Vector3 = hero.call("visual_position") # smooth between physics ticks, like the hero's body
+	var target_pos := hero_drawn_at + dir_offset
 	camera.global_position = camera.global_position.lerp(target_pos, minf(1.0, delta * 9.0))
-	camera.look_at(hero.global_position + Vector3(0.0, 0.8, 0.0), Vector3.UP)
+	camera.look_at(hero_drawn_at + Vector3(0.0, 0.8, 0.0), Vector3.UP)

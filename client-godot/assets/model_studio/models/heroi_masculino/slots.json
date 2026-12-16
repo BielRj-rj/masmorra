@@ -1,0 +1,12 @@
+{
+  "slots": {
+    "Head": 2637,
+    "Hair": 1283,
+    "Torso": 6368,
+    "Hands": 1903,
+    "Legs": 5386,
+    "Feet": 1699
+  },
+  "hair_faces": 1283,
+  "scalp_faces": 1283
+}

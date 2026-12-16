@@ -7,6 +7,9 @@ import {
   generatePbrMaps,
   packFramesToSheet,
   removeBackgroundBFS,
+  dissolveGlowFringe,
+  estimateBackgroundTolerance,
+  measureOvercut,
   sliceToAlignedFrames,
 } from './sprite-ops.js';
 import { RelightRenderer } from './pbr-relight.js';
@@ -362,6 +365,9 @@ function getPlayableIndices() {
   return out.length ? out : [0];
 }
 
+/** Backdrop trapped inside a pose (px²); smaller patches are treated as sprite shading. */
+const ENCLOSED_BACKGROUND_MIN_AREA = 60;
+
 function reprocessAnimSheet() {
   if (!animState.rawSheetImg) return;
   const im = animState.rawSheetImg;
@@ -370,11 +376,19 @@ function reprocessAnimSheet() {
   const wctx = work.getContext('2d');
   wctx.drawImage(im, 0, 0);
 
+  let overcut = 0;
   if ($('animRemoveBg').checked) {
+    const source = wctx.getImageData(0, 0, work.width, work.height);
+    if ($('animAutoTol').checked) {
+      $('animTol').value = String(estimateBackgroundTolerance(source));
+      $('animTolVal').textContent = $('animTol').value;
+    }
     const tol = Number($('animTol').value);
     const feather = Number($('animFeather').value);
     const defringe = Number($('animDefringe').value);
-    const cleaned = removeBackgroundBFS(wctx.getImageData(0, 0, work.width, work.height), tol, feather, null, defringe);
+    const cut = removeBackgroundBFS(source, tol, feather, null, defringe, ENCLOSED_BACKGROUND_MIN_AREA);
+    overcut = measureOvercut(source, cut);
+    const cleaned = $('animGlow').checked ? dissolveGlowFringe(source, cut) : cut;
     wctx.putImageData(cleaned, 0, 0);
   }
 
@@ -388,12 +402,12 @@ function reprocessAnimSheet() {
     work, cols, rows, cellSize,
     $('animAlignFeet').checked,
     $('animPixelArt').checked,
-    { cleanSpill: $('animCleanSpill').checked, outlinePx: Number($('animOutline').value) || 0 },
+    { cleanSpill: $('animCleanSpill').checked, outlinePx: Number($('animOutline').value) || 0, keepCellAnchor: $('animKeepAnchor').checked },
   );
   animState.activeIdx = getPlayableIndices()[0] || 0;
   renderAnimStrip();
 
-  const qc = analyzeSpriteQuality(animState.frames, cellSize, rows, cols);
+  const qc = analyzeSpriteQuality(animState.frames, cellSize, rows, cols, overcut);
   const gradeLetter = qc.grade[0];
   $('animQcGrade').textContent = `QC ${qc.score}/100 · ${qc.grade}`;
   $('animQcGrade').className = `qc-badge qc-${gradeLetter}`;
@@ -438,6 +452,8 @@ for (const [id, valId] of [
 ]) {
   $(id).addEventListener('input', () => { $(valId).textContent = $(id).value; });
 }
+// Moving the slider by hand means the user wants that exact value.
+$('animTol').addEventListener('input', () => { $('animAutoTol').checked = false; });
 $('animReprocessBtn').addEventListener('click', reprocessAnimSheet);
 $('animPlayBtn').addEventListener('click', () => {
   animState.playing = !animState.playing;

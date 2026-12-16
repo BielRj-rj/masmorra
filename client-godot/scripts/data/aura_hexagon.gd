@@ -72,6 +72,11 @@ const AURAS: Array[Dictionary] = [
 	},
 ]
 
+const MODEL_PACKS: Array[Dictionary] = [
+	{"id": "realistic", "label": "1. Semi-Realista Modular (Bíblia 3D · padrão)"},
+	{"id": "quaternius", "label": "2. Estilizado Limpo (Quaternius CC0 · Guarda-Roupas)"},
+]
+
 const BODIES: Array[Dictionary] = [
 	{"id": "male", "label": "Masculino", "path": "res://assets/hades/body_male.png"},
 	{"id": "female", "label": "Feminino", "path": "res://assets/hades/body_female.png"},
