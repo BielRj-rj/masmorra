@@ -37,7 +37,7 @@
 ## 4. Linguagem Visual do Sistema de Nen (Cenários Claros)
 
 - **Destaque por Saturação e Forma:** Em cenários claros, efeitos que dependem só de brilho branco somem. Usar **cores saturadas com núcleo definido** (azul royal, dourado, esmeralda, roxo, carmesim) e formas legíveis (raios, contornos nítidos, anéis geométricos, distorção).
-- **Identidade por Tipo de Nen (na Engine):** O mesmo corpo base 3D expressa estilos diferentes apenas via shader e partículas (ex: aura compacta e densa para Reforço, formas afiadas/elétricas para Transmutação, pulsos expansivos para Emissão).
+- **Identidade por Tipo de Nen (na Engine):** O mesmo corpo base 3D expressa estilos diferentes apenas via shader e partículas, e **o tipo se lê pela forma e pelo ritmo, nunca pela cor**: Fortificação = chamas densas coladas ao corpo, Emissão = pulsos que se expandem, Transmutação = faíscas elétricas, Manipulação = fios em órbita, Conjuração = anéis de invocação que sobem, Especialização = explosões irregulares (`scripts/vfx/nen_aura_vfx.gd`). **A cor da aura é escolha de cada jogador** (`avatar_config.aura_color`, paleta + cor livre na Criação de Personagem). Em modo calmo a aura é discreta (Ten) e o corpo fica limpo; com a arma na mão ela cresce (Ren) e ganha um contorno sutil no corpo.
 - **Regra Crítica 2D → 3D:** **Nunca inclua aura, fogo, brilho emissivo ou partículas nas imagens 2D.** A IA 3D interpreta luz como geometria deformada ou manchas. Toda manifestação de Nen entra exclusivamente na Godot (`Material Overlay` / `Next Pass` com Fresnel + `NoiseTexture2D` em scroll vertical + `GPUParticles3D`).
 
 ---
@@ -60,6 +60,20 @@
 | **Monstros Comuns** | **2.500 – 5.000 tris** | `512×512` ou `1024×1024` | 15–30 ossos (simplificado) | Priorizar instanciamento leve e LODs agressivos. |
 | **Elites / Raros** | **5.000 – 9.000 tris** | `1024×1024` | 25–40 ossos | Material preparado com `material_overlay` / `next_pass` para shader de aura. |
 | **Bosses** | **15.000 – 30.000 tris** | `2048×2048` | 40–70 ossos | Articulação limpa para animações amplas e hitboxes precisas. |
+
+**Aplicado automaticamente pelo Model Studio:** ao processar um modelo, `process_model.py` reduz qualquer textura acima do teto da categoria (Jogável e Boss `2048`, NPC, Elite e Monstro `1024`; campo `maxTextureSize` em `qa.mjs`). Geradores que entregam mais (ex.: textura Ultra 8K da Tripo) voltam ao orçamento antes do corte em slots, que estoura a memória com 8K.
+
+### Geração paga (Tripo) por categoria
+
+O Model Studio oferece uma faixa da Tripo para cada categoria, com o preço oficial em `ferramentas-arte/model-studio/tripo_pricing.mjs` (sempre com confirmação de custo antes de gerar). As faixas P1/P2 já pedem à Tripo o orçamento de triângulos da tabela acima, com topologia limpa; o Blender só ajusta escala, gira o modelo para frente (a Tripo entrega virado para +X) e liga ao esqueleto UAL.
+
+| Faixa | Modelo Tripo | Preço | Categoria da Bíblia |
+| :--- | :--- | :--- | :--- |
+| Herói jogável | P2 · 4 vistas · textura Ultra 8K (reduzida a 2K) · geometria HD | US$ 1,30 | Jogável masc./fem. |
+| Boss / NPC principal | P2 · 4 vistas · textura HD | US$ 1,20 | Boss |
+| NPC / Elite | P1 low-poly · 4 vistas · textura HD | US$ 0,60 | NPC, Elite |
+| Monstro comum | P1 low-poly · 4 vistas | US$ 0,50 | Monstro comum |
+| Peça de armadura / roupa | P1 low-poly · textura HD · PBR | US$ 0,60 | Peças e roupas completas |
 
 ### Padrões de Exportação (Blender → Godot 4)
 
@@ -86,7 +100,12 @@
 3. **4 vistas ortográficas exatamente na mesma escala:** `front.png`, `left.png`, `right.png`, `back.png` alinhadas na mesma linha de cabeça e pés, com margem uniforme (~8%) e fundo limpo recortado (anti-halo).
 4. **Iluminação 100% chapada (*Even Studio Lighting*):** fundo neutro cinza claro (`#D9DEE7`), sem sombras duras no rosto/pescoço/axilas, sem *rim light* e **sem aura/glow**.
 5. **Contexto de geração 3D em Alta Definição (R$ 0):** no Colab (`Hunyuan3D-2mv`), gerar com **`octree_resolution = 384`**, **`steps = 45–50`**, textura multi-view (`max_num_view = 6–8`) e **NÃO rodar `FaceReducer` prematuro (40k)** antes de exportar. No Blender (`ferramentas-arte/model-studio/blender/process_model.py`), aplicar **redução com proteção de geometria de Rosto/Mãos/Tórax** + **bake de Normal Map 2K (alta → baixa)** para preservar rosto, dedos e músculos em 18k tris.
-6. **Estrutura do Prompt:** `Sujeito (Modular Base Careca / Monstro / Peça isolada) → Detalhes estruturais e materiais → Estilo visual (Style Anchor)`.
+6. **Pose A dos braços colados no quadril:** quando as mãos ficam perto do quadril na pose A, o auto-rig remove sozinho o peso dos braços que vaza para o short/coxa (`remove_arm_weight_leaks` em `process_model.py`); sem isso, ao subir os braços para a pose T surgem "abas" na roupa.
+7. **Roupa completa = gerada vestida no corpo base:** kimono, armadura inteira ou traje de várias peças são gerados **vestidos na base careca** (mesmas 4 vistas, mesma pose A, cabeça e mãos inalteradas — Prompt 1C). O Model Studio liga ao esqueleto na altura da base, corta em `Torso`, `Legs` e `Feet` com as mesmas regras do corpo e veste cada peça na base (`extract_outfit_slots.py` + `fit_wearable.py`, modo `keep`); cabeça e mãos continuam as da base. **Peça avulsa** (elmo, bota, luva, capa, cabelo) continua sozinha, sem manequim (Prompt 1B).
+8. **Toda peça é conformada ao corpo, e a base fica visível por baixo:** o `fit_wearable.py` empurra para fora da pele (folga de 6 mm, raio a partir do osso mais próximo, suavizado) todo vértice da peça que ficou dentro do corpo, então nenhuma peça esconde slots da base. Assim não há buracos no pescoço nem no pulso, e a pele não atravessa a roupa. Só o cabelo esconde o `Slot_Hair` (a capa de pele da base careca). No corte de roupa completa, a pele do corpo gerado (cor amostrada do rosto) e o rosto saem, e o tecido que caiu em `Head`/`Hands` (gola alta, punho largo) vai para `Torso`.
+9. **Cabelo e elmo encaixam no crânio:** peça avulsa de `Hair`/`Head` é escalada pela largura do crânio da base (cabelo ×1,10, elmo ×1,22), com o topo logo acima da coroa e centrada pela faixa de cima (rabo de cavalo e coque não puxam o encaixe). **Elmo com oco encaixa pelo lado de dentro:** o Model Studio acha a cavidade onde a cabeça entra e ajusta a largura interna ao crânio (×1,04), com o teto interno sobre a coroa; chifres e cristas mantêm o tamanho. Elmo esconde o cabelo vestido (`hidesWornSlots`) e o cabelo volta ao tirar o elmo. Peças de textura recortada por transparência (renda, ossos vazados) não entram. Cabelos são gerados ou importados **em tom claro/neutro**: a cor é escolhida no jogo (`shaders/hair_tint.gdshader` mantém o sombreado das mechas e troca o tom pela paleta de cores de cabelo do criador).
+10. **Teto de textura por peça:** Tronco e Pernas 2048, as demais peças 1024 (aplicado automaticamente pelo `fit_wearable.py`).
+11. **Estrutura do Prompt:** `Sujeito (Modular Base Careca / Monstro / Peça isolada) → Detalhes estruturais e materiais → Estilo visual (Style Anchor)`.
 
 ### Style Anchor Oficial (Bloco Fixo)
 
@@ -114,6 +133,14 @@ Style: bright semi-realistic modern-adventure isometric ARPG game asset (inspire
 3D modular game equipment or hairstyle asset turnaround sheet of a single isolated [TIPO DE PEÇA, ex: sleek short dark-brown hairpiece sculpted in clean solid blocks / royal-blue tactical fantasy jacket / rugged leather combat boots], floating cleanly WITHOUT any mannequin or human body inside, showing 3 strictly aligned orthographic views side by side: front view, side view, and back view.
 
 Symmetrical A-pose alignment matching a standard humanoid head/torso/limbs, clean thick silhouette edges for isometric readability, solid uniform light-gray background (#D9DEE7), flat even studio lighting, no aura or glow, sharp focus, 4K.
+```
+
+### Prompt 1C — Roupa Completa Vestida no Corpo Base (4 Vistas · anexar a folha da base)
+
+```text
+Use the attached 4-view turnaround of this exact bald [male/female] game base body. Dress this SAME body in an ORIGINAL [DESCRIÇÃO DA ROUPA], keeping the identical relaxed A-pose, arm angle, open palms, body proportions, camera framing, scale and 4-panel layout (1 front, 2 left side facing right, 3 back, 4 right side facing left). Do not change the head, face or bald scalp. Keep the hands and wrists bare.
+
+Original design, not from any existing anime or franchise, no numbers, no text, no logos. Clean bold garment shapes with clear color blocking and readable silhouette for an isometric ARPG, matte fabric with subtle cloth folds, no glowing effects, no aura, no particles, no weapons, no extra props. Flat even bright studio lighting, solid uniform light-gray background (#D9DEE7), the 4 views evenly spaced and not overlapping, sharp focus, 4K.
 ```
 
 ### Prompt 2 — Monstros e Criaturas (3 Vistas)

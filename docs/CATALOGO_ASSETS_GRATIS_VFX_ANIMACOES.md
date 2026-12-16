@@ -25,7 +25,7 @@
 | Pacote | Licença | Link | Uso no Godot 4.8 |
 | :--- | :--- | :--- | :--- |
 | **KayKit — Fantasy Weapons Bits / Adventurers** | CC0 1.0 | https://kaylousberg.itch.io/kaykit-fantasy-weapons | Flechas, adagas arremessáveis e armas limpas `.glb`; combine com `material_overlay` emissivo para projéteis imbuídos de Nen. |
-| **Poly Pizza — Crystal Pack (iPoly3D)** | CC0 1.0 | https://poly.pizza/bundle/kJqRAIGsw0 | 28 cristais/fragmentos low-poly `.glb` para projéteis de cajado, estilhaços em `GPUParticles3D` e pilares de Conjuração. |
+| ~~Poly Pizza — Crystal Pack (iPoly3D)~~ | — | ~~poly.pizza/bundle/kJqRAIGsw0~~ | **Link errado (16/12):** esse bundle é o *City Pack* de J-Toastie, não cristais. Achar outro pacote de cristais CC0 antes de usar. |
 | **Quaternius — Fantasy Props & Fireball** | CC0 1.0 | https://quaternius.com/packs/fantasypropsmegakit.html · https://poly.pizza/m/215197 | Malha estilizada de *Fireball*, runas e cristais `.glb`. |
 | **Primitivas Nativas Godot + Shader** | Próprio | `SphereMesh`, `CylinderMesh`, `TorusMesh` | Orbes de Emissão, feixes e ondas de choque 100% leves e recoloríveis para as 6 afinidades do Hexágono Nen. |
 
@@ -48,7 +48,7 @@
 | **Adagas Gêmeas** | Duas `GPUTrail3D` finas (1 por mão) + arcos curtos + sparks rápidos | Trilhas estreitas para não virar borrão em combos rápidos. |
 | **Arco Composto** | Flecha 3D (*KayKit*) + `GPUTrail3D` afilado + anel radial no disparo/hit | Ponta brilhante + rastro limpo de direção. |
 | **Cajado de Cristal** | Orbe (`SphereMesh` Fresnel) / Cristal (*iPoly3D*) + `GPUTrail3D` + círculo mágico (*Kenney*) | Núcleo branco + halo saturado limpo. |
-| **6 Auras do Hexágono Nen** | 1 shader *Pulse/Rage Aura* (`material_overlay`) + ruídos *Screaming Brain* + partículas ascendentes (*Kenney*) | Diferenciar as 6 afinidades por cor limpa + perfil de ruído/ritmo; emissão moderada em idle, pico no cast. |
+| **6 Auras do Hexágono Nen** | 1 shader *Pulse/Rage Aura* (`material_overlay`) + ruídos *Screaming Brain* + partículas ascendentes (*Kenney*) | Diferenciar as 6 afinidades pela forma e pelo ritmo (nunca pela cor, que é escolha do jogador); discreta em idle (Ten), forte com a arma na mão (Ren). Implementado em `client-godot/scripts/vfx/nen_aura_vfx.gd` com texturas Kenney. |
 | **Monstros & Telegrafia** | Anéis no chão (*Kenney/RPicster* vermelho/laranja) + *Fireball/Crystal* + hit-flash branco + *Kenney Smoke* | Reservar vermelho/laranja/roxo-escuro para ataques inimigos. |
 
 ---
@@ -63,7 +63,7 @@ Base atual do projeto: **Quaternius `UAL1_Standard.glb` + `UAL2_Standard.glb`** 
 | :--- | :--- | :--- | :--- | :--- |
 | **KayKit — Character Animations** | CC0 1.0 | **Sim** | https://kaylousberg.itch.io/kaykit-character-animations | 160+ clipes `.gltf`/`.fbx`: **Dual Wield (adagas gêmeas)**, melee 1H/2H, block, arco 2 mãos, magia/cajado, emotes, minerar e pescar. |
 | **Mesh2Motion** | CC0 1.0 (anims) / MIT | **Sim** | https://mesh2motion.org | Centenas de clipes CC0 + auto-rigger web para humanoides e criaturas; exporta `.glb` consolidado. |
-| **Quaternius UAL 1 & 2 (completas)** | CC0 1.0 | **Sim** | https://quaternius.itch.io/universal-animation-library | 250+ clipes totais (compatíveis 1:1 com o rig UAL atual, zero retargeting). |
+| **Quaternius UAL 1 & 2 (Standard grátis)** | CC0 1.0 | **Sim** | https://quaternius.itch.io/universal-animation-library | 43 + 43 clipes. O download grátis do itch é **idêntico** (mesmo md5) aos `UAL1/UAL2_Standard.glb` que já estão no repo; os clipes extras só vêm na versão *Source* paga. |
 | **Adobe Mixamo** | Royalty-Free Comercial | **Não** (só no build compilado) | https://www.mixamo.com | ~2.500 clipes mocap: **Pro Longbow Pack** (39 clipes — arco 2 mãos + tiro carregado + strafe!), **Sword and Shield Pack** (~51), **`Draw Sword` / `Sheath Sword`**, **Pro Magic Pack**, danças, sentar, cair/levantar. |
 | **Kevin Iglesias FREE (Itch.io)** | Single Entity Royalty-Free | **Não** (só no build compilado) | https://keviniglesias.itch.io/ | ~500 animações com pasta pronta para **Godot**: *Spellcasting* (90 — ciclo `Enter → Cast Loop → Exit` ideal para **Ten/Ren**), *Archer* (136), *Melee* (94 — mãos L/R separadas para adagas), *Crafting* (62 — pesca/mineração/coleta) e *Basic Motions* (118). |
 
@@ -82,8 +82,32 @@ Base atual do projeto: **Quaternius `UAL1_Standard.glb` + `UAL2_Standard.glb`** 
    - `Apply Node Transforms = true`
    - `Normalize Position Tracks = true` (evita o personagem afundar ou flutuar por diferença de altura de quadril)
    - `Fix Silhouette = true` (corrige diferença T-Pose ↔ A-Pose nos ombros)
-3. **Batch Mixamo sem Blender (plugins MIT):** [Godot-Mixamo-Animation-Retargeter](https://github.com/RaidTheory/Godot-Mixamo-Animation-Retargeter) ou [Mixabridge](https://github.com/uzairdeveloper223/mixabridge).
+3. **Batch Mixamo sem Blender:** [Godot-Mixamo-Animation-Retargeter](https://github.com/RaidTheory/Godot-Mixamo-Animation-Retargeter) é **GPL-3.0** (não MIT): usar só como ferramenta de editor, sem copiar código dele para o jogo. [Mixabridge](https://github.com/uzairdeveloper223/mixabridge) ainda não teve a licença conferida.
 4. **Prioridade imediata de substituição:**
    1. Substituir `Pistol_Idle_Loop` / `Pistol_Shoot` do **Arco Composto** por **Mixamo Pro Longbow** (`draw_arrow`, `overdraw`, `recoil`).
    2. Substituir o `OverhandThrow` provisório de **Draw/Sheathe** por **`Draw Sword` / `Sheath Sword`** do Mixamo.
    3. Adicionar **KayKit Dual Wield** + **Kevin Iglesias Melee** para **Adagas Gêmeas** e **Spellcasting** para o ciclo **Nen (`Ten/Ren`)**.
+
+---
+
+## Parte 3 — Já baixados (16/12/2026)
+
+Ficam fora do repo, em `/mnt/Storage/masmorra-tools/free-assets/` (cada pacote na sua pasta, com o zip original).
+A licença de cada um foi conferida na página de origem ou na API do GitHub no dia do download.
+
+| Pasta | Origem | Licença | Destaque |
+| :--- | :--- | :--- | :--- |
+| `github/Godot-particle-and-vfx-textures` | RPicster | CC0 | texturas de partícula prontas para Godot |
+| `github/GPUTrail` | celyk | MIT | `GPUTrail3D` |
+| `github/godot-4-free-vfx` | kai777123 | MIT | trilha de espada, impactos, raios, fogo |
+| `github/reeboo-stylized-vfx-free` | reeboolabs | MIT | slash, hit spark, magic sparkle |
+| `github/godot-vfx-shield` | Calinou | MIT | escudo Fresnel |
+| `github/GODOT-VFX-LIBRARY` | haowg | MIT | hit-flash, dissolve, status |
+| `kenney/kenney_particle-pack.zip`, `kenney/kenney_smoke-particles.zip` | Kenney | CC0 | partículas e fumaça |
+| `screamingbrain-noise/*512x512.rar` | Screaming Brain Studios | CC0 | ruídos seamless 512 (precisa de `unrar` para abrir) |
+| `kaykit-character-animations/` | Kay Lousberg | CC0 | 131 clipes (Rig_Medium, fora as T-Pose); tem **arco de verdade** (`Ranged_Bow_Draw/Release/Aiming_Idle`), **Dual Wield** e magia — esqueleto KayKit, precisa de retarget para o UAL |
+| `kaykit-skeletons/`, `kaykit-adventurers/` | Kay Lousberg | CC0 | esqueletos guerreiros/magos e aventureiros com armas separadas |
+| `quaternius-ual1/`, `quaternius-ual2/` | Quaternius | CC0 | iguais aos do repo; inclui `Mannequin_F` |
+
+Ainda não baixados: **Quaternius Ultimate Monsters** (a pasta do Google Drive recusa download anônimo; baixar pelo navegador logado)
+e os pacotes Mixamo / Kevin Iglesias (pedem conta e não podem ir para o repo).

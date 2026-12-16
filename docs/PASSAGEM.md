@@ -335,3 +335,60 @@
   - `docs/CATALOGO_ASSETS_GRATIS_VFX_ANIMACOES.md` (VFX/partículas/projéteis CC0/MIT + animações 3D CC0/MIT/Mixamo/Kevin Iglesias + regras de licença e retargeting Godot 4.8).
   - `docs/BIBLIA_ESTILO_3D.md`, `docs/ARQUITETURA_PERSONAGEM_MODULAR.md` e `CLAUDE.md` atualizados com o padrão de mercado (bases jogáveis 100% carecas + palmas abertas + 5 Shape Keys + Normal Map 2K).
 - **Verificação:** `npm run typecheck` (0 erros), `npm test` (18/18 arquivos, 130/130 testes incluindo `tests/tools/model-studio.test.ts`), Blender 4.5 testado em `split_body_slots.py`, `render_card.py` e `fit_wearable.py`, e verificação visual no browser sem erros de console.
+
+## 16/12 noite — Elmos, animações UAL paradas e esqueletos KayKit no Bestiário (Claude, sem commit)
+- **Elmos (MakeHuman, slot Head):**
+  - Entraram **Elmo do Guerreiro** (CC-0) e **Elmo de Batalha** (CC-BY, crédito culturalibre), com créditos em `client-godot/assets/characters/wearables/CREDITS.md`.
+  - O Elmo Caveira ficou de fora: a textura é recortada por transparência e parece renda.
+  - `fit_wearable.py`: elmo com oco encaixa **pelo lado de dentro** (`find_head_cavity`: largura interna ×1,04 do crânio, teto interno na coroa), então chifres e cristas não encolhem o elmo.
+  - O JSON da peça ganhou `hidesWornSlots`: o elmo esconde o cabelo vestido e o cabelo volta ao tirar o elmo (`PlayerBody._update_hidden_slots`).
+- **Animações UAL que estavam paradas** (padrão do Model Studio, `PLAYER_STANCE_ACTIONS`; a base masculina foi re-promovida):
+  - `dash` (Sword_Dash, em guarda) e `dodge` (Roll ×1,8, relaxado) no Espaço;
+  - `hit` / `hit_head` / `knockback`: o herói recua quando o golpe **mostrado** de um monstro chega (ainda sem dano); monstros de 2 m ou mais derrubam;
+  - `pick_up` (PickUp_Table) ao pegar arma no arsenal e `interact` ao abrir o guarda-roupa. Os gestos só tocam fora de guarda e andar os encerra;
+  - teste novo `tests/verify_body_actions.tscn`.
+- **Monstros CC0 no Bestiário:**
+  - KayKit Skeletons (Kay Lousberg, CC0): Lacaio, Guerreiro, Mago e Ladino, com rig próprio e os clipes do pacote Rig_Medium;
+  - nova etapa no Model Studio: `POST /api/models?...&animationPack=kaykit_rig_medium` (`merge_animation_packs` em `process_model.py`, pacotes em `ferramentas-arte/model-studio/animation_packs/`);
+  - o Bestiário mostra os monstros primeiro (`StudioBestiary.showcase_order`);
+  - **atenção ao estilo:** os KayKit são chibi (cabeção), fora da Bíblia semi-realista; servem de teste e de bestiário, não de monstro final;
+  - Lacaio e Ladino têm ~5,3k tris, um pouco acima do teto de monstro comum (5k);
+  - o pacote Quaternius Ultimate Monsters veio vazio no download.
+- **Model Studio:** o sub-agente redesenhou a interface no estilo Tripo/Meshy (skills impeccable + emil-design-eng): painel de geração à esquerda com custo antes de gerar, viewport grande com Textura/Argila/Malha/Normais, trilha Rig → Otimizar → Animar → Vestir → QA no topo, fila e biblioteca com miniaturas à direita. Novos módulos em `public/` (`dom.js`, `job-queue.js`, `thumbnails.js`, `bible-prompts.js`). Ele parou no limite de uso antes do relatório final; a página abre sem erro no console, mas falta revisar a versão estreita/mobile.
+- **Aura Nen refeita (pedido do Vetto: a aura não se mostra pela cor):**
+  - a cor saiu dos tipos e virou escolha do jogador (`avatar_config.aura_color`, paleta `AuraHex.AURA_COLORS` + "Outra cor…" na Criação de Personagem); o hexágono ficou neutro e desenha na cor do jogador;
+  - `scripts/vfx/nen_aura_vfx.gd` (`NenAuraVfx`): névoa comum + assinatura por tipo (chamas, pulsos, raios, órbitas, anéis de invocação, explosões) com texturas Kenney CC0; segue o quadril; Ten no modo calmo, Ren com a arma na mão;
+  - saiu o selo vermelho do chão do herói 3D; o contorno no corpo ficou sutil e só em Ren;
+  - golpes e projéteis usam a cor do jogador;
+  - teste novo `tests/verify_aura.tscn` (`AURA_SHOTS=<dir>` tira uma foto por tipo).
+- **Testes Godot OK:** body_actions, wardrobe (com elmo), combat_stance, armory, bestiary, forged_hero, studio_hero, player_base. Uma vez, com janela, o `bestiary` falhou em "the skeleton attacks next to the hero (walk)"; passou ao repetir (timing).
+- **Pendente:** consertar o rig para armaduras (juntas ajustadas ao corpo) e os cabelos do HF quando a cota ZeroGPU renovar.
+
+## 16/12 tarde — Bases Tripo, kimono inicial, guarda-roupa da base, cabelos com cor e pipeline de roupas automático (Claude, sem commit)
+- **Bases Tripo:** masculina (US$ 1,30) promovida a `chr_player_base_m.glb` (18k tris, 2K, 65 ossos, careca com `Slot_Hair` = capa de pele). A feminina (US$ 1,30) está em `model_studio/models/base_careca_feminina_tripo/` e **ainda não foi promovida**.
+- **Model Studio (`ferramentas-arte/model-studio/`)**, tudo automático:
+  - preços Tripo por categoria (`tripo_pricing.mjs`) e geração no orçamento da Bíblia; teto de textura por categoria em `process_model.py`; correção de vazamento de peso do braço na pose A;
+  - roupa completa: `POST /api/outfits` → `extract_outfit_slots.py`, que tira a pele e o rosto do corpo gerado e junta gola e punho ao Torso;
+  - `fit_wearable.py`:
+    - **conform**: a peça é empurrada para fora da pele;
+    - **encaixe no crânio** para Hair/Head;
+    - **teto de textura** por slot;
+    - limpa shape keys e a "Icosphere";
+    - **corrige a escala do pai**: antes, toda peça encolhia 2,7% e afundava ~4 cm nos ombros.
+  - O JSON da peça ganhou `hidesBaseSlots`: só o cabelo esconde a capa de pele.
+- **Godot:**
+  - `BodyWardrobe` (catálogo de `assets/characters/wearables/`); `PlayerBody.wear/dress/set_hair_color`; `shaders/hair_tint.gdshader`;
+  - o herói começa no **Kimono do Guardião** (`GameState.worn_wearables`, settings v3);
+  - o guarda-roupa do Mundo 0 veste a base jogável (uma peça por slot);
+  - o Mundo 0 não oferece mais os estilos antigos (sem botões de estilo e sem a tecla V); o Lobby ainda tem;
+  - o criador de personagem mostra a base vestida, com Cabelo/Cor/Roupa inicial vindos do Model Studio; o pacote Quaternius saiu das opções.
+- **Peças:** Kimono do Guardião (Torso/Legs/Feet, Colab grátis) e 4 cabelos Quaternius CC0 (Raspado, Repartido, Longo, Coque), tudo para a base masculina.
+- **Testes:**
+  - `npm run typecheck` 0 erros; `npm test` 136/136;
+  - Godot OK: wardrobe (reescrito, com cabelo e cor), combat_stance, armory, bestiary, forged_hero, studio_hero, player_base;
+  - **`verify_locomotion` trava no headless** depois de "run plays at 1.03x" (já travava antes destas mudanças; investigar o `await RenderingServer.frame_pre_draw`).
+- **Pendente:**
+  - **armadura Valdoria/Quaternius não encaixa**: o esqueleto da base é o molde UAL só escalado (juntas não ajustadas ao corpo de 1,78 m), então nem retarget por osso nem escala uniforme servem. Caminhos: ajustar as juntas no auto-rig (mexe nas animações) ou deformar corpo→corpo;
+  - os 3 cabelos de referência do Gemini (`~/Downloads/masmorra_hair/`) esperam a cota ZeroGPU do Hugging Face renovar (esgotou hoje);
+  - pacotes baixados (sem relatório final) em `/tmp/.../scratchpad/armor_packs/`;
+  - runtime do Colab ainda ligado.

@@ -15,7 +15,6 @@ const ProjectileScript := preload("res://scripts/actors/projectile.gd")
 const LightingPresets := preload("res://scripts/world/lighting_presets.gd")
 const AuraHex := preload("res://scripts/data/aura_hexagon.gd")
 const ModularAvatarScript := preload("res://scripts/actors/modular_avatar.gd")
-const NenAuraShader := preload("res://assets/vfx/nen/nen_aura.gdshader")
 
 const CLASSES := {
 	"guerreiro": {"label": "Guerreiro", "walk": "res://assets/sprites/guerreiro_walk.png", "atk": "res://assets/sprites/guerreiro_atk.png", "melee": true, "dmg": 34, "cd": 0.34, "color": Color(1.0, 0.82, 0.35), "speed": 6.6},
@@ -73,7 +72,7 @@ var live_models: Dictionary = {} # style id -> LiveHeroModel, built the first ti
 var player_body: PlayerBody = null # the "base_3d" hero: the new modular body with its weapon stances
 var player_body_slug: String = ""
 var base_hero_yaw: float = 0.0
-var nen_overlay_mat: ShaderMaterial = null
+var nen_vfx: NenAuraVfx = null # aura of the "base_3d" body
 var pending_strike: Dictionary = {} # {"delay", "dir", "cfg"}: damage lands when the blade does
 var avatar_vp: SubViewport
 var modular_avatar: Node2D
@@ -207,22 +206,19 @@ func set_art_style(style_id: String) -> void:
 		live_models[model_style].visible = model_style == style_id
 	if player_body:
 		player_body.visible = (style_id == "base_3d")
-	hex_seal_mesh.visible = (style_id == "hades_modular" or style_id == "base_3d")
+	hex_seal_mesh.visible = (style_id == "hades_modular") # the 3D body shows its aura with NenAuraVfx instead
 	if style_id == "base_3d":
 		style_tex = null
 		_ensure_base_hero_3d()
 		var aura := AuraHex.get_aura(int(GameState.avatar_config.get("aura_index", 0)))
-		var acol: Color = aura["color"]
-		var smat := hex_seal_mesh.material_override as StandardMaterial3D
-		smat.albedo_color = Color(acol.r, acol.g, acol.b, 0.72)
 		move_speed = 6.8 * float(aura["speed_mult"])
 		name_label.position.y = 2.75
-		_apply_nen_overlay(acol)
+		apply_aura()
 	elif style_id == "hades_modular":
 		style_tex = null
 		modular_avatar.call("apply_config", GameState.avatar_config)
 		var aura := AuraHex.get_aura(int(GameState.avatar_config.get("aura_index", 0)))
-		var acol: Color = aura["color"]
+		var acol := AuraHex.aura_color(GameState.avatar_config)
 		var smat := hex_seal_mesh.material_override as StandardMaterial3D
 		smat.albedo_color = Color(acol.r, acol.g, acol.b, 0.72)
 		move_speed = 6.8 * float(aura["speed_mult"])
@@ -533,6 +529,7 @@ func _try_dash() -> void:
 	if current_art_style == "base_3d" and player_body != null:
 		player_body.interrupt_strike() # the dash cancels the swing, and the blow it was about to land
 		pending_strike = {}
+		player_body.dash()
 
 func _try_attack(screen_pos: Vector2) -> void:
 	if atk_cd > 0.0:
@@ -553,7 +550,7 @@ func _try_attack(screen_pos: Vector2) -> void:
 			"melee": bool(wpn["melee"]),
 			"dmg": int(round(float(wpn["dmg"]) * float(aura["dmg_mult"]))),
 			"cd": float(wpn["cd"]) * float(aura["cd_mult"]),
-			"color": aura["color"],
+			"color": AuraHex.aura_color(GameState.avatar_config),
 			"fx": "res://assets/hades/vfx/impact_star.png",
 			"slash_fx": "res://assets/hades/vfx/slash_arc.png",
 			"crit_chance": 0.18 + float(aura["crit_bonus"]),
@@ -580,7 +577,7 @@ func _try_attack(screen_pos: Vector2) -> void:
 			"melee": bool(wpn["melee"]),
 			"dmg": int(round(float(wpn["dmg"]) * float(aura["dmg_mult"]))),
 			"cd": float(wpn["cd"]) * float(aura["cd_mult"]),
-			"color": aura["color"],
+			"color": AuraHex.aura_color(GameState.avatar_config),
 			"fx": "res://assets/hades/vfx/impact_star.png",
 			"slash_fx": "res://assets/hades/vfx/slash_arc.png",
 			"crit_chance": 0.18 + float(aura["crit_bonus"]),
@@ -689,6 +686,7 @@ func _ensure_base_hero_3d() -> void:
 		if player_body != null:
 			player_body.queue_free()
 			player_body = null
+			nen_vfx = null # went with the old body
 		var body := PlayerBody.new()
 		add_child(body)
 		if not body.setup(slug):
@@ -703,6 +701,8 @@ func _ensure_base_hero_3d() -> void:
 		stance_changed.emit(false)
 	player_body.visible = true
 	player_body.set_weapon(str(GameState.avatar_config.get("weapon", WeaponKits.DEFAULT_WEAPON)))
+	player_body.set_hair_color(AuraHex.find_by_id(AuraHex.HAIR_COLORS, str(GameState.avatar_config.get("hair_color", "brown")))["color"])
+	player_body.dress(GameState.worn_wearables)
 
 ## Takes a weapon (AuraHex.WEAPONS id, e.g. from the Mundo 0 armory): saved, and the body carries it right away (in
 ## the hand if the weapon is drawn). Damage, cooldown and melee/ranged come from the weapon's AuraHex stats.
@@ -716,6 +716,16 @@ func equip_weapon(weapon_id: String) -> void:
 	weapon_changed.emit(weapon_id)
 
 ## R: draws the weapon (combat stance, attacks on) or puts it on the back (relaxed). Only the "base_3d" body has stances.
+## A monster's blow reaches the hero (only shown for now: no damage); the base body flinches.
+func react_to_hit(heavy: bool) -> void:
+	if current_art_style == "base_3d" and player_body != null:
+		player_body.react_to_hit(heavy)
+
+## A one-shot gesture of the base body (PlayerBody.GESTURES), e.g. reaching for a weapon on the rack.
+func play_gesture(action: String) -> void:
+	if current_art_style == "base_3d" and player_body != null:
+		player_body.gesture(action)
+
 func toggle_combat_stance() -> void:
 	if current_art_style == "base_3d" and player_body != null:
 		player_body.toggle_stance()
@@ -723,16 +733,21 @@ func toggle_combat_stance() -> void:
 func is_in_combat_stance() -> bool:
 	return current_art_style == "base_3d" and player_body != null and player_body.in_combat
 
-func _apply_nen_overlay(acol: Color) -> void:
-	if player_body == null:
+## The Nen aura of the 3D body: shape from the aura type, color from the player, quiet in the relaxed stance (Ten)
+## and flaring with the weapon drawn (Ren). Call again after the aura type or color changes.
+func apply_aura() -> void:
+	if player_body == null or player_body.creature == null:
 		return
-	if nen_overlay_mat == null:
-		nen_overlay_mat = ShaderMaterial.new()
-		nen_overlay_mat.shader = NenAuraShader
-	nen_overlay_mat.set_shader_parameter("aura_color", acol)
-	nen_overlay_mat.set_shader_parameter("intensity", 0.85)
-	for node in player_body.find_children("*", "MeshInstance3D", true, false):
-		(node as MeshInstance3D).material_overlay = nen_overlay_mat
+	if nen_vfx == null:
+		nen_vfx = NenAuraVfx.new()
+		player_body.add_child(nen_vfx)
+		nen_vfx.follow_bone(player_body.creature.rig.skeleton, "pelvis")
+		player_body.stance_changed.connect(func(on: bool) -> void: nen_vfx.set_level(NenAuraVfx.COMBAT_LEVEL if on else NenAuraVfx.RELAXED_LEVEL))
+		player_body.outfit_changed.connect(func() -> void: nen_vfx.apply_overlay(player_body))
+	var aura := AuraHex.get_aura(int(GameState.avatar_config.get("aura_index", 0)))
+	nen_vfx.level = NenAuraVfx.COMBAT_LEVEL if player_body.in_combat else NenAuraVfx.RELAXED_LEVEL
+	nen_vfx.setup(str(aura["id"]), AuraHex.aura_color(GameState.avatar_config), float(player_body.creature.meta.get("height", 1.78)))
+	nen_vfx.apply_overlay(player_body)
 
 func _animate_base_hero_3d(input_vec: Vector3, delta: float) -> void:
 	if player_body == null:

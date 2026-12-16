@@ -1,0 +1,65 @@
+{
+	"actions": {
+		"idle": {
+			"clip": "Idle_A",
+			"source": "model",
+			"from": 0,
+			"to": 1.042,
+			"speed": 1,
+			"loop": true
+		},
+		"walk": {
+			"clip": "Walking_A",
+			"source": "model",
+			"from": 0,
+			"to": 1.042,
+			"speed": 1,
+			"loop": true
+		},
+		"run": {
+			"clip": "Running_A",
+			"source": "model",
+			"from": 0,
+			"to": 0.792,
+			"speed": 1,
+			"loop": true
+		},
+		"attack": {
+			"clip": "Throw",
+			"source": "model",
+			"from": 0,
+			"to": 1.333,
+			"speed": 1.2,
+			"loop": false,
+			"impactAt": 0.6
+		},
+		"hit": {
+			"clip": "Hit_A",
+			"source": "model",
+			"from": 0,
+			"to": 0.667,
+			"speed": 1,
+			"loop": false
+		},
+		"death": {
+			"clip": "Death_A",
+			"source": "model",
+			"from": 0,
+			"to": 0.792,
+			"speed": 1,
+			"loop": false
+		},
+		"special": {
+			"clip": "Spawn_Ground",
+			"source": "model",
+			"from": 0,
+			"to": 1.292,
+			"speed": 1,
+			"loop": false
+		}
+	},
+	"style": "realistic",
+	"name": "Esqueleto Guerreiro",
+	"height": 1.8,
+	"category": "elite"
+}

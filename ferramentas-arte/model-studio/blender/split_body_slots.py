@@ -29,6 +29,8 @@ BONE_SLOTS = {
 }
 HAIR_MAX_LUMINANCE = 0.22  # sRGB value; skin on these bodies sits around 0.45-0.7
 FOREHEAD_HAIRLINE = 0.30  # fraction of the skull (from its top) where front-facing dark faces still count as hair
+CROWN_BAND = 0.3  # top 30% of the skull above the head bone
+BALD_CROWN_MAX_DARK = 0.25  # a haired head darkens most of its crown
 SCALP_INSET = 0.004  # meters under the hair surface
 SCALP_DARKEN = 0.8
 SKULL_RADIUS_FACTOR = 0.46  # of the height from the Head bone to the top of the head
@@ -246,12 +248,15 @@ def split(options: dict) -> dict:
     slots = {face: dominant_slot(face, deform_layer, group_names) for face in bm.faces}
 
     hair_faces = []
+    crown_dark_fraction = 0.0
+    skull_cap = []
     image = base_color_image(body)
     if image and uv_layer:
         sampler = TextureSampler(image)
         skull = [f for f in bm.faces if slots[f] == "Head" and (world @ f.calc_center_median()).z > head_bone_z]
         top_z = max((world @ v.co).z for f in skull for v in f.verts)
         hairline_z = top_z - FOREHEAD_HAIRLINE * (top_z - head_bone_z)
+        skull_cap = [f for f in skull if (world @ f.calc_center_median()).z > hairline_z]
         normal_matrix = world.to_3x3().inverted().transposed()
         for face in skull:
             center_z = (world @ face.calc_center_median()).z
@@ -261,13 +266,20 @@ def split(options: dict) -> dict:
             if facing_front and center_z < hairline_z:
                 continue  # eyebrows, eyes and lashes stay on the face
             hair_faces.append(face)
-        skin = [sampler.color(face_uv_center(f, uv_layer)) for f in skull if f not in set(hair_faces)]
+        # Hair always covers the crown; dark ear folds and brow shading on dense meshes never reach it.
+        crown_z = top_z - CROWN_BAND * (top_z - head_bone_z)
+        crown = [f for f in skull if (world @ f.calc_center_median()).z > crown_z]
+        hair_set = set(hair_faces)
+        crown_dark_fraction = sum(f in hair_set for f in crown) / max(len(crown), 1)
+        skin = [sampler.color(face_uv_center(f, uv_layer)) for f in skull if f not in hair_set]
         scalp_color = tuple(srgb_to_linear(statistics.median(c[i] for c in skin)) * SCALP_DARKEN for i in range(3)) if skin else (0.2, 0.12, 0.09)
-    # If very few dark faces exist on the skull (< 120), treat this as an intentionally BALD modular base
-    # (never slice stray eyebrow/ear shadow faces or inject a synthetic scalp cap!).
-    is_bald_base = len(hair_faces) < 120
+    # Few dark skull faces, or a crown that is mostly skin, means an intentionally BALD modular base: stray
+    # eyebrow and ear shading never become hair.
+    is_bald_base = len(hair_faces) < 120 or crown_dark_fraction < BALD_CROWN_MAX_DARK
     if is_bald_base:
-        hair_faces = []
+        # Bald bases still expose Slot_Hair (docs/ARQUITETURA_PERSONAGEM_MODULAR.md): the bare skin cap above the
+        # hairline becomes the slot, so a hair wearable hides it and sits on the scalp surface left in Slot_Head.
+        hair_faces = skull_cap
     for face in hair_faces:
         slots[face] = "Hair"
 
@@ -306,7 +318,7 @@ def split(options: dict) -> dict:
     bm.to_mesh(body.data)
     bm.free()
 
-    report = {"slots": {}, "hair_faces": len(hair_faces), "scalp_faces": len(scalp_faces), "bald_base": is_bald_base}
+    report = {"slots": {}, "hair_faces": len(hair_faces), "scalp_faces": len(scalp_faces), "bald_base": is_bald_base, "crown_dark_fraction": round(crown_dark_fraction, 3)}
     bpy.context.view_layer.objects.active = body
     body.select_set(True)
     bpy.context.tool_settings.mesh_select_mode = (False, False, True)  # face selection survives entering edit mode

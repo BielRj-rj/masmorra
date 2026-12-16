@@ -1,0 +1,16 @@
+{
+	"name": "Kimono do Guardiao Legs",
+	"slug": "kimono_do_guardiao_legs",
+	"slot": "Legs",
+	"gender": "m",
+	"hidesBaseSlots": [],
+	"report": {
+		"slot": "Legs",
+		"triangles_before": 14789,
+		"triangles_after": 5500,
+		"fallback_weighted_vertices": 0,
+		"conformed_vertices": 236,
+		"unweighted_vertices": 0,
+		"bones": 65
+	}
+}

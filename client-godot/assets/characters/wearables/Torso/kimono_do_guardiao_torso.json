@@ -1,0 +1,16 @@
+{
+	"name": "Kimono do Guardiao Torso",
+	"slug": "kimono_do_guardiao_torso",
+	"slot": "Torso",
+	"gender": "m",
+	"hidesBaseSlots": [],
+	"report": {
+		"slot": "Torso",
+		"triangles_before": 16239,
+		"triangles_after": 6999,
+		"fallback_weighted_vertices": 0,
+		"conformed_vertices": 1169,
+		"unweighted_vertices": 0,
+		"bones": 65
+	}
+}

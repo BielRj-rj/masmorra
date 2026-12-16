@@ -2,6 +2,7 @@
 
     blender -b --python process_model.py -- --input in.glb --output out.glb --report out.json
         [--height 1.8] [--yaw 0] [--max-triangles 20000] [--autorig 1 --skeleton UAL1_Standard.glb]
+        [--animation-packs a.glb,b.glb]
 
 1. Imports any .glb (AI generated, a CC0 kit, a Mixamo export...).
 2. Turns it to face forward (--yaw degrees), scales it to --height meters, centers it and puts its feet on the ground.
@@ -9,9 +10,12 @@
 4. With --autorig, drops whatever rig it had and binds it to the standard skeleton (the UAL skeleton every Masmorra
    character uses) with automatic weights, so the whole UAL animation library plays on it. Works best on a humanoid
    in T or A pose facing forward.
+   Without it, a model that brings its own rig keeps it; --animation-packs adds the clips of animation-only .glb files
+   made for that rig (e.g. KayKit's Rig_Medium packs), so the model carries every clip it can play.
 5. Writes the result as .glb (Y up) and a JSON report the Studio shows.
 """
 
+import heapq
 import json
 import math
 import sys
@@ -30,10 +34,14 @@ def parse_args() -> dict:
         "bind-pose": "auto",
         "protect-details": "1",
         "bake-normals": "1",
+        "max-texture": "2048",
     }
     for i in range(0, len(argv) - 1, 2):
         options[argv[i].lstrip("-")] = argv[i + 1]
     return options
+
+
+PACK_BONE_MATCH = 0.9  # share of a pack clip's animated bones the model's rig must have
 
 
 def import_glb(path: str) -> list:
@@ -45,6 +53,41 @@ def import_glb(path: str) -> list:
     kept = [obj for obj in imported if obj.name not in bone_shapes]
     for name in bone_shapes:
         bpy.data.objects.remove(bpy.data.objects[name], do_unlink=True)
+    return kept
+
+
+def merge_animation_packs(paths: list, armature) -> list:
+    """Brings the clips of animation-only .glb files into the file; returns the names of the clips kept.
+
+    A clip is kept when most of the bones it animates exist in the model's armature (the pack was made for that
+    rig); the pack's own armature and meshes are removed."""
+    bone_names = {bone.name for bone in armature.data.bones}
+    kept = []
+    for path in paths:
+        before_objects = set(bpy.data.objects)
+        before_actions = set(bpy.data.actions)
+        bpy.ops.import_scene.gltf(filepath=path)
+        for action in [action for action in bpy.data.actions if action not in before_actions]:
+            animated = {curve.data_path.split('"')[1] for curve in action.fcurves if curve.data_path.startswith("pose.bones[")}
+            if animated and len(animated & bone_names) >= PACK_BONE_MATCH * len(animated):
+                action.use_fake_user = True
+                kept.append(action.name)
+            else:
+                bpy.data.actions.remove(action)
+        for obj in [obj for obj in bpy.data.objects if obj not in before_objects]:
+            bpy.data.objects.remove(obj, do_unlink=True)
+    # Each clip goes on its own muted NLA track of the model's armature: the exporter writes every track as one glTF
+    # animation, while loose actions still bound to the removed pack armature would be left out.
+    if armature.animation_data is None:
+        armature.animation_data_create()
+    for action in bpy.data.actions:
+        track = armature.animation_data.nla_tracks.new()
+        track.name = action.name
+        strip = track.strips.new(action.name, int(action.frame_range[0]), action)
+        if getattr(action, "slots", None):
+            strip.action_slot = action.slots[0]
+        track.mute = True
+    armature.animation_data.action = None
     return kept
 
 
@@ -323,7 +366,8 @@ def fit_to_proportions(armature, neck_height: float, height: float) -> bool:
 
 ARM_BONES = ("upperarm_l", "upperarm_r")
 APOSE_DEFAULT_DEG = 40.0
-APOSE_AUTO_RANGE = (18.0, 58.0)
+APOSE_AUTO_RANGE = (18.0, 78.0)  # arms-down references (e.g. relaxed A-pose at ~65°) still count as A-pose
+APOSE_MAX_DEG = 72.0
 
 
 def detect_arm_drop_degrees(meshes: list, armature, height: float) -> float:
@@ -402,6 +446,116 @@ def assign_nearest_bone_weights(meshes: list, armature) -> int:
     return fixed
 
 
+ARM_CHAIN_PREFIXES = ("upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")
+
+
+def _arm_side(group_name: str) -> str:
+    """Returns 'l' or 'r' for arm-chain bones (upperarm_l, thumb_01_r…), '' for every other bone."""
+    if group_name.startswith(ARM_CHAIN_PREFIXES) and group_name[-2:] in ("_l", "_r"):
+        return group_name[-1]
+    return ""
+
+
+ARM_LEAK_RADIUS = 0.12  # metres of surface around the real arm where partial arm weights (armpit, shoulder) are fine
+
+
+def remove_arm_weight_leaks(meshes: list, height: float) -> int:
+    """Strips arm-chain weights that Bone Heat leaked onto the hips and thighs next to A-pose hands.
+
+    The real arm is the set of arm-dominated vertices that reach the upper arm through each other. Arm
+    weights are kept on that set and on the surface a few centimetres around it (armpit, shoulder); anywhere
+    else (e.g. the shorts beside the thumb) they are leaks that would tear into flaps when the arms rise to
+    T-pose. Detached pieces made only of arm vertices (a loose finger) keep their weights.
+    """
+    radius = ARM_LEAK_RADIUS * height / 1.8
+    fixed = 0
+    for mesh in meshes:
+        names = {group.index: group.name for group in mesh.vertex_groups}
+        vertices = mesh.data.vertices
+        positions = [mesh.matrix_world @ vertex.co for vertex in vertices]
+        neighbors = [[] for _ in vertices]
+        for edge in mesh.data.edges:
+            a, b = edge.vertices
+            length = (positions[a] - positions[b]).length
+            neighbors[a].append((b, length))
+            neighbors[b].append((a, length))
+        piece_of = [-1] * len(vertices)
+        pieces = []
+        for start in range(len(vertices)):
+            if piece_of[start] >= 0:
+                continue
+            piece_of[start] = len(pieces)
+            members, frontier = [start], [start]
+            while frontier:
+                for other, _ in neighbors[frontier.pop()]:
+                    if piece_of[other] < 0:
+                        piece_of[other] = len(pieces)
+                        members.append(other)
+                        frontier.append(other)
+            pieces.append(members)
+        for side in ("l", "r"):
+            arm_weight = [0.0] * len(vertices)
+            upperarm_led = set()
+            for vertex in vertices:
+                weights = [g for g in vertex.groups if g.weight > 0.0]
+                arm_weight[vertex.index] = sum(g.weight for g in weights if _arm_side(names[g.group]) == side)
+                if weights and names[max(weights, key=lambda g: g.weight).group] == f"upperarm_{side}":
+                    upperarm_led.add(vertex.index)
+            arm = {i for i, total in enumerate(arm_weight) if total >= 0.5}
+            reached, frontier = set(upperarm_led), list(upperarm_led)
+            while frontier:
+                for other, _ in neighbors[frontier.pop()]:
+                    if other in arm and other not in reached:
+                        reached.add(other)
+                        frontier.append(other)
+            # Surface distance from the real arm, capped at the radius.
+            distance = {i: 0.0 for i in reached}
+            queue = [(0.0, i) for i in reached]
+            heapq.heapify(queue)
+            while queue:
+                dist, index = heapq.heappop(queue)
+                if dist > distance.get(index, math.inf):
+                    continue
+                for other, length in neighbors[index]:
+                    candidate = dist + length
+                    if candidate <= radius and candidate < distance.get(other, math.inf):
+                        distance[other] = candidate
+                        heapq.heappush(queue, (candidate, other))
+            arm_only_pieces = {p for p, members in enumerate(pieces) if all(arm_weight[m] >= 0.5 for m in members)}
+            leaked = [
+                i for i, total in enumerate(arm_weight)
+                if total > 0.0 and i not in distance and piece_of[i] not in arm_only_pieces
+            ]
+            leaked_set = set(leaked)
+            for index in leaked:
+                for group in list(vertices[index].groups):
+                    if _arm_side(names[group.group]) == side:
+                        mesh.vertex_groups[group.group].remove([index])
+            fixed += len(leaked)
+            # Vertices left without weights borrow the average of their body neighbors, spreading inwards.
+            orphans = {i for i in leaked if not any(g.weight > 0.0 for g in vertices[i].groups)}
+            while orphans:
+                settled = {}
+                for index in orphans:
+                    totals = {}
+                    for other, _ in neighbors[index]:
+                        if other in orphans or (other not in leaked_set and arm_weight[other] >= 0.5):
+                            continue
+                        for group in vertices[other].groups:
+                            if group.weight > 0.0:
+                                totals[group.group] = totals.get(group.group, 0.0) + group.weight
+                    if totals:
+                        settled[index] = totals
+                if not settled:
+                    break  # isolated leftovers fall back to assign_nearest_bone_weights
+                for index, totals in settled.items():
+                    total = sum(totals.values())
+                    for group_index, weight in totals.items():
+                        mesh.vertex_groups[group_index].add([index], weight / total, "REPLACE")
+                orphans -= set(settled)
+    return fixed
+
+
 def autorig(meshes: list, skeleton_path: str, height: float, bind_pose: str = "auto") -> dict:
     """Binds the meshes to the standard skeleton, fitted to the model's height, with automatic (heat) weights.
     Supports both T-pose and A-pose meshes while keeping the exported skeleton in exact UAL T-pose rest pose."""
@@ -440,8 +594,9 @@ def autorig(meshes: list, skeleton_path: str, height: float, bind_pose: str = "a
         or (bind_pose == "auto" and APOSE_AUTO_RANGE[0] <= detected_deg <= APOSE_AUTO_RANGE[1])
     )
     applied_drop_deg = 0.0
+    arm_leaks_fixed = 0
     if use_apose and all(name in armature.data.bones for name in ARM_BONES):
-        applied_drop_deg = max(24.0, min(52.0, detected_deg)) if APOSE_AUTO_RANGE[0] <= detected_deg <= APOSE_AUTO_RANGE[1] else APOSE_DEFAULT_DEG
+        applied_drop_deg = max(24.0, min(APOSE_MAX_DEG, detected_deg)) if APOSE_AUTO_RANGE[0] <= detected_deg <= APOSE_AUTO_RANGE[1] else APOSE_DEFAULT_DEG
         # 1. Save exact UAL T-pose rest bones
         select_only([armature], active=armature)
         bpy.ops.object.mode_set(mode="EDIT")
@@ -457,6 +612,7 @@ def autorig(meshes: list, skeleton_path: str, height: float, bind_pose: str = "a
 
         select_only(meshes + [armature], active=armature)
         bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+        arm_leaks_fixed = remove_arm_weight_leaks(meshes, height)
         assign_nearest_bone_weights(meshes, armature)
 
         # 3. Raise weighted mesh arms smoothly into T-pose, bake mesh vertices, and restore exact UAL T-pose rest skeleton
@@ -498,7 +654,23 @@ def autorig(meshes: list, skeleton_path: str, height: float, bind_pose: str = "a
         "big_head_fit": refitted,
         "bind_pose": "apose" if applied_drop_deg > 0 else "tpose",
         "arm_drop_deg": round(applied_drop_deg, 1),
+        "detected_arm_drop_deg": round(detected_deg, 1),
+        "arm_weight_leaks_fixed": arm_leaks_fixed,
     }
+
+
+def limit_texture_size(max_size: int) -> int:
+    """Shrinks textures above the category budget (e.g. Tripo's 8K maps) so later Blender steps and the game stay light."""
+    resized = 0
+    for image in bpy.data.images:
+        width, height = image.size
+        if max_size <= 0 or max(width, height) <= max_size:
+            continue
+        ratio = max_size / max(width, height)
+        image.scale(max(1, round(width * ratio)), max(1, round(height * ratio)))
+        image.pack()  # re-pack the scaled pixels, otherwise the exporter writes the original 8K bytes
+        resized += 1
+    return resized
 
 
 def main() -> None:
@@ -509,8 +681,14 @@ def main() -> None:
     if not meshes:
         raise SystemExit("no mesh in " + options["input"])
     report = {"triangles_before": triangle_count(meshes)}
+    report["max_texture_size"] = int(options.get("max-texture", "2048"))
+    report["textures_resized"] = limit_texture_size(report["max_texture_size"])
     rig_wanted = options["autorig"] == "1"
     had_rig = any(obj.type == "ARMATURE" for obj in imported)
+    packs = [path for path in options.get("animation-packs", "").split(",") if path]
+    if packs and had_rig and not rig_wanted:
+        armature = next(obj for obj in imported if obj.type == "ARMATURE")
+        report["pack_animations"] = len(merge_animation_packs(packs, armature))
     protect_details = options.get("protect-details", "1") == "1"
     bake_normals = options.get("bake-normals", "1") == "1"
     target_height = float(options["height"])
@@ -544,7 +722,7 @@ def main() -> None:
         export_format="GLB",
         export_yup=True,
         export_animations=bool(report["animations"]),
-        export_animation_mode="ACTIONS",
+        export_animation_mode="NLA_TRACKS" if report.get("pack_animations") else "ACTIONS",
     )
     with open(options["report"], "w", encoding="utf-8") as report_file:
         json.dump(report, report_file, indent=2)

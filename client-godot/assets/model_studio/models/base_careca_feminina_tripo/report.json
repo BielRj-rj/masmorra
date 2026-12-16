@@ -1,0 +1,20 @@
+{
+  "triangles_before": 17799,
+  "max_texture_size": 2048,
+  "textures_resized": 3,
+  "scale": 1.660810942843185,
+  "height": 1.66,
+  "normal_map_baked": false,
+  "detail_protected": true,
+  "bones": 65,
+  "unweighted_vertices": 0,
+  "neck_height": 0.894,
+  "big_head_fit": false,
+  "bind_pose": "apose",
+  "arm_drop_deg": 69.7,
+  "detected_arm_drop_deg": 69.7,
+  "arm_weight_leaks_fixed": 2979,
+  "skeleton": "standard",
+  "triangles_after": 17796,
+  "animations": []
+}

@@ -108,8 +108,7 @@ func apply_config(cfg: Dictionary) -> void:
 		weapon_sprite.visible = false
 
 	# 6. Aura do Hexágono
-	var aura := AuraHex.get_aura(int(cfg.get("aura_index", 0)))
-	var acol: Color = aura["color"]
+	var acol := AuraHex.aura_color(cfg)
 	aura_sprite.modulate = Color(acol.r, acol.g, acol.b, 0.72)
 
 	_apply_pose_transforms()

@@ -1,12 +1,25 @@
 {
   "slots": {
-    "Head": 2637,
-    "Hair": 1283,
-    "Torso": 6368,
-    "Hands": 1903,
-    "Legs": 5386,
-    "Feet": 1699
+    "Feet": 2220,
+    "Hair": 350,
+    "Hands": 2673,
+    "Head": 6878,
+    "Legs": 2952,
+    "Torso": 3277
   },
-  "hair_faces": 1283,
-  "scalp_faces": 1283
+  "already_split": [
+    "Slot_Feet",
+    "Slot_Hair",
+    "Slot_Hands",
+    "Slot_Head",
+    "Slot_Legs",
+    "Slot_Torso"
+  ],
+  "shape_keys": [
+    "BroadShoulders",
+    "Cheekbones",
+    "JawStrong",
+    "Muscular",
+    "Slim"
+  ]
 }

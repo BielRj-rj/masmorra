@@ -20,8 +20,31 @@ func _ready() -> void:
 		_finish()
 		return
 
-	var creature := bestiary.creatures[0]
 	var hero: CharacterBody3D = world.get("hero")
+	# Monsters take the first pedestals; the ones with their own rig (e.g. KayKit skeletons + their clip pack) idle
+	# and show their attack like the auto-rigged ones.
+	var shown: Array[String] = []
+	for shown_creature in bestiary.creatures:
+		shown.append(shown_creature.slug)
+	_expect(shown == StudioBestiary.showcase_order(slugs).slice(0, shown.size()), "monsters come first in the bestiary (%s)" % [shown])
+	var own_rigs := bestiary.creatures.filter(func(shown_creature: StudioCreature) -> bool: return shown_creature.rig == null)
+	for monster_creature: StudioCreature in own_rigs:
+		_expect(monster_creature.action_playing == "idle" and monster_creature.player.is_playing(), "%s (own rig) plays its idle" % monster_creature.slug)
+	for monster_creature: StudioCreature in own_rigs:
+		if monster_creature.has_action("attack"):
+			hero.global_position = monster_creature.global_position + Vector3(0.8, 0.0, 1.6)
+			await _frames(6)
+			_expect(monster_creature.action_playing == "attack", "%s (own rig) attacks when the hero comes close" % monster_creature.slug)
+			hero.global_position = monster_creature.global_position + Vector3(0.0, 0.0, 9.0)
+			await _frames(2)
+	var creature: StudioCreature = null
+	for candidate in bestiary.creatures:
+		if candidate.rig != null:
+			creature = candidate
+			break
+	if creature == null:
+		_finish()
+		return
 	hero.global_position = creature.global_position + Vector3(4.5, 0.0, 2.5)
 	await _frames(40)
 	var head := creature.rig.skeleton.find_bone("Head")

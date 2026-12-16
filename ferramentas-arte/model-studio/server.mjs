@@ -11,7 +11,7 @@
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import { describeCloudProviders, findCloudProvider } from './cloud_providers.mjs';
+import { describeCloudProviders, describeTripoPricing, findCloudProvider } from './cloud_providers.mjs';
 import { ANGLES, POSES, describeViewProviders, findViewProvider, turnaroundPrompt } from './view_providers.mjs';
 import { ACTION_PRESETS, BIBLE_CATEGORIES, buildAssetManifest, evaluateModelQa, inferCategory } from './qa.mjs';
 import http from 'node:http';
@@ -34,6 +34,8 @@ const PIPELINE_SCRIPT = path.join(STUDIO_DIR, 'blender', 'process_model.py');
 const SLOTS_SCRIPT = path.join(STUDIO_DIR, 'blender', 'split_body_slots.py');
 const RENDER_CARD_SCRIPT = path.join(STUDIO_DIR, 'blender', 'render_card.py');
 const FIT_WEARABLE_SCRIPT = path.join(STUDIO_DIR, 'blender', 'fit_wearable.py');
+const OUTFIT_SLOTS_SCRIPT = path.join(STUDIO_DIR, 'blender', 'extract_outfit_slots.py');
+const OUTFIT_SLOTS = ['Torso', 'Legs', 'Feet'];
 const PROTECTED_BASE_SLUGS = new Set(['heroi_masculino', 'heroi_feminino']);
 const VALID_WEARABLE_SLOTS = new Set(['Head', 'Hair', 'Torso', 'Hands', 'Legs', 'Feet', 'Accessory']);
 const STANDARD_SKELETON = path.join(GODOT_ASSETS_DIR, 'forge3d', 'models', 'UAL1_Standard.glb');
@@ -244,10 +246,28 @@ function runPipeline(args) {
   return runBlenderScript(PIPELINE_SCRIPT, args);
 }
 
+/**
+ * Keeps Godot from importing a raw generator file (e.g. Tripo meshes use KHR_mesh_quantization, which Godot
+ * rejects); the game only loads the processed model.glb next to it.
+ */
+function skipGodotImport(file) {
+  fs.writeFileSync(`${file}.import`, '[remap]\n\nimporter="skip"\n');
+}
+
 /** Scales, grounds, decimates and optionally auto-rigs `source` into the model folder; returns the saved entry. */
-async function processModel({ slug, name, source, height, yaw = 0, maxTriangles, autorig, bindPose = 'auto', category, protectDetails = true, bakeNormals = true }) {
+/**
+ * Animation-only packs for models that keep their own rig (autorig off): id -> .glb files whose clips are merged
+ * into the model. KayKit's free Rig_Medium packs (CC0, Kay Lousberg) animate the KayKit characters (skeletons,
+ * adventurers).
+ */
+const ANIMATION_PACKS = {
+  kaykit_rig_medium: ['Rig_Medium_General.glb', 'Rig_Medium_MovementBasic.glb'].map((file) => path.join(STUDIO_DIR, 'animation_packs', 'kaykit_rig_medium', file)),
+};
+
+async function processModel({ slug, name, source, height, yaw = 0, maxTriangles, autorig, bindPose = 'auto', category, protectDetails = true, bakeNormals = true, animationPack = '' }) {
   const folder = path.join(MODELS_DIR, slug);
   for (const stale of ['model.glb', 'report.json']) fs.rmSync(path.join(folder, stale), { force: true });
+  if (path.dirname(source) === folder) skipGodotImport(source);
   const safePose = ['auto', 'tpose', 'apose'].includes(String(bindPose)) ? String(bindPose) : 'auto';
   const log = await runPipeline([
     '--input', source,
@@ -260,7 +280,9 @@ async function processModel({ slug, name, source, height, yaw = 0, maxTriangles,
     '--bind-pose', safePose,
     '--protect-details', protectDetails ? '1' : '0',
     '--bake-normals', bakeNormals ? '1' : '0',
+    '--max-texture', String(BIBLE_CATEGORIES[category]?.maxTextureSize || 2048),
     '--skeleton', STANDARD_SKELETON,
+    '--animation-packs', (Object.hasOwn(ANIMATION_PACKS, animationPack) ? ANIMATION_PACKS[animationPack] : []).join(','),
   ]);
   const metaFile = path.join(folder, 'meta.json');
   const existing = readJsonFile(metaFile, { actions: {}, style: 'realistic' });
@@ -355,7 +377,20 @@ async function handleGenerate(req, res) {
   if (provider && !provider.free && body.costConfirmed !== true) return sendJson(res, 400, { error: `Confirme o custo (${provider.cost}) antes de gerar.` });
   const name = String(body.name || 'Modelo').slice(0, 60);
   const slug = slugify(name);
-  const folder = path.join(MODELS_DIR, slug);
+  // Armor and clothes go straight to the wardrobe: fitted onto the base body slot instead of rigged as a model.
+  const isOutfit = body.category === 'outfit';
+  const wearable = body.category === 'wearable' || isOutfit
+    ? { slot: VALID_WEARABLE_SLOTS.has(body.slot) ? body.slot : 'Torso', gender: body.gender === 'f' ? 'f' : 'm' }
+    : null;
+  if (wearable) {
+    try {
+      wearableBaseFile(wearable.gender);
+    } catch (error) {
+      return sendJson(res, 400, { error: error.message });
+    }
+  }
+  // Wearable sources live in a dot folder, which Godot and listWearables skip.
+  const folder = wearable ? path.join(WEARABLES_DIR, wearable.slot, '.sources', slug) : path.join(MODELS_DIR, slug);
   fs.mkdirSync(folder, { recursive: true });
   const reference = path.join(folder, `reference.${match[1] === 'jpeg' ? 'jpg' : match[1]}`);
   fs.writeFileSync(reference, Buffer.from(match[2], 'base64'));
@@ -367,6 +402,7 @@ async function handleGenerate(req, res) {
   const options = {
     slug, name, source: raw,
     height: body.height, maxTriangles: body.maxTriangles,
+    yaw: provider?.sourceYaw ?? 0,
     autorig: Boolean(body.autorig),
     bindPose: body.bindPose || 'auto',
     category: body.category,
@@ -375,6 +411,7 @@ async function handleGenerate(req, res) {
     if (provider) {
       fs.writeFileSync(raw, await provider.generate(body.imageDataUrl, {
         key,
+        endpointUrl: String(body.endpointUrl || '').trim(),
         humanoid: options.autorig,
         maxTriangles: body.maxTriangles,
         extraImages: provider.multiView ? extraImages : [],
@@ -382,6 +419,14 @@ async function handleGenerate(req, res) {
       }, update));
     } else {
       await generateLocally(reference, raw, update);
+    }
+    if (isOutfit) {
+      return { wearables: await importOutfit({ name, gender: wearable.gender, rawFile: raw, yaw: provider?.sourceYaw ?? 0, update }) };
+    }
+    if (wearable) {
+      update(0.88, `Blender: vestindo no slot ${wearable.slot} e transferindo os pesos dos 65 ossos…`);
+      // fit_wearable.py turns counter to process_model.py, so the same facing fix flips sign here.
+      return { wearable: await fitWearable({ name, ...wearable, rawFile: raw, yaw: -(provider?.sourceYaw ?? 0), maxTriangles: body.maxTriangles }) };
     }
     update(0.88, options.autorig ? 'Blender: ajustando e ligando ao esqueleto…' : 'Blender: ajustando o tamanho…');
     return (await processModel(options)).model;
@@ -410,11 +455,11 @@ async function handleCatalog(res) {
     actionPresets: ACTION_PRESETS,
     colabNotebookUrl: '/colab/masmorra_hunyuan3d_2mv.ipynb',
     blender: { path: BLENDER, version: cachedBlenderVersion },
-    generators: { local: localGeneratorStatus(), cloud: describeCloudProviders(), views: describeViewProviders() },
+    generators: { local: localGeneratorStatus(), cloud: describeCloudProviders(), views: describeViewProviders(), tripoPricing: describeTripoPricing() },
   });
 }
 
-/** POST /api/models?name=&height=&yaw=&autorig=1&maxTriangles= with the raw .glb as body. */
+/** POST /api/models?name=&height=&yaw=&autorig=1&maxTriangles=&animationPack= with the raw .glb as body. */
 async function handleImport(req, res, query) {
   const name = String(query.get('name') || 'Modelo').slice(0, 60);
   const slug = slugify(name);
@@ -431,6 +476,7 @@ async function handleImport(req, res, query) {
     category: query.get('category') || undefined,
     protectDetails: query.get('protectDetails') !== '0',
     bakeNormals: query.get('bakeNormals') !== '0',
+    animationPack: query.get('animationPack') || '',
   });
   sendJson(res, 200, { model, log: log.split('\n').filter((line) => line.startsWith('MODEL STUDIO')).join('\n') });
 }
@@ -511,44 +557,126 @@ async function handlePublishModel(req, res, slug) {
   sendJson(res, 200, { ok: true, model: updated, manifest });
 }
 
+function wearableBaseFile(gender) {
+  const baseFile = path.join(PLAYER_CHARS_DIR, `chr_player_base_${gender}.glb`);
+  if (!fs.existsSync(baseFile)) throw new Error(`Base jogável chr_player_base_${gender}.glb não encontrada. Promova um corpo base primeiro.`);
+  return baseFile;
+}
+
+/** Fits a raw piece onto the base body's slot, binds it to the UAL skeleton and saves it with the wearables. */
+async function fitWearable({ name, slot, gender, rawFile, scale = 1, offsetY = 0, offsetZ = 0, yaw = 0, fitMode = 'slot', maxTriangles = 0 }) {
+  const slug = slugify(name);
+  const slotDir = path.join(WEARABLES_DIR, slot);
+  fs.mkdirSync(slotDir, { recursive: true });
+  const outFile = path.join(slotDir, `${slug}.glb`);
+  const reportFile = path.join(slotDir, `${slug}.report.json`);
+  await runBlenderScript(FIT_WEARABLE_SCRIPT, [
+    '--base', wearableBaseFile(gender),
+    '--input', rawFile,
+    '--output', outFile,
+    '--slot', slot,
+    '--scale', String(Number(scale) || 1),
+    '--offset-y', String(Number(offsetY) || 0),
+    '--offset-z', String(Number(offsetZ) || 0),
+    '--yaw', String(Number(yaw) || 0),
+    '--fit-mode', fitMode === 'keep' ? 'keep' : 'slot',
+    '--max-triangles', String(Number(maxTriangles) || 0),
+    '--report', reportFile,
+  ]);
+  const report = readJsonFile(reportFile, {});
+  fs.rmSync(reportFile, { force: true });
+  // fit_wearable.py conforms every piece out of the skin, so the base body stays visible under it (no holes at the
+  // neck or wrists); only hair hides the base's bald skin cap (Slot_Hair). A helmet hides the worn hair, which
+  // would poke through its shell, and shows it again when taken off.
+  const hidesBaseSlots = slot === 'Hair' ? ['Hair'] : [];
+  const hidesWornSlots = slot === 'Head' ? ['Hair'] : [];
+  writeJsonFile(path.join(slotDir, `${slug}.json`), { name, slug, slot, gender, hidesBaseSlots, hidesWornSlots, report });
+  return listWearables().find((item) => item.slot === slot && item.slug === slug);
+}
+
+/**
+ * Turns a full outfit generated worn on the base body into Torso, Legs and Feet wearables.
+ * The dressed model is rigged and scaled like the base (same height, T-pose), cut by the same slot rules,
+ * and each piece is bound to the base skeleton where it already sits; the head and hands stay the base's.
+ */
+async function importOutfit({ name, gender, rawFile, yaw = 0, update = () => {} }) {
+  const work = path.join(WEARABLES_DIR, '.sources', `${slugify(name)}_outfit`);
+  fs.mkdirSync(work, { recursive: true });
+  const category = gender === 'f' ? 'player_f' : 'player_m';
+  const rigged = path.join(work, 'dressed.glb');
+  update(0.9, 'Blender: ligando a roupa completa ao esqueleto na altura da base…');
+  await runPipeline([
+    '--input', rawFile,
+    '--output', rigged,
+    '--report', path.join(work, 'dressed.report.json'),
+    '--height', String(BIBLE_CATEGORIES[category].targetHeight),
+    '--yaw', String(Number(yaw) || 0),
+    '--max-triangles', '40000', // each piece is reduced to its own slot budget by fit_wearable.py
+    '--autorig', '1',
+    '--bind-pose', 'auto',
+    '--protect-details', '1',
+    '--bake-normals', '0',
+    '--max-texture', String(BIBLE_CATEGORIES[category].maxTextureSize),
+    '--skeleton', STANDARD_SKELETON,
+  ]);
+  update(0.93, 'Blender: cortando a roupa nos slots Torso, Legs e Feet…');
+  await runBlenderScript(SLOTS_SCRIPT, ['--input', rigged, '--output', rigged, '--report', path.join(work, 'slots.json')]);
+  await runBlenderScript(OUTFIT_SLOTS_SCRIPT, ['--input', rigged, '--out-dir', work, '--slots', OUTFIT_SLOTS.join(','), '--report', path.join(work, 'pieces.json')]);
+  const wearables = [];
+  for (const slot of OUTFIT_SLOTS) {
+    const piece = path.join(work, `${slot}.glb`);
+    if (!fs.existsSync(piece)) continue;
+    update(0.95, `Blender: vestindo ${slot} na base…`);
+    wearables.push(await fitWearable({ name: `${name} ${slot}`, slot, gender, rawFile: piece, fitMode: 'keep' }));
+  }
+  return wearables;
+}
+
+/** POST /api/outfits?name=&gender=m&yaw=0 with the dressed .glb as body. */
+async function handleImportOutfit(req, res, query) {
+  const name = String(query.get('name') || 'Roupa').trim().slice(0, 60);
+  const gender = query.get('gender') === 'f' ? 'f' : 'm';
+  try {
+    wearableBaseFile(gender);
+  } catch (error) {
+    return sendJson(res, 400, { error: error.message });
+  }
+  const sourceDir = path.join(WEARABLES_DIR, '.sources', `${slugify(name)}_outfit`);
+  fs.mkdirSync(sourceDir, { recursive: true });
+  const rawFile = path.join(sourceDir, 'source.glb');
+  fs.writeFileSync(rawFile, await readBody(req, MAX_MODEL_BYTES));
+  const job = startJob(async (update) => ({ wearables: await importOutfit({ name, gender, rawFile, yaw: query.get('yaw'), update }) }));
+  sendJson(res, 202, { jobId: job.id });
+}
+
 /** POST /api/wearables?name=&slot=Torso&gender=m&scale=1&offsetY=0&offsetZ=0&yaw=0&fitMode=slot&maxTriangles=6000 */
 async function handleImportWearable(req, res, query) {
   const name = String(query.get('name') || 'Roupa').trim().slice(0, 60);
-  const slug = slugify(name);
   const slot = VALID_WEARABLE_SLOTS.has(query.get('slot')) ? query.get('slot') : 'Torso';
   const gender = query.get('gender') === 'f' ? 'f' : 'm';
-  const baseFile = path.join(PLAYER_CHARS_DIR, `chr_player_base_${gender}.glb`);
-  if (!fs.existsSync(baseFile)) {
-    return sendJson(res, 400, { error: `Base jogável chr_player_base_${gender}.glb não encontrada. Promova um corpo base primeiro.` });
+  try {
+    wearableBaseFile(gender);
+  } catch (error) {
+    return sendJson(res, 400, { error: error.message });
   }
   const slotDir = path.join(WEARABLES_DIR, slot);
   fs.mkdirSync(slotDir, { recursive: true });
-  const rawFile = path.join(slotDir, `${slug}.raw.glb`);
-  const outFile = path.join(slotDir, `${slug}.glb`);
-  const reportFile = path.join(slotDir, `${slug}.report.json`);
+  const rawFile = path.join(slotDir, `${slugify(name)}.raw.glb`);
   fs.writeFileSync(rawFile, await readBody(req, MAX_MODEL_BYTES));
   try {
-    await runBlenderScript(FIT_WEARABLE_SCRIPT, [
-      '--base', baseFile,
-      '--input', rawFile,
-      '--output', outFile,
-      '--slot', slot,
-      '--scale', String(Number(query.get('scale')) || 1),
-      '--offset-y', String(Number(query.get('offsetY')) || 0),
-      '--offset-z', String(Number(query.get('offsetZ')) || 0),
-      '--yaw', String(Number(query.get('yaw')) || 0),
-      '--fit-mode', query.get('fitMode') === 'keep' ? 'keep' : 'slot',
-      '--max-triangles', String(Number(query.get('maxTriangles')) || 0),
-      '--report', reportFile,
-    ]);
+    const wearable = await fitWearable({
+      name, slot, gender, rawFile,
+      scale: query.get('scale'),
+      offsetY: query.get('offsetY'),
+      offsetZ: query.get('offsetZ'),
+      yaw: query.get('yaw'),
+      fitMode: query.get('fitMode'),
+      maxTriangles: query.get('maxTriangles'),
+    });
+    sendJson(res, 200, { ok: true, wearable });
   } finally {
     fs.rmSync(rawFile, { force: true });
   }
-  const report = readJsonFile(reportFile, {});
-  fs.rmSync(reportFile, { force: true });
-  writeJsonFile(path.join(slotDir, `${slug}.json`), { name, slug, slot, gender, report });
-  const wearable = listWearables().find((item) => item.slot === slot && item.slug === slug);
-  sendJson(res, 200, { ok: true, wearable });
 }
 
 async function handleDeleteWearable(res, slot, slug) {
@@ -558,6 +686,8 @@ async function handleDeleteWearable(res, slot, slug) {
   if (!glb || !fs.existsSync(glb)) return sendJson(res, 404, { error: 'Peça não encontrada.' });
   fs.rmSync(glb, { force: true });
   if (meta) fs.rmSync(meta, { force: true });
+  const sources = safeJoin(path.join(WEARABLES_DIR, slot, '.sources'), slug);
+  if (sources) fs.rmSync(sources, { recursive: true, force: true });
   sendJson(res, 200, { ok: true });
 }
 
@@ -623,6 +753,14 @@ const PLAYER_STANCE_ACTIONS = {
   dagger_cross: { clip: 'Punch_Cross', source: 'UAL1', from: 0, to: 0.7, speed: 1.25, loop: false, impactAt: 0.17 },
   staff_cast: { clip: 'Spell_Simple_Shoot', source: 'UAL1', from: 0, to: 0.5, speed: 1, loop: false, impactAt: 0.1 },
   bow_shoot: { clip: 'Pistol_Shoot', source: 'UAL1', from: 0, to: 0.63, speed: 1, loop: false, impactAt: 0.05 },
+  // Dash, hit reactions and gestures (PlayerBody.dash / react_to_hit / gesture). The dash lasts about its cooldown
+  // (0.65 s): in the combat stance the low lunge of Sword_Dash (in place; the game moves the body), relaxed a roll.
+  dash: { clip: 'Sword_Dash', source: 'UAL2', from: 0, to: 1.0, speed: 1.6, loop: false },
+  dodge: { clip: 'Roll', source: 'UAL1', from: 0, to: 1.167, speed: 1.8, loop: false },
+  hit_head: { clip: 'Hit_Head', source: 'UAL1', from: 0, to: 0.35, speed: 1, loop: false },
+  knockback: { clip: 'Hit_Knockback', source: 'UAL2', from: 0, to: 0.67, speed: 1, loop: false },
+  interact: { clip: 'Interact', source: 'UAL1', from: 0, to: 1.6, speed: 1.3, loop: false },
+  pick_up: { clip: 'PickUp_Table', source: 'UAL1', from: 0, to: 0.67, speed: 1, loop: false },
 };
 
 /** Promotes any imported model (e.g. from Tripo P2.0 / Meshy / Quaternius) to the playable Male or Female base, cut into the six modular slots. */
@@ -649,6 +787,7 @@ async function handlePromotePlayerBase(req, res) {
       const src = path.join(sourceDir, file);
       if (fs.existsSync(src)) fs.copyFileSync(src, path.join(canonicalDir, file));
     }
+    if (fs.existsSync(path.join(canonicalDir, 'source.glb'))) skipGodotImport(path.join(canonicalDir, 'source.glb'));
     const srcMeta = readJsonFile(path.join(sourceDir, 'meta.json'), {});
     const mergedMeta = {
       ...srcMeta,
@@ -658,6 +797,18 @@ async function handlePromotePlayerBase(req, res) {
     writeJsonFile(path.join(canonicalDir, 'meta.json'), mergedMeta);
   }
   sendJson(res, 200, { ok: true, gender, file: `res://assets/characters/player/chr_player_base_${gender}.glb`, slug: canonicalSlug });
+}
+
+async function handleColabPing(req, res) {
+  const body = await readJson(req);
+  const baseUrl = String(body.endpointUrl || '').trim().replace(/\/+$/, '');
+  if (!/^https?:\/\/.+/.test(baseUrl)) {
+    return sendJson(res, 400, { error: 'Informe uma URL válida (https://….trycloudflare.com).' });
+  }
+  const response = await fetch(`${baseUrl}/health`, { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) return sendJson(res, 502, { error: `Colab respondeu HTTP ${response.status}.` });
+  const data = await response.json().catch(() => ({}));
+  sendJson(res, 200, { ok: Boolean(data.ok), service: data.service || 'Google Colab T4', busy: Boolean(data.busy) });
 }
 
 const server = http.createServer(async (req, res) => {
@@ -680,12 +831,14 @@ const server = http.createServer(async (req, res) => {
       return await handleDeleteModel(res, route.split('/')[3], url.searchParams);
     }
     if (req.method === 'POST' && route === '/api/wearables') return await handleImportWearable(req, res, url.searchParams);
+    if (req.method === 'POST' && route === '/api/outfits') return await handleImportOutfit(req, res, url.searchParams);
     if (req.method === 'DELETE' && /^\/api\/wearables\/[^/]+\/[^/]+$/.test(route)) {
       const [, , , slot, slug] = route.split('/');
       return await handleDeleteWearable(res, slot, slug);
     }
     if (req.method === 'POST' && route === '/api/outfits') return await handleSaveOutfit(req, res);
     if (req.method === 'POST' && route === '/api/generate') return await handleGenerate(req, res);
+    if (req.method === 'POST' && route === '/api/colab/ping') return await handleColabPing(req, res);
     if (req.method === 'POST' && route === '/api/views') return await handleViews(req, res);
     if (req.method === 'GET' && route.startsWith('/api/jobs/')) {
       const job = jobs.get(route.split('/')[3]);

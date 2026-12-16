@@ -24,6 +24,19 @@ Abre em `http://127.0.0.1:8087`.
    - Baixe o notebook pronto [`colab/masmorra_hunyuan3d_2mv.ipynb`](./colab/masmorra_hunyuan3d_2mv.ipynb) (botão no topo ou na Aba 2).
    - No Google Colab (GPU T4 grátis), rode as 4 células: gera em **Octree 384³ + 45 passos + textura multi-view** (em subprocessos separados para não estourar RAM) e entrega o `.glb` texturizado.
    - Alternativa rápida sem sair do Studio: **`Hunyuan3D-2mv (Hugging Face · Multi-View · R$ 0)`**, `TRELLIS`, `TRELLIS.2` ou `TripoSR local`.
+   - **Tripo (pago, pede confirmação):** faixas de qualidade por categoria da Bíblia, com preço oficial em [`tripo_pricing.mjs`](./tripo_pricing.mjs) e tabela na Aba 2. Ao trocar a categoria com uma faixa Tripo escolhida, o Studio passa para a faixa indicada.
+
+     | Faixa | Gera | Preço | Indicada para |
+     |---|---|---|---|
+     | Herói jogável | P2 · 4 vistas · textura Ultra 8K · geometria HD (grátis no P2) · PBR | US$ 1,30 | Jogável masc./fem. |
+     | Boss / NPC principal | P2 · 4 vistas · textura HD · PBR | US$ 1,20 | Boss |
+     | NPC / Elite | P1 low-poly · 4 vistas · textura HD · PBR | US$ 0,60 | NPC, Elite |
+     | Monstro comum | P1 low-poly · 4 vistas · textura padrão | US$ 0,50 | Monstro comum |
+     | Peça de armadura / roupa | P1 low-poly · vistas da peça · textura HD · PBR | US$ 0,60 | categoria "Peça de armadura" |
+     | Rascunho rápido | H3.1 · 1 imagem · textura padrão · 20k tris | US$ 0,30 | testes |
+
+     As faixas P1/P2 já pedem à Tripo o orçamento de triângulos da categoria (campo "Triângulos máx."), com topologia limpa feita para jogo. Assim o Blender não precisa reduzir a malha (a redução é o que abria rachaduras nas costuras da textura) e só ajusta a escala e liga ao esqueleto UAL. Só o rascunho H3.1 chega denso, porque a série H piora abaixo de 20k faces. O auto-rig da Tripo (US$ 0,25) e o quad (só FBX) não são usados.
+   - **Armaduras e roupas direto da geração:** escolha a categoria **"Peça de armadura / roupa"**, o slot (Torso, Legs, Feet, Hands, Head, Hair, Accessory) e o corpo (masc./fem.). Funciona com qualquer gerador (Tripo, Colab via túnel, Hugging Face ou TripoSR local): o modelo gerado vai direto para o [`blender/fit_wearable.py`](./blender/fit_wearable.py), que encaixa no slot da base, reduz ao orçamento do slot e liga aos 65 ossos UAL. A peça aparece na Aba 4; as imagens e o `.glb` original ficam em `wearables/<Slot>/.sources/<peça>/`. Para a referência, use o botão do prompt "Peça de Roupa" (peça sozinha, sem manequim, 3 vistas).
 3. **Aba 3 (`3. Importar, Rig & Biblioteca`):**
    - Arraste o `.glb`, escolha a categoria da Bíblia 3D e clique em **Processar no Blender**.
    - O [`blender/process_model.py`](./blender/process_model.py):

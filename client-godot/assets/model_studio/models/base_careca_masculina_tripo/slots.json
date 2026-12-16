@@ -1,0 +1,25 @@
+{
+  "slots": {
+    "Feet": 2220,
+    "Hair": 350,
+    "Hands": 2673,
+    "Head": 6878,
+    "Legs": 2952,
+    "Torso": 3277
+  },
+  "already_split": [
+    "Slot_Feet",
+    "Slot_Hair",
+    "Slot_Hands",
+    "Slot_Head",
+    "Slot_Legs",
+    "Slot_Torso"
+  ],
+  "shape_keys": [
+    "BroadShoulders",
+    "Cheekbones",
+    "JawStrong",
+    "Muscular",
+    "Slim"
+  ]
+}

@@ -10,6 +10,7 @@
  */
 
 import { HUGGING_FACE_PROVIDERS } from './hugging_face_providers.mjs';
+import { TRIPO_MODELS, TRIPO_QUALITY_TIERS, describeTripoPricing, formatUsd, resolveTripoFaceLimit } from './tripo_pricing.mjs';
 
 const POLL_MS = 5000;
 const TIMEOUT_MS = 20 * 60 * 1000;
@@ -102,46 +103,73 @@ const meshy = {
 
 // ---------- Tripo (direct) ----------
 
-const TRIPO_API = 'https://openapi.tripo3d.com/v3';
+const TRIPO_API = 'https://openapi.tripo3d.ai/v3';
+async function uploadToTripo(auth, image) {
+  const { blob, extension } = dataUriToBlob(image);
+  const form = new FormData();
+  form.append('file', blob, `reference.${extension}`);
+  const upload = await requestJson('Tripo', `${TRIPO_API}/files`, { method: 'POST', headers: auth, body: form });
+  return upload.data.file_token;
+}
 
-const tripo = {
-  id: 'tripo',
-  price: '~30 créditos Tripo',
-  label: 'Tripo H3.1',
-  service: 'Tripo',
-  cost: '~30 créditos Tripo por modelo com textura (≈ ¥2,10; falhas não são cobradas)',
-  keyEnv: 'TRIPO_API_KEY',
-  keyHint: 'tsk_…',
-  async generate(image, { key, maxTriangles }, update) {
-    const auth = { Authorization: `Bearer ${key}` };
-    update(0.03, 'Enviando a imagem para a Tripo…');
-    const { blob, extension } = dataUriToBlob(image);
-    const form = new FormData();
-    form.append('file', blob, `reference.${extension}`);
-    const upload = await requestJson('Tripo', `${TRIPO_API}/files`, { method: 'POST', headers: auth, body: form });
-    update(0.06, 'Criando a tarefa na Tripo…');
-    const created = await requestJson('Tripo', `${TRIPO_API}/generation/image-to-model`, {
-      method: 'POST',
-      headers: { ...auth, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        input: upload.data.file_token,
-        model: 'v3.1-20260211',
+/** Creates one Tripo generation task and waits for its .glb. */
+async function runTripoTask(key, route, body, update) {
+  const auth = { Authorization: `Bearer ${key}` };
+  const created = await requestJson('Tripo', `${TRIPO_API}/generation/${route}`, {
+    method: 'POST',
+    headers: { ...auth, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const url = await poll('Tripo', async () => {
+    const { data } = await requestJson('Tripo', `${TRIPO_API}/tasks/${created.data.task_id}`, { headers: auth });
+    if (data.status === 'success') return data.output?.pbr_model || data.output?.model_url || data.output?.model;
+    if (['failed', 'cancelled', 'banned', 'expired'].includes(data.status)) throw new Error(`Tripo: ${data.error_message || data.status}`);
+    update(0.1 + (Number(data.progress) || 0) / 100 * 0.75, `Tripo gerando… ${data.progress ?? 0}%`);
+    return null;
+  });
+  return downloadGlb('Tripo', url);
+}
+
+/** One provider per quality tier, so the team pays only for the detail each category can show. */
+function createTripoProvider(tier) {
+  const price = formatUsd(tier.cost.usd);
+  const multiView = tier.route === 'multiview-to-model';
+  return {
+    id: tier.id,
+    price,
+    label: tier.label,
+    service: 'Tripo',
+    multiView,
+    categories: tier.categories,
+    // Tripo meshes face +X; turning them 90° makes them face the camera before rigging (checked on P2, 2026-12-16).
+    sourceYaw: 90,
+    cost: `${price} por modelo (${tier.summary}; falhas não são cobradas)`,
+    keyEnv: 'TRIPO_API_KEY',
+    keyHint: 'tsk_…',
+    async generate(image, { key, maxTriangles, extraImages = [], extraViewsMeta = [] }, update) {
+      const auth = { Authorization: `Bearer ${key}` };
+      const views = multiView ? mapViewsToDict(image, extraViewsMeta, extraImages) : { front: image };
+      const tokens = [];
+      for (const [angle, viewImage] of Object.entries(views)) {
+        update(0.02 + tokens.length * 0.02, `Enviando a vista ${angle} para a Tripo…`);
+        tokens.push({ [angle]: await uploadToTripo(auth, viewImage) });
+      }
+      update(0.1, `Criando a tarefa ${tier.model.replace('_', '.')} com ${tokens.length} vista(s)…`);
+      return runTripoTask(key, tier.route, {
+        ...(multiView ? { inputs: tokens } : { input: tokens[0].front }),
+        model: TRIPO_MODELS[tier.model],
         texture: true,
-        pbr: false,
-        texture_quality: 'standard',
-        face_limit: clamp(maxTriangles, 500, 300000, 20000),
-      }),
-    });
-    const url = await poll('Tripo', async () => {
-      const { data } = await requestJson('Tripo', `${TRIPO_API}/tasks/${created.data.task_id}`, { headers: auth });
-      if (data.status === 'success') return data.output?.model_url;
-      if (['failed', 'cancelled', 'banned', 'expired'].includes(data.status)) throw new Error(`Tripo: ${data.error_message || data.status}`);
-      update(0.06 + (Number(data.progress) || 0) / 100 * 0.8, `Tripo gerando… ${data.progress ?? 0}%`);
-      return null;
-    });
-    return downloadGlb('Tripo', url);
-  },
-};
+        pbr: tier.pbr,
+        texture_quality: tier.textureQuality,
+        ...(tier.geometryDetailed ? { geometry_quality: 'detailed' } : {}),
+        // Within budget, the Blender step skips decimation and only scales and rigs.
+        face_limit: resolveTripoFaceLimit(tier, maxTriangles),
+      }, update);
+    },
+  };
+}
+
+const TRIPO_PROVIDERS = TRIPO_QUALITY_TIERS.map(createTripoProvider);
 
 // ---------- fal.ai (one key, several models) ----------
 
@@ -221,8 +249,72 @@ const falTripo = {
   },
 };
 
-/** Free Hugging Face Spaces first, then the paid services. */
-export const CLOUD_PROVIDERS = [...HUGGING_FACE_PROVIDERS, meshy, tripo, falHunyuan, falRodin, falTripo];
+export function mapViewsToDict(frontImage, extraViewsMeta = [], extraImages = []) {
+  const views = { front: frontImage };
+  const list = extraViewsMeta.length ? extraViewsMeta : extraImages;
+  const fallbackOrder = ['back', 'left', 'right'];
+  let idx = 0;
+  for (const item of list) {
+    if (typeof item === 'object' && item && item.image) {
+      if (['back', 'left', 'right'].includes(item.angle) && !views[item.angle]) {
+        views[item.angle] = item.image;
+        continue;
+      }
+    }
+    const img = typeof item === 'string' ? item : item?.image;
+    if (!img) continue;
+    while (idx < fallbackOrder.length && views[fallbackOrder[idx]]) idx += 1;
+    if (idx < fallbackOrder.length) {
+      views[fallbackOrder[idx]] = img;
+      idx += 1;
+    }
+  }
+  return views;
+}
+
+const colabApi = {
+  id: 'colab-api',
+  label: 'Google Colab T4 · Hunyuan3D-2mv 384³ (API Direta)',
+  service: 'Google Colab T4',
+  free: true,
+  multiView: true,
+  needsEndpoint: true,
+  price: 'R$ 0',
+  cost: 'R$ 0 — usa a GPU T4 do Google Colab via túnel HTTPS (Octree 384³, textura 2K, sem limite ZeroGPU)',
+  keyEnv: 'COLAB_API_TOKEN',
+  keyHint: 'Token impresso na Célula 2 do Colab',
+  async generate(image, { key, endpointUrl, extraImages = [], extraViewsMeta = [] }, update) {
+    const baseUrl = String(endpointUrl || process.env.COLAB_API_URL || '').trim().replace(/\/+$/, '');
+    if (!/^https?:\/\/.+/.test(baseUrl)) {
+      throw new Error('Google Colab API: cole a URL https://….trycloudflare.com gerada pela Célula 2 do notebook.');
+    }
+    const views = mapViewsToDict(image, extraViewsMeta, extraImages);
+    update(0.1, `Colab T4: enviando ${Object.keys(views).length} vista(s) para Hunyuan3D-2mv 384³…`);
+    const response = await fetch(`${baseUrl}/generate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(key ? { Authorization: `Bearer ${key}` } : {}),
+      },
+      body: JSON.stringify({ views, octree: 384, steps: 45, texture: true }),
+    });
+    if (!response.ok) {
+      const text = await response.text().catch(() => '');
+      throw new Error(`Colab T4 (HTTP ${response.status}): ${text.slice(0, 260) || 'falha na geração'}`);
+    }
+    update(0.82, 'Colab T4: recebendo modelo .glb em alta definição…');
+    const buffer = Buffer.from(await response.arrayBuffer());
+    if (buffer.subarray(0, 4).toString('latin1') !== 'glTF') {
+      throw new Error('Colab T4: a resposta recebida não é um arquivo .glb válido.');
+    }
+    return buffer;
+  },
+};
+
+/** Free Colab API & Hugging Face Spaces first, then the paid services. */
+export const CLOUD_PROVIDERS = [colabApi, ...HUGGING_FACE_PROVIDERS, ...TRIPO_PROVIDERS, meshy, falHunyuan, falRodin, falTripo];
+
+export { describeTripoPricing };
 
 export function findCloudProvider(id) {
   return CLOUD_PROVIDERS.find((provider) => provider.id === id);
@@ -230,7 +322,7 @@ export function findCloudProvider(id) {
 
 /** What the UI needs: never the key itself, only whether the server already has one. */
 export function describeCloudProviders() {
-  return CLOUD_PROVIDERS.map(({ id, label, service, free = false, multiView = false, price, cost, keyEnv, keyHint }) => ({
-    id, label, service, free, multiView, price, cost, keyEnv, keyHint, serverKey: Boolean(process.env[keyEnv]),
+  return CLOUD_PROVIDERS.map(({ id, label, service, free = false, multiView = false, needsEndpoint = false, categories = [], price, cost, keyEnv, keyHint }) => ({
+    id, label, service, free, multiView, needsEndpoint, categories, price, cost, keyEnv, keyHint, serverKey: Boolean(process.env[keyEnv]),
   }));
 }

@@ -1,0 +1,19 @@
+{
+	"name": "Cabelo Repartido",
+	"slug": "cabelo_repartido",
+	"slot": "Hair",
+	"gender": "m",
+	"hidesBaseSlots": [
+		"Hair"
+	],
+	"report": {
+		"slot": "Hair",
+		"triangles_before": 1301,
+		"triangles_after": 1301,
+		"fallback_weighted_vertices": 0,
+		"conformed_vertices": 211,
+		"textures_resized": 5,
+		"unweighted_vertices": 0,
+		"bones": 65
+	}
+}

@@ -3,8 +3,9 @@ extends Node
 ## Estado global de sessão, preferências locais e conversão de coordenadas Web <-> Godot.
 
 const SETTINGS_PATH := "user://settings.cfg"
-## Bumped when a default changes for everyone: 2 = the semi-realistic modular body ("base_3d") is the playable hero.
-const SETTINGS_VERSION := 2
+## Bumped when a default changes for everyone: 2 = the semi-realistic modular body ("base_3d") is the playable hero;
+## 3 = it starts dressed in the Guardian kimono (BodyWardrobe.STARTER_OUTFIT).
+const SETTINGS_VERSION := 3
 const PIXEL_SCALE := 0.05 # 1 px do mapa 2D = 0.05m no mundo 3D
 const TOWN_CENTER_2D := Vector2(480.0, 660.0) # Fonte central da Praça de Valdoria
 
@@ -25,6 +26,7 @@ var art_style: String = "base_3d" # base_3d | valdoria_forged | valdoria_3d | va
 var fps_visible: bool = true
 var worn_pieces: Array = HeroWardrobe.default_worn() # clothing and armor on the 3D hero built from pieces
 var piece_tints: Dictionary = {} # piece -> "#rrggbb", from a Model Studio outfit
+var worn_wearables: Dictionary = BodyWardrobe.STARTER_OUTFIT.duplicate() # playable base body: slot -> wearable slug
 var current_location: String = "town" # town | limbo
 
 # Customização modular do personagem + afinidade do Hexágono de Aura
@@ -37,6 +39,7 @@ var avatar_config: Dictionary = {
 	"cape": "cape_crimson",
 	"weapon": "wpn_sword",
 	"aura_index": 0,
+	"aura_color": "#4fc3ff", # the player's own aura color (the aura type never sets it)
 }
 
 func _ready() -> void:
@@ -55,8 +58,11 @@ func load_settings() -> void:
 	fps_visible = bool(cfg.get_value("view", "fps_visible", fps_visible))
 	worn_pieces = cfg.get_value("hero", "worn_pieces", worn_pieces)
 	piece_tints = cfg.get_value("hero", "piece_tints", piece_tints)
+	worn_wearables = cfg.get_value("hero", "worn_wearables", worn_wearables)
 	for k in avatar_config.keys():
 		avatar_config[k] = cfg.get_value("avatar", k, avatar_config[k])
+	if int(cfg.get_value("meta", "version", 1)) < 3:
+		worn_wearables = BodyWardrobe.STARTER_OUTFIT.duplicate() # every hero starts in the Guardian kimono
 	if int(cfg.get_value("meta", "version", 1)) < SETTINGS_VERSION:
 		# Saves from before the modular bodies: switch once to the new playable hero; the style can be changed after.
 		art_style = "base_3d"
@@ -76,6 +82,7 @@ func save_settings() -> void:
 	cfg.set_value("view", "fps_visible", fps_visible)
 	cfg.set_value("hero", "worn_pieces", worn_pieces)
 	cfg.set_value("hero", "piece_tints", piece_tints)
+	cfg.set_value("hero", "worn_wearables", worn_wearables)
 	for k in avatar_config.keys():
 		cfg.set_value("avatar", k, avatar_config[k])
 	cfg.save(SETTINGS_PATH)

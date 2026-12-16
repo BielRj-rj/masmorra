@@ -14,7 +14,8 @@ const RETURN_PORTAL_POS := Vector3(0.0, 0.0, 12.0)
 const WARDROBE_POSITION := Vector3(-11.0, 0.0, 7.0)
 const WARDROBE_REACH := 3.0
 const WARDROBE_ZOOM := 0.32
-const WARDROBE_FACING := Vector3(1.0, 0.0, 0.55) # Sword_Idle stands side-on: this turns the chest to the camera
+const WARDROBE_FACING := Vector3(0.35, 0.0, 1.0) # chest to the camera (+Z), a little turned to show the side
+const PLAYABLE_STYLE := "base_3d" # the wardrobe dresses the modular base body
 const ARMORY_POSITION := Vector3(-10.5, 0.0, -7.0) # rack facing the camera (+Z), stands along X
 const BESTIARY_POSITION := Vector3(5.0, 0.0, 8.0) # first pedestal; the row grows toward +x
 const WARDROBE_SPIN_SPEED := 1.1 # rad/s while "Girar o herói" is on
@@ -254,25 +255,26 @@ func _add_box(parent: Node3D, size: Vector3, offset: Vector3, material: Material
 func is_wardrobe_open() -> bool:
 	return wardrobe_panel != null
 
-## Opens the wardrobe: the hero switches to the model built from pieces and the camera closes in.
+## Opens the wardrobe: the hero is shown as the modular base body, turned to the camera, which closes in.
 func open_wardrobe() -> void:
 	if is_wardrobe_open():
 		return
 	style_before_wardrobe = GameState.art_style
-	if GameState.art_style != "valdoria_pieces":
-		_apply_art_style("valdoria_pieces")
-	var model: LiveHeroModel = hero.call("pieces_model")
-	model.face(WARDROBE_FACING)
+	if GameState.art_style != PLAYABLE_STYLE:
+		_apply_art_style(PLAYABLE_STYLE)
+	hero.set("base_hero_yaw", atan2(WARDROBE_FACING.x, WARDROBE_FACING.z))
 	zoom_before_wardrobe = cam_zoom
 	cam_zoom = WARDROBE_ZOOM
 	_apply_camera_mode(GameState.camera_mode)
 	wardrobe_panel = WardrobePanelScript.new()
+	wardrobe_panel.set("gender", BodyWardrobe.gender_of(str(GameState.avatar_config.get("body", "male"))))
 	add_child(wardrobe_panel)
-	wardrobe_panel.call("show_worn", GameState.worn_pieces)
-	wardrobe_panel.connect("piece_toggled", _wear_piece)
-	wardrobe_panel.connect("spin_toggled", func(on: bool) -> void: spinning_hero = on)
-	wardrobe_panel.connect("closed", close_wardrobe)
+	wardrobe_panel.call("show_worn", _base_body().outfit())
+	wardrobe_panel.connect("wearable_chosen", _wear_wearable)
 	wardrobe_panel.connect("outfit_chosen", _wear_outfit)
+	wardrobe_panel.connect("spin_toggled", func(on: bool) -> void: spinning_hero = on)
+	hero.call("play_gesture", "interact")
+	wardrobe_panel.connect("closed", close_wardrobe)
 
 func close_wardrobe() -> void:
 	if not is_wardrobe_open():
@@ -283,35 +285,31 @@ func close_wardrobe() -> void:
 	cam_zoom = zoom_before_wardrobe
 	_apply_camera_mode(GameState.camera_mode)
 	if style_before_wardrobe != "" and style_before_wardrobe != GameState.art_style:
-		_apply_art_style(style_before_wardrobe) # the wardrobe dresses the piece hero; back to the one being played
+		_apply_art_style(style_before_wardrobe) # back to the hero style being played
+
+func _base_body() -> PlayerBody:
+	return hero.get("player_body")
 
 ## Armory: the hero takes the weapon (saved, carried at once; drawn if the weapon was out).
 func take_weapon(weapon_id: String) -> void:
 	hero.call("equip_weapon", weapon_id)
+	hero.call("play_gesture", "pick_up")
 	armory.set_equipped(weapon_id)
 	hud.call("set_combat_stance", hero.call("is_in_combat_stance"), GameState.art_style == "base_3d")
 
-func _wear_piece(piece: String, worn: bool) -> void:
-	var model: LiveHeroModel = hero.call("pieces_model")
-	model.wear(piece, worn)
-	GameState.worn_pieces = HeroWardrobe.pieces().filter(func(id: String) -> bool: return model.is_wearing(id))
+func _wear_wearable(slot: String, slug: String) -> void:
+	var body := _base_body()
+	body.wear(slot, slug)
+	GameState.worn_wearables = body.outfit()
 	GameState.save_settings()
 
-## A Model Studio outfit: exactly its pieces, with its colors.
+## A whole outfit (slot -> slug): exactly its pieces, the other slots bare.
 func _wear_outfit(outfit: Dictionary) -> void:
-	var model: LiveHeroModel = hero.call("pieces_model")
-	var worn: Array = outfit.get("worn", [])
-	var tints: Dictionary = outfit.get("tints", {})
-	for piece in HeroWardrobe.pieces():
-		model.wear(piece, worn.has(piece))
-		model.tint(piece, Color.html(str(tints.get(piece, "#ffffff"))))
-	GameState.worn_pieces = HeroWardrobe.pieces().filter(func(id: String) -> bool: return model.is_wearing(id))
-	var saved_tints := {}
-	for piece in model.piece_tints:
-		saved_tints[piece] = "#" + model.tint_of(piece).to_html(false)
-	GameState.piece_tints = saved_tints
+	var body := _base_body()
+	body.dress(outfit)
+	GameState.worn_wearables = body.outfit()
 	GameState.save_settings()
-	wardrobe_panel.call("show_worn", GameState.worn_pieces)
+	wardrobe_panel.call("show_worn", GameState.worn_wearables)
 
 func _spawn_dummies() -> void:
 	for pos in [Vector3(-6.0, 0.0, -4.5), Vector3(-2.5, 0.0, -7.5)]:
@@ -396,10 +394,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_C:
 			var next := "persp34" if GameState.camera_mode == "persp26" else ("ortho" if GameState.camera_mode == "persp34" else "persp26")
 			_apply_camera_mode(next)
-		elif event.keycode == KEY_V:
-			var order := ["base_3d", "valdoria_forged", "valdoria_3d", "valdoria_pieces", "hero_valdoria", "hades_modular", "lpc", "style1_hd2d", "style2_drakantos", "style3_chibi", "style4_fantasy"]
-			var idx := order.find(GameState.art_style)
-			_apply_art_style(order[(idx + 1) % order.size()])
 		elif event.keycode == KEY_E and is_wardrobe_open():
 			close_wardrobe()
 		elif event.keycode == KEY_E and weapon_in_reach != "":
@@ -451,8 +445,7 @@ func _process(delta: float) -> void:
 	if is_wardrobe_open() and not near_wardrobe:
 		close_wardrobe()
 	if spinning_hero:
-		var model: LiveHeroModel = hero.call("pieces_model")
-		model.target_yaw += WARDROBE_SPIN_SPEED * delta
+		hero.set("base_hero_yaw", float(hero.get("base_hero_yaw")) + WARDROBE_SPIN_SPEED * delta)
 	bestiary.react_to(hero.global_position, delta)
 	weapon_in_reach = armory.weapon_in_reach(hero.global_position)
 	armory.set_highlighted(weapon_in_reach)

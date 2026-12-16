@@ -2,14 +2,16 @@ extends RefCounted
 
 ## Sistema data-driven do Hexágono de 6 Auras + catálogo modular estilo Hades.
 ## Ordem circular dos vértices: distância 0 = 100%, 1 = 80%, 2 = 60%, 3 (oposto) = 40%.
+## The aura type is told apart by the shape and rhythm of its effect (NenAuraVfx), never by color: every player picks
+## their own aura color (avatar_config "aura_color", a "#rrggbb" string; AURA_COLORS are the suggested swatches).
 
 const AURAS: Array[Dictionary] = [
 	{
 		"id": "fortificacao",
+		"form": "Chamas densas e coladas ao corpo",
 		"name": "Fortificação",
 		"short": "Força & Vigor",
 		"desc": "Potencializa golpes diretos, resistência e impacto físico.",
-		"color": Color(1.0, 0.78, 0.22),
 		"dmg_mult": 1.18,
 		"speed_mult": 1.0,
 		"crit_bonus": 0.05,
@@ -17,10 +19,10 @@ const AURAS: Array[Dictionary] = [
 	},
 	{
 		"id": "emissao",
+		"form": "Pulsos que se expandem do corpo",
 		"name": "Emissão",
 		"short": "Projéteis & Alcance",
 		"desc": "Dispara energia à distância com rajadas rápidas e alcance maior.",
-		"color": Color(1.0, 0.45, 0.16),
 		"dmg_mult": 1.08,
 		"speed_mult": 1.04,
 		"crit_bonus": 0.06,
@@ -28,10 +30,10 @@ const AURAS: Array[Dictionary] = [
 	},
 	{
 		"id": "transmutacao",
+		"form": "Faíscas afiadas e elétricas",
 		"name": "Transmutação",
 		"short": "Elemental & Fluxo",
 		"desc": "Altera a natureza da aura (gelo, raio, lâmina) com ataques fluidos.",
-		"color": Color(0.26, 0.82, 1.0),
 		"dmg_mult": 1.05,
 		"speed_mult": 1.10,
 		"crit_bonus": 0.10,
@@ -39,10 +41,10 @@ const AURAS: Array[Dictionary] = [
 	},
 	{
 		"id": "manipulacao",
+		"form": "Fios que orbitam em volta",
 		"name": "Manipulação",
 		"short": "Controle & Pressão",
 		"desc": "Empurra, controla espaço e domina hordas com ondas amplas.",
-		"color": Color(0.68, 0.38, 1.0),
 		"dmg_mult": 1.04,
 		"speed_mult": 1.02,
 		"crit_bonus": 0.06,
@@ -50,10 +52,10 @@ const AURAS: Array[Dictionary] = [
 	},
 	{
 		"id": "conjuracao",
+		"form": "Selos que sobem devagar",
 		"name": "Conjuração",
 		"short": "Armas & Selos",
 		"desc": "Materializa armas rúnicas e selos de impacto crítico preciso.",
-		"color": Color(0.24, 0.90, 0.62),
 		"dmg_mult": 1.12,
 		"speed_mult": 1.03,
 		"crit_bonus": 0.12,
@@ -61,15 +63,29 @@ const AURAS: Array[Dictionary] = [
 	},
 	{
 		"id": "especializacao",
+		"form": "Explosões irregulares",
 		"name": "Especialização",
 		"short": "Crítico & Pactos",
 		"desc": "Acesso a mecânicas raras, alta velocidade e picos explosivos.",
-		"color": Color(0.98, 0.28, 0.52),
 		"dmg_mult": 1.10,
 		"speed_mult": 1.12,
 		"crit_bonus": 0.18,
 		"cd_mult": 0.88,
 	},
+]
+
+const DEFAULT_AURA_COLOR := "#4fc3ff"
+const AURA_COLORS: Array[Dictionary] = [
+	{"id": "#4fc3ff", "label": "Celeste"},
+	{"id": "#3b6bff", "label": "Safira"},
+	{"id": "#9b5cff", "label": "Violeta"},
+	{"id": "#ff4fa3", "label": "Magenta"},
+	{"id": "#ff4a4a", "label": "Rubi"},
+	{"id": "#ff8a2b", "label": "Brasa"},
+	{"id": "#ffd23f", "label": "Ouro"},
+	{"id": "#59e38a", "label": "Jade"},
+	{"id": "#2ee6d6", "label": "Turquesa"},
+	{"id": "#f2f4ff", "label": "Prata"},
 ]
 
 const MODEL_PACKS: Array[Dictionary] = [
@@ -125,6 +141,11 @@ static func efficiency(affinity_idx: int, target_idx: int) -> float:
 	var d := absi(a - b)
 	var ring_dist := mini(d, 6 - d) # 0, 1, 2 or 3
 	return 1.0 - float(ring_dist) * 0.20
+
+## The player's own aura color (any color; falls back to the default when unset or invalid).
+static func aura_color(config: Dictionary) -> Color:
+	var code := str(config.get("aura_color", DEFAULT_AURA_COLOR))
+	return Color.html(code) if Color.html_is_valid(code) else Color.html(DEFAULT_AURA_COLOR)
 
 static func get_aura(idx: int) -> Dictionary:
 	return AURAS[posmod(idx, AURAS.size())]

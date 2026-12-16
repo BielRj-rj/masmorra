@@ -1,12 +1,11 @@
 extends Control
 
-## Tela de Criação & Customização de Personagem 3D com 2 opções de base:
-## 1) Estilizado Limpo (Quaternius CC0 · mesma base do Guarda-Roupas com rig UAL nativo + roupas modulares)
-## 2) Semi-Realista (Tripo AI / Meshy / Importado via Model Studio em chr_player_base_{m,f}.glb)
+## Tela de Criação & Customização de Personagem 3D: o corpo base semi-realista (chr_player_base_{m,f}.glb, o mesmo
+## PlayerBody do jogo) com cabelo, cor do cabelo e roupa inicial vindos das peças do Model Studio (BodyWardrobe).
+## O caminho antigo Quaternius CC0 continua no código para saves antigos, mas não é mais oferecido.
 
 const AuraHex := preload("res://scripts/data/aura_hexagon.gd")
 const HexagonPickerScript := preload("res://scripts/ui/hexagon_picker.gd")
-const NenAuraShader := preload("res://assets/vfx/nen/nen_aura.gdshader")
 const FORGED_HERO_FOLDER := "res://assets/forge/valdoria_warrior"
 const FORGED_HERO_RECIPE := "valdoria_warrior"
 const QUATERNIUS_FEMALE_BASE := "res://assets/hero3d/valdoria_warrior/base_female.glb"
@@ -17,10 +16,16 @@ var stage_camera: Camera3D
 var preview_node: Node3D = null
 var preview_creature: StudioCreature = null
 var preview_live_hero: LiveHeroModel = null
+var preview_body: PlayerBody = null # the semi-realistic hero, the same body the game plays, dressed
+var hair_box: VBoxContainer # hair choices: the Model Studio Hair wearables fitted to the chosen body
+var outfit_box: VBoxContainer # starting outfit choices: the wearable sets fitted to the chosen body
+var wearable_gender: String = ""
+var wearable_buttons: Dictionary = {"hair": {}, "outfit": {}} # choice id -> Button
 var loaded_key: String = ""
 
-var nen_overlay_mat: ShaderMaterial = null
-var nen_enabled: bool = false
+var preview_aura: NenAuraVfx = null # the aura on the preview body (shape from the type, color from the player)
+var aura_color_picker: ColorPickerButton
+var nen_enabled: bool = true
 var show_wardrobe: bool = false
 var auto_spin: bool = false
 var iso_qa_view: bool = false
@@ -172,7 +177,7 @@ func _build_ui() -> void:
 	qa_row.add_child(iso_btn)
 
 	var nen_btn := Button.new()
-	nen_btn.text = "✨ Nen: OFF"
+	nen_btn.text = "✨ Nen: ON"
 	nen_btn.pressed.connect(func():
 		nen_enabled = not nen_enabled
 		nen_btn.text = "✨ Nen: ON" if nen_enabled else "✨ Nen: OFF"
@@ -220,12 +225,16 @@ func _build_ui() -> void:
 	name_input.placeholder_text = "Nome do seu herói"
 	name_row.add_child(name_input)
 
-	_add_option_group(mid_v, "Opção de Modelo Base 3D (compare os 2 caminhos!)", "model_pack", AuraHex.MODEL_PACKS)
+	# The playable hero is the semi-realistic modular body; the Quaternius pack is no longer offered (its code stays
+	# for the old saves and the Lobby's art-style switch).
+	GameState.avatar_config["model_pack"] = "realistic"
 	_add_option_group(mid_v, "Gênero do Personagem", "body", AuraHex.BODIES)
 	_add_option_group(mid_v, "Estilo de Arma Inicial", "weapon", AuraHex.WEAPONS)
-	_add_option_group(mid_v, "Cabeça / Penteado (slots modulares)", "head", AuraHex.HEADS)
+	hair_box = VBoxContainer.new()
+	mid_v.add_child(hair_box)
 	_add_option_group(mid_v, "Cor do Cabelo", "hair_color", AuraHex.HAIR_COLORS)
-	_add_option_group(mid_v, "Roupa / Armadura", "chest", AuraHex.CHESTS)
+	outfit_box = VBoxContainer.new()
+	mid_v.add_child(outfit_box)
 
 	# ---- Coluna 3: Hexágono de 6 Auras Nen ----
 	var hex_card := PanelContainer.new()
@@ -259,6 +268,24 @@ func _build_ui() -> void:
 		_refresh_preview()
 	)
 	hex_v.add_child(hex_picker)
+
+	# The aura type is its shape (the hexagon); its color is the player's own choice.
+	var color_items: Array[Dictionary] = []
+	for swatch: Dictionary in AuraHex.AURA_COLORS:
+		color_items.append({"id": swatch["id"], "label": "● " + str(swatch["label"]), "color": Color.html(str(swatch["id"]))})
+	_add_option_group(hex_v, "Cor da Aura (sua escolha)", "aura_color", color_items)
+	aura_color_picker = ColorPickerButton.new()
+	aura_color_picker.text = "Outra cor…"
+	aura_color_picker.custom_minimum_size = Vector2(0, 30)
+	aura_color_picker.edit_alpha = false
+	aura_color_picker.color = AuraHex.aura_color(GameState.avatar_config)
+	aura_color_picker.color_changed.connect(func(picked: Color) -> void:
+		GameState.avatar_config["aura_color"] = "#" + picked.to_html(false)
+		_refresh_nen_material()
+		hex_picker.queue_redraw()
+	)
+	aura_color_picker.popup_closed.connect(_refresh_preview)
+	hex_v.add_child(aura_color_picker)
 
 	aura_info_label = Label.new()
 	aura_info_label.autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -353,6 +380,7 @@ func _ensure_preview_model() -> void:
 		preview_node = null
 		preview_creature = null
 		preview_live_hero = null
+		preview_body = null
 
 	if pack == "quaternius":
 		if body_id == "female" and ResourceLoader.exists(QUATERNIUS_FEMALE_BASE):
@@ -380,33 +408,40 @@ func _ensure_preview_model() -> void:
 				model_meta_label.text = "Quaternius CC0 Masculino · base.glb (Guarda-Roupas) · rig UAL nativo 65 ossos"
 	else:
 		var slug := "heroi_feminino" if body_id == "female" else "heroi_masculino"
-		var c := StudioCreature.new()
-		stage_pivot.add_child(c)
-		if c.setup(slug):
-			preview_node = c
-			preview_creature = c
+		var body := PlayerBody.new()
+		stage_pivot.add_child(body)
+		if body.setup(slug):
+			preview_node = body
+			preview_body = body
+			preview_creature = body.creature
 			preview_creature.play(current_action)
-			var tris := int(c.report.get("triangles_after", 0))
-			var h := float(c.meta.get("height", 1.78))
+			var tris := int(body.creature.report.get("triangles_after", 0))
+			var h := float(body.creature.meta.get("height", 1.78))
 			var fname := "chr_player_base_f.glb" if body_id == "female" else "chr_player_base_m.glb"
-			model_meta_label.text = "Semi-Realista · %s · %.2fm · %d tris (substituível via Model Studio com Tripo/Meshy)" % [fname, h, tris]
+			model_meta_label.text = "Semi-Realista · %s · %.2fm · %d tris · roupas e cabelos do Model Studio" % [fname, h, tris]
 		else:
-			c.queue_free()
+			body.queue_free()
 			model_meta_label.text = "Importe um .glb do Tripo P2.0 / Meshy no Model Studio e clique em 'Base Masc./Fem. (Godot)'"
 	loaded_key = key
 
+## Shows the chosen aura on the preview body, flared (Ren) so its shape and color read well; the Nen button hides it.
 func _refresh_nen_material() -> void:
-	if preview_node == null:
+	if preview_body == null or preview_body.creature == null:
 		return
+	if preview_aura == null or not is_instance_valid(preview_aura) or preview_aura.get_parent() != preview_body:
+		preview_aura = NenAuraVfx.new()
+		preview_body.add_child(preview_aura)
+		preview_aura.follow_bone(preview_body.creature.rig.skeleton, "pelvis")
+		preview_body.outfit_changed.connect(func() -> void: preview_aura.apply_overlay(preview_body))
 	var aura := AuraHex.get_aura(int(GameState.avatar_config.get("aura_index", 0)))
-	var acol: Color = aura["color"]
-	if nen_overlay_mat == null:
-		nen_overlay_mat = ShaderMaterial.new()
-		nen_overlay_mat.shader = NenAuraShader
-	nen_overlay_mat.set_shader_parameter("aura_color", acol)
-	nen_overlay_mat.set_shader_parameter("intensity", 0.72)
-	for node in preview_node.find_children("*", "MeshInstance3D", true, false):
-		(node as MeshInstance3D).material_overlay = nen_overlay_mat if nen_enabled else null
+	var color := AuraHex.aura_color(GameState.avatar_config)
+	preview_aura.level = NenAuraVfx.COMBAT_LEVEL if nen_enabled else 0.0
+	if preview_aura.aura_id != str(aura["id"]) or preview_aura.layers.is_empty():
+		preview_aura.setup(str(aura["id"]), color, float(preview_body.creature.meta.get("height", 1.78)))
+	else:
+		preview_aura.set_color(color)
+		preview_aura.set_level(preview_aura.level)
+	preview_aura.apply_overlay(preview_body)
 
 func _add_option_group(parent: Control, title_text: String, cfg_key: String, items: Array[Dictionary]) -> void:
 	var lbl := Label.new()
@@ -439,10 +474,85 @@ func _randomize() -> void:
 	GameState.avatar_config["body"] = AuraHex.BODIES[randi() % AuraHex.BODIES.size()]["id"]
 	GameState.avatar_config["weapon"] = AuraHex.WEAPONS[randi() % AuraHex.WEAPONS.size()]["id"]
 	GameState.avatar_config["aura_index"] = randi() % AuraHex.AURAS.size()
+	GameState.avatar_config["aura_color"] = AuraHex.AURA_COLORS[randi() % AuraHex.AURA_COLORS.size()]["id"]
+	GameState.avatar_config["hair_color"] = AuraHex.HAIR_COLORS[randi() % AuraHex.HAIR_COLORS.size()]["id"]
+	var gender := BodyWardrobe.gender_of(str(GameState.avatar_config["body"]))
+	var hairs: Array = BodyWardrobe.pieces_for(gender).get("Hair", [])
+	var outfit := BodyWardrobe.starter_outfit(gender)
+	if not hairs.is_empty() and randi() % (hairs.size() + 1) > 0:
+		outfit["Hair"] = hairs[randi() % hairs.size()]["slug"]
+	GameState.worn_wearables = outfit
 	_refresh_preview()
 
+## Hair and starting-outfit choices come from the wearables fitted to the chosen body; rebuilt when it changes.
+func _rebuild_wearable_options(gender: String) -> void:
+	if wearable_gender == gender:
+		return
+	if wearable_gender != "":
+		# The pieces of the other body do not fit this one: start this body in its own starter outfit.
+		GameState.worn_wearables = BodyWardrobe.starter_outfit(gender)
+	wearable_gender = gender
+	wearable_buttons = {"hair": {}, "outfit": {}}
+	for box: VBoxContainer in [hair_box, outfit_box]:
+		for child in box.get_children():
+			child.queue_free()
+	var hair_flow := _wearable_group(hair_box, "Cabelo (troque a cor abaixo)")
+	_wearable_button(hair_flow, "hair", "", "Careca", func() -> void: GameState.worn_wearables.erase("Hair"))
+	for piece: Dictionary in BodyWardrobe.pieces_for(gender).get("Hair", []):
+		var slug := str(piece["slug"])
+		_wearable_button(hair_flow, "hair", slug, str(piece["name"]), func() -> void: GameState.worn_wearables["Hair"] = slug)
+	var outfit_flow := _wearable_group(outfit_box, "Roupa Inicial")
+	var sets := BodyWardrobe.outfit_sets(gender)
+	for set_name: String in sets:
+		var outfit: Dictionary = sets[set_name]
+		_wearable_button(outfit_flow, "outfit", set_name, set_name, func() -> void: _wear_outfit_keeping_hair(outfit))
+	_wearable_button(outfit_flow, "outfit", "", "Roupa de baixo", func() -> void: _wear_outfit_keeping_hair({}))
+
+func _wear_outfit_keeping_hair(outfit: Dictionary) -> void:
+	var worn := outfit.duplicate()
+	if GameState.worn_wearables.has("Hair"):
+		worn["Hair"] = GameState.worn_wearables["Hair"]
+	GameState.worn_wearables = worn
+
+func _wearable_group(box: VBoxContainer, title_text: String) -> HFlowContainer:
+	var lbl := Label.new()
+	lbl.text = title_text
+	lbl.add_theme_font_size_override("font_size", 12)
+	lbl.add_theme_color_override("font_color", Color(0.74, 0.82, 0.95))
+	box.add_child(lbl)
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 6)
+	flow.add_theme_constant_override("v_separation", 6)
+	box.add_child(flow)
+	return flow
+
+func _wearable_button(flow: HFlowContainer, group: String, choice: String, label: String, choose: Callable) -> void:
+	var btn := Button.new()
+	btn.text = label
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.pressed.connect(func() -> void:
+		choose.call()
+		_refresh_preview())
+	flow.add_child(btn)
+	wearable_buttons[group][choice] = btn
+
+## The outfit set now worn (without the hair), or "" for underwear only / a mix.
+func _worn_outfit_set() -> String:
+	var worn := GameState.worn_wearables.duplicate()
+	worn.erase("Hair")
+	var sets := BodyWardrobe.outfit_sets(wearable_gender)
+	for set_name: String in sets:
+		if sets[set_name] == worn:
+			return set_name
+	return ""
+
 func _refresh_preview() -> void:
+	_rebuild_wearable_options(BodyWardrobe.gender_of(str(GameState.avatar_config.get("body", "male"))))
 	_ensure_preview_model()
+	if preview_body != null:
+		preview_body.set_weapon(str(GameState.avatar_config.get("weapon", WeaponKits.DEFAULT_WEAPON)))
+		preview_body.set_hair_color(AuraHex.find_by_id(AuraHex.HAIR_COLORS, str(GameState.avatar_config.get("hair_color", "brown")))["color"])
+		preview_body.dress(GameState.worn_wearables)
 	_refresh_nen_material()
 
 	var aura_idx := int(GameState.avatar_config.get("aura_index", 0))
@@ -471,10 +581,16 @@ func _refresh_preview() -> void:
 		var map: Dictionary = option_buttons[cfg_key]
 		for item_id in map:
 			var b: Button = map[item_id]
-			if cfg_key == "hair_color":
+			if cfg_key == "hair_color" or cfg_key == "aura_color":
 				b.flat = (item_id != cur)
 			else:
 				b.modulate = Color(0.55, 0.92, 1.0) if item_id == cur else Color(0.84, 0.86, 0.90)
+
+	var chosen := {"hair": str(GameState.worn_wearables.get("Hair", "")), "outfit": _worn_outfit_set()}
+	for group: String in wearable_buttons:
+		for choice: String in wearable_buttons[group]:
+			var wb: Button = wearable_buttons[group][choice]
+			wb.modulate = Color(0.55, 0.92, 1.0) if choice == chosen[group] else Color(0.84, 0.86, 0.90)
 
 func _process(delta: float) -> void:
 	if preview_live_hero != null:

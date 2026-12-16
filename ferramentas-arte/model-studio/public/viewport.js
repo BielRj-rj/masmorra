@@ -27,6 +27,55 @@ export const STYLES = {
 
 const CHIBI_BONE_SCALES = { Head: 1.7, hand_l: 1.25, hand_r: 1.25 };
 
+/** How surfaces are drawn, independent of the art style: inspection modes for checking a mesh. */
+export const SHADING_MODES = {
+  textured: 'Textura',
+  clay: 'Argila',
+  wireframe: 'Malha',
+  normals: 'Normais',
+};
+
+/** Studio light rigs. Backdrop colors are the top and bottom of the vertical gradient behind the model. */
+export const LIGHTING_PRESETS = {
+  studio: { label: 'Estúdio', backdrop: ['#1a2030', '#0a0d14'], ground: '#161b28', hemi: 1.15, sun: 2.4, rim: 0.85, shadows: true },
+  daylight: { label: 'Dia (QA claro)', backdrop: ['#dfe7f2', '#b9c6d8'], ground: '#b7c4b0', hemi: 1.35, sun: 2.9, rim: 0.4, shadows: true },
+  rim: { label: 'Contraluz', backdrop: ['#141826', '#05070b'], ground: '#0f131c', hemi: 0.35, sun: 1.1, rim: 3.2, shadows: true },
+  flat: { label: 'Neutra (sem sombra)', backdrop: ['#2a3040', '#1a1f2b'], ground: '#232937', hemi: 2.4, sun: 0.6, rim: 0, shadows: false },
+};
+
+function makeBackdropTexture([top, bottom]) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 4;
+  canvas.height = 256;
+  const context = canvas.getContext('2d');
+  const gradient = context.createLinearGradient(0, 0, 0, canvas.height);
+  gradient.addColorStop(0, top);
+  gradient.addColorStop(1, bottom);
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+/** A soft studio matcap drawn on a canvas, so clay mode needs no image asset. */
+function makeClayMatcap() {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext('2d');
+  const gradient = context.createRadialGradient(size * 0.38, size * 0.32, size * 0.04, size * 0.5, size * 0.5, size * 0.52);
+  gradient.addColorStop(0, '#f4f1ec');
+  gradient.addColorStop(0.45, '#b9b4ad');
+  gradient.addColorStop(0.85, '#5b5852');
+  gradient.addColorStop(1, '#2c2b29');
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, size, size);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
 export class Viewport {
   constructor(container) {
     this.container = container;
@@ -40,7 +89,7 @@ export class Viewport {
     this.outline = new OutlineEffect(this.renderer, { defaultThickness: 0.004, defaultColor: [0.07, 0.05, 0.1] });
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#141a29');
+    this.backdrops = new Map();
     this.camera = new THREE.PerspectiveCamera(32, 1, 0.05, 200);
     this.camera.position.set(2.2, 1.7, 3.6);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -62,14 +111,14 @@ export class Viewport {
 
     const ground = new THREE.Mesh(
       new THREE.CircleGeometry(4.5, 64),
-      new THREE.MeshStandardMaterial({ color: '#1f2638', roughness: 0.95 }),
+      new THREE.MeshStandardMaterial({ color: '#161b28', roughness: 0.95 }),
     );
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     this.ground = ground;
     this.scene.add(ground);
 
-    const grid = new THREE.GridHelper(8, 16, '#3b4766', '#2a3349');
+    const grid = new THREE.GridHelper(8, 16, '#33405c', '#232b3e');
     grid.position.y = 0.002;
     this.grid = grid;
     this.scene.add(grid);
@@ -93,7 +142,14 @@ export class Viewport {
     this.ownClips = [];
     this.style = 'realistic';
     this.styleOptions = { outline: STYLES.toon.outline, chibiHead: CHIBI_BONE_SCALES.Head };
-    this.wireframe = false;
+    this.shadingMode = 'textured';
+    this.shadingMaterials = {
+      clay: new THREE.MeshMatcapMaterial({ matcap: makeClayMatcap() }),
+      wireframe: new THREE.MeshBasicMaterial({ color: '#8fb4ff', wireframe: true }),
+      normals: new THREE.MeshNormalMaterial(),
+    };
+    this.lightingPreset = 'studio';
+    this.gridVisible = true;
     this.showSkeleton = false;
     this.turntable = false;
     this.clock = new THREE.Clock();
@@ -103,6 +159,7 @@ export class Viewport {
     // Smooth camera lerp target
     this.camAnim = null;
 
+    this.setLightingPreset('studio');
     new ResizeObserver(() => this.resize()).observe(container);
     this.resize();
     this.renderer.setAnimationLoop(() => this.frame());
@@ -182,19 +239,71 @@ export class Viewport {
     this.rebuildSkeletonHelper();
   }
 
+  /** Kept for older callers: wireframe is now one of the shading modes. */
   setWireframe(enabled) {
-    this.wireframe = Boolean(enabled);
-    this.applyWireframe();
+    this.setShadingMode(enabled ? 'wireframe' : 'textured');
   }
 
-  applyWireframe() {
-    if (!this.model) return;
+  get wireframe() {
+    return this.shadingMode === 'wireframe';
+  }
+
+  setShadingMode(mode) {
+    if (!SHADING_MODES[mode]) return;
+    this.shadingMode = mode;
+    this.applyStyle(this.style);
+  }
+
+  setLightingPreset(presetId) {
+    const preset = LIGHTING_PRESETS[presetId];
+    if (!preset) return;
+    this.lightingPreset = presetId;
+    if (!this.backdrops.has(presetId)) this.backdrops.set(presetId, makeBackdropTexture(preset.backdrop));
+    this.scene.background = this.backdrops.get(presetId);
+    this.ground.material.color.set(preset.ground);
+    this.hemi.intensity = preset.hemi;
+    this.sun.intensity = preset.sun;
+    this.rim.intensity = preset.rim;
+    this.sun.castShadow = preset.shadows && !STYLES[this.style]?.blobShadow;
+    this.grid.material.opacity = presetId === 'daylight' ? 0.35 : 1;
+    this.grid.material.transparent = presetId === 'daylight';
+    this.emit();
+  }
+
+  setGridVisible(visible) {
+    this.gridVisible = Boolean(visible);
+    this.grid.visible = this.gridVisible;
+    this.ground.visible = this.gridVisible;
+  }
+
+  /** Counts what the GPU actually draws for the loaded model: visible meshes only. */
+  measureStats() {
+    if (!this.model) return null;
+    let triangles = 0;
+    let vertices = 0;
+    let meshes = 0;
+    const textures = new Map();
+    const bones = new Set();
     this.model.traverse((node) => {
-      if (!node.isMesh) return;
-      [].concat(node.material).forEach((mat) => {
-        if (mat && 'wireframe' in mat) mat.wireframe = this.wireframe;
-      });
+      if (node.isBone) bones.add(node.name);
+      if (!node.isMesh || !node.visible) return;
+      meshes += 1;
+      const geometry = node.geometry;
+      const positionCount = geometry.attributes.position?.count ?? 0;
+      vertices += positionCount;
+      triangles += Math.floor((geometry.index ? geometry.index.count : positionCount) / 3);
+      for (const material of [].concat(node.userData.originalMaterial ?? node.material)) {
+        if (!material) continue;
+        for (const slot of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) {
+          const texture = material[slot];
+          const image = texture?.image;
+          if (texture && image && !textures.has(texture.uuid)) textures.set(texture.uuid, { width: image.width ?? 0, height: image.height ?? 0 });
+        }
+      }
     });
+    const box = this.measureBounds();
+    const maxTextureSide = Math.max(0, ...[...textures.values()].map((texture) => Math.max(texture.width, texture.height)));
+    return { triangles, vertices, meshes, textures: textures.size, maxTextureSide, bones: bones.size, height: box.max.y - box.min.y };
   }
 
   measureBounds() {
@@ -283,10 +392,7 @@ export class Viewport {
 
   /** Switches between studio dark backdrop and bright modern-fantasy daylight ground (Style Bible QA). */
   setBrightStage(bright) {
-    this.scene.background = new THREE.Color(bright ? '#cfd9e8' : '#141a29');
-    this.ground.material.color.set(bright ? '#b7c4b0' : '#1f2638');
-    this.sun.intensity = bright ? 2.9 : 2.4;
-    this.hemi.intensity = bright ? 1.35 : 1.15;
+    this.setLightingPreset(bright ? 'daylight' : 'studio');
   }
 
   usesStandardSkeleton() {
@@ -475,11 +581,11 @@ export class Viewport {
     this.model.traverse((node) => {
       if (!node.isMesh) return;
       const originals = [].concat(node.userData.originalMaterial);
-      const restyled = originals.map((original) => restyleMaterial(original, style, gradient, this.styleOptions.outline));
+      const override = this.shadingMaterials[this.shadingMode];
+      const restyled = originals.map((original) => override ?? restyleMaterial(original, style, gradient, this.styleOptions.outline));
       node.material = Array.isArray(node.userData.originalMaterial) ? restyled : restyled[0];
     });
-    this.applyWireframe();
-    this.sun.castShadow = !style.blobShadow;
+    this.sun.castShadow = !style.blobShadow && LIGHTING_PRESETS[this.lightingPreset].shadows;
     this.blobShadow.visible = Boolean(style.blobShadow);
     this.renderer.setPixelRatio(style.pixelRatio ?? Math.min(window.devicePixelRatio, 2));
     this.renderer.domElement.style.imageRendering = style.pixelRatio ? 'pixelated' : 'auto';
@@ -508,7 +614,7 @@ export class Viewport {
       if (this.turntable) this.model.rotation.y += delta * 0.75;
     }
     this.controls.update();
-    if (STYLES[this.style].outline) this.outline.render(this.scene, this.camera);
+    if (STYLES[this.style].outline && this.shadingMode === 'textured') this.outline.render(this.scene, this.camera);
     else this.renderer.render(this.scene, this.camera);
 
     if (this.tickListeners.size && this.action) {

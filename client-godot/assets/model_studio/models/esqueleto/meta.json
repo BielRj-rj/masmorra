@@ -43,5 +43,6 @@
 	},
 	"style": "realistic",
 	"name": "Esqueleto",
-	"height": 1.2
+	"height": 1.2,
+	"category": "common"
 }

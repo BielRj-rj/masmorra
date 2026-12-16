@@ -1,0 +1,19 @@
+{
+	"name": "Cabelo Longo",
+	"slug": "cabelo_longo",
+	"slot": "Hair",
+	"gender": "m",
+	"hidesBaseSlots": [
+		"Hair"
+	],
+	"report": {
+		"slot": "Hair",
+		"triangles_before": 2906,
+		"triangles_after": 2906,
+		"fallback_weighted_vertices": 0,
+		"conformed_vertices": 1571,
+		"textures_resized": 5,
+		"unweighted_vertices": 0,
+		"bones": 65
+	}
+}

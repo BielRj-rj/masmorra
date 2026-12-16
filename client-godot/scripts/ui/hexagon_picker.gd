@@ -1,10 +1,14 @@
 extends Control
 
 ## Controle vetorial interativo do Hexágono de 6 Auras (100% / 80% / 60% / 40%).
+## The types share one neutral look (a type is not a color); the efficiency shape is drawn in the player's own aura
+## color (GameState.avatar_config "aura_color").
 
 const AuraHex := preload("res://scripts/data/aura_hexagon.gd")
 
 signal aura_selected(index: int)
+
+const NEUTRAL_NODE := Color(0.78, 0.82, 0.9)
 
 var selected_index: int = 0
 var vertex_positions: Array[Vector2] = []
@@ -45,8 +49,7 @@ func _draw() -> void:
 	if vertex_positions.size() < 6:
 		return
 	var c := size * 0.5
-	var sel_aura := AuraHex.get_aura(selected_index)
-	var sel_col: Color = sel_aura["color"]
+	var sel_col := AuraHex.aura_color(GameState.avatar_config)
 
 	# Fundo poligonal sutil
 	draw_colored_polygon(PackedVector2Array(vertex_positions), Color(sel_col.r, sel_col.g, sel_col.b, 0.08))
@@ -70,7 +73,7 @@ func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	for i in range(6):
 		var a := AuraHex.get_aura(i)
-		var col: Color = a["color"]
+		var col: Color = sel_col if i == selected_index else NEUTRAL_NODE
 		var p := vertex_positions[i]
 		var is_sel := (i == selected_index)
 		var eff_pct := int(round(AuraHex.efficiency(selected_index, i) * 100.0))

@@ -1,0 +1,19 @@
+{
+	"name": "Cabelo Raspado",
+	"slug": "cabelo_raspado",
+	"slot": "Hair",
+	"gender": "m",
+	"hidesBaseSlots": [
+		"Hair"
+	],
+	"report": {
+		"slot": "Hair",
+		"triangles_before": 830,
+		"triangles_after": 830,
+		"fallback_weighted_vertices": 0,
+		"conformed_vertices": 13,
+		"textures_resized": 5,
+		"unweighted_vertices": 0,
+		"bones": 65
+	}
+}

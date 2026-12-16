@@ -10,6 +10,8 @@ extends CharacterBody3D
 const STUDIO_MODELS := {"skeleton": "esqueleto"}
 const ATTACK_SHOW_RANGE := 1.7
 const ATTACK_SHOW_SECONDS := 1.6
+const BLOW_LANDS_FRACTION := 0.4 # without a measured "impactAt", the shown blow lands this far into the attack clip
+const HEAVY_HITTER_HEIGHT := 2.0 # meters; creatures this tall knock the hero back instead of making it flinch
 const CORPSE_LINGER_SECONDS := 0.8 # the fallen body stays this long after the death action ends
 const RESPAWN_SECONDS := 3.5
 @export var max_hp: int = 120
@@ -282,7 +284,7 @@ func _physics_process(delta: float) -> void:
 		sprite.position.y = 0.45 + sin(anim_t * 3.2) * 0.16
 
 ## Monsters don't hurt the hero yet, so the attack is only shown: next to the hero the creature turns to it and
-## swings every ATTACK_SHOW_SECONDS.
+## swings every ATTACK_SHOW_SECONDS, and the hero flinches when the blow lands (no damage).
 func _animate_creature(desired: Vector3, moving: bool, delta: float) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	var hero := get_tree().get_first_node_in_group("hero") as Node3D
@@ -292,9 +294,26 @@ func _animate_creature(desired: Vector3, moving: bool, delta: float) -> void:
 		if attack_cooldown == 0.0 and creature.has_action("attack"):
 			creature.play("attack")
 			attack_cooldown = ATTACK_SHOW_SECONDS
+			get_tree().create_timer(_shown_blow_delay()).timeout.connect(_land_shown_blow)
 	if facing.length() > 0.05:
 		creature.rotation.y = lerp_angle(creature.rotation.y, atan2(facing.x, facing.z), minf(1.0, delta * 10.0))
 	creature.keep_playing("walk" if moving else "idle")
+
+## Seconds from the start of the attack clip to the moment its blow lands.
+func _shown_blow_delay() -> float:
+	var config := creature.action_config("attack")
+	var start := float(config.get("from", 0.0))
+	var speed := maxf(0.01, float(config.get("speed", 1.0)))
+	if config.has("impactAt"):
+		return maxf(0.0, (float(config["impactAt"]) - start) / speed)
+	return creature.action_seconds("attack") * BLOW_LANDS_FRACTION
+
+func _land_shown_blow() -> void:
+	var hero := get_tree().get_first_node_in_group("hero") as Node3D if is_inside_tree() else null
+	if hero == null or creature == null or global_position.distance_to(hero.global_position) >= ATTACK_SHOW_RANGE:
+		return
+	if hero.has_method("react_to_hit"):
+		hero.call("react_to_hit", float(creature.meta.get("height", 1.0)) >= HEAVY_HITTER_HEIGHT)
 
 func _update_dummy_dps() -> void:
 	if not dps_label or hit_log.is_empty():

@@ -1,8 +1,9 @@
 extends Node
 
-## Check of the Mundo 0 wardrobe: E next to it opens the panel and switches the hero to the model built from
-## exported pieces; each toggle binds or drops that piece's .glb on the skeleton, and the choice is saved. Closing it
-## brings back the hero style that was being played.
+## Check of the Mundo 0 wardrobe on the playable base body: the hero starts in the Guardian kimono; E next to the
+## wardrobe opens the panel with the pieces fitted to that base (BodyWardrobe), one per slot, and the choice is
+## saved. Pieces bind on the body's skeleton and leave the base visible under them. Mundo 0 offers no other hero
+## style (no style buttons, V does nothing); closing the wardrobe brings back the style that was being played.
 ## Run: WARDROBE_SHOTS=<dir> godot --path client-godot res://tests/verify_wardrobe.tscn
 
 var failures: int = 0
@@ -10,99 +11,111 @@ var failures: int = 0
 func _ready() -> void:
 	GameState.offline_mode = true
 	GameState.art_style = "hades_modular"
-	GameState.worn_pieces = HeroWardrobe.default_worn()
+	GameState.avatar_config["body"] = "male"
+	GameState.worn_wearables = BodyWardrobe.STARTER_OUTFIT.duplicate()
+	var starter := BodyWardrobe.starter_outfit("m")
+	_expect(starter.size() == 3, "the kimono pieces exist for the male base (%s)" % starter)
 	var world: Node = load("res://scenes/mundo0.tscn").instantiate()
 	add_child(world)
 	await get_tree().create_timer(1.0).timeout
+	var hud: CanvasLayer = world.get("hud")
+	_expect((hud.get("style_buttons") as Dictionary).is_empty(), "Mundo 0 shows no hero style buttons")
+	await _press(KEY_V)
+	_expect(GameState.art_style == "hades_modular", "V does not switch the hero style in Mundo 0")
+
 	var hero: CharacterBody3D = world.get("hero")
 	hero.global_position = world.WARDROBE_POSITION + Vector3(0.0, 0.0, 1.7)
 	await _frames(10)
 	_expect(world.near_wardrobe, "hero is next to the wardrobe")
-	await _shoot("prompt")
-
-	await _press_e()
+	await _press(KEY_E)
 	_expect(world.is_wardrobe_open(), "E opens the wardrobe")
-	_expect(GameState.art_style == "valdoria_pieces", "the hero switches to the model built from pieces")
-	var model: LiveHeroModel = hero.call("pieces_model")
-	_expect_worn(model, HeroWardrobe.default_worn(), "starts with the recipe outfit")
-	_expect(not model.rig.skeleton.get_node("Body_Feet").visible and model.rig.skeleton.get_node("Body_Head").visible, "pieces hide only the skin under them")
+	_expect(GameState.art_style == "base_3d", "the wardrobe shows the modular base body")
+	var body: PlayerBody = hero.get("player_body")
+	_expect(body != null and body.outfit() == starter, "the hero starts in the kimono (%s)" % (body.outfit() if body else {}))
+	_expect_bound(body, 3, "the three kimono pieces are bound")
+	_expect(_base_slots(body).all(func(mesh: MeshInstance3D) -> bool: return mesh.visible), "the base body stays visible under the kimono")
 	await _frames(30)
-	await _shoot("default")
+	await _shoot("kimono")
 
 	var panel: CanvasLayer = world.wardrobe_panel
-	panel.piece_buttons["hood"].button_pressed = true
-	await _frames(20)
-	_expect_worn(model, HeroWardrobe.default_worn() + ["hood"], "the hood goes on")
-	_expect(not model.rig.skeleton.get_node("Hair_SimpleParted").visible, "the hood hides the hair")
-	await _shoot("hood")
+	var torso_choices: Dictionary = panel.choice_buttons["Torso"]
+	_expect(torso_choices["kimono_do_guardiao_torso"].button_pressed, "the panel marks the worn torso")
+	torso_choices[""].button_pressed = true
+	await _frames(10)
+	_expect(body.wearing("Torso") == "" and not GameState.worn_wearables.has("Torso"), "Nenhum takes the torso off and saves it")
+	_expect_bound(body, 2, "legs and feet stay on")
+	await _shoot("no_torso")
 
-	panel.call("_set_all", false)
-	await _frames(20)
-	_expect_worn(model, [], "everything comes off")
-	_expect(model.rig.skeleton.get_node("Hair_SimpleParted").visible, "the hair is back without the hood")
-	_expect(GameState.worn_pieces.is_empty(), "the empty outfit is saved")
-	var regions := model.rig.skeleton.get_children().filter(func(node: Node) -> bool: return str(node.name).begins_with("Body_"))
-	_expect(regions.size() == 8 and regions.all(func(node: MeshInstance3D) -> bool: return node.visible), "with nothing on, the whole body shows (%d regions)" % regions.size())
+	panel.emit_signal("outfit_chosen", {})
+	await _frames(10)
+	_expect(body.outfit().is_empty() and GameState.worn_wearables.is_empty(), "Tirar tudo leaves the body bare")
+	_expect_bound(body, 0, "no piece is bound")
+	_expect(panel.choice_buttons["Legs"][""].button_pressed, "the panel shows the bare slots")
 	await _shoot("bare")
 
-	for outfit: Array in [["pants"], ["shirt", "sleeves"], ["boots", "bracers"]]:
-		for piece: String in outfit:
-			panel.piece_buttons[piece].button_pressed = true
-		await _frames(20)
-		await _shoot("only_" + "_".join(outfit))
-		panel.call("_set_all", false)
-
-	panel.call("_set_all", true)
+	panel.emit_signal("outfit_chosen", BodyWardrobe.starter_outfit("m"))
+	await _frames(10)
+	_expect(body.outfit() == starter and GameState.worn_wearables == starter, "Roupa inicial puts the kimono back")
+	var yaw_before := float(hero.get("base_hero_yaw"))
 	world.spinning_hero = true
-	await _frames(45)
-	_expect_worn(model, HeroWardrobe.pieces(), "everything goes on")
-	_expect(GameState.worn_pieces.size() == HeroWardrobe.pieces().size(), "the full outfit is saved")
-	await _shoot("all_turning")
+	await _frames(30)
+	_expect(not is_equal_approx(float(hero.get("base_hero_yaw")), yaw_before), "Girar o herói turns the body")
 	world.spinning_hero = false
+	await _shoot("turning")
 
-	# A Model Studio outfit (saved in assets/model_studio/outfits) puts on its pieces with its colors.
-	var outfits := HeroWardrobe.studio_outfits()
-	if not outfits.is_empty():
-		var outfit: Dictionary = outfits.values()[0]
-		world.call("_wear_outfit", outfit)
-		await _frames(20)
-		_expect_worn(model, outfit["worn"], "the Studio outfit puts on its pieces")
-		for piece: String in outfit.get("tints", {}):
-			var tinted: Material = model.worn_meshes[piece][0].get_surface_override_material(0)
-			_expect(tinted is BaseMaterial3D and tinted.albedo_color.is_equal_approx(Color.html(outfit["tints"][piece])), "%s takes the outfit color" % piece)
-		_expect(GameState.piece_tints.size() == outfit.get("tints", {}).size(), "the outfit colors are saved")
-		await _shoot("studio_outfit")
-		world.call("_wear_outfit", {"worn": HeroWardrobe.pieces(), "tints": {}})
-		_expect(GameState.piece_tints.is_empty(), "plain outfit clears the colors")
+	# Hair: one of the pieces fitted to the base, recolored by the hair color, hiding the bald skin cap.
+	var hairs: Array = BodyWardrobe.pieces_for("m").get("Hair", [])
+	_expect(hairs.size() >= 1, "the male base has hair pieces (%d)" % hairs.size())
+	if not hairs.is_empty():
+		var hair_slug := str(hairs[0]["slug"])
+		panel.choice_buttons["Hair"][hair_slug].button_pressed = true
+		await _frames(10)
+		_expect(body.wearing("Hair") == hair_slug and GameState.worn_wearables.get("Hair") == hair_slug, "the hair goes on and is saved")
+		_expect(not body.creature.rig.skeleton.get_node("Slot_Hair").visible, "the hair hides the bald skin cap")
+		var hair_mesh: MeshInstance3D = body.worn["Hair"]["meshes"][0]
+		var tint: Material = hair_mesh.get_surface_override_material(0)
+		_expect(tint is ShaderMaterial, "the hair is drawn with the hair tint")
+		body.set_hair_color(Color(0.9, 0.2, 0.2))
+		_expect(tint is ShaderMaterial and (hair_mesh.get_surface_override_material(0) as ShaderMaterial).get_shader_parameter("hair_color").is_equal_approx(Color(0.9, 0.2, 0.2)), "the hair color can be changed")
+		await _shoot("hair")
+		# Helmet: fitted to the skull by its hollow; it hides the worn hair, which comes back when it is taken off.
+		var helmets: Array = BodyWardrobe.pieces_for("m").get("Head", [])
+		_expect(helmets.size() >= 1, "the male base has helmets (%d)" % helmets.size())
+		if not helmets.is_empty():
+			panel.choice_buttons["Head"][str(helmets[0]["slug"])].button_pressed = true
+			await _frames(10)
+			_expect(body.wearing("Head") == str(helmets[0]["slug"]), "the helmet goes on")
+			_expect(not hair_mesh.visible and body.wearing("Hair") == hair_slug, "the helmet hides the worn hair without taking it off")
+			await _shoot("helmet")
+			panel.choice_buttons["Head"][""].button_pressed = true
+			await _frames(10)
+			_expect(hair_mesh.visible, "taking the helmet off shows the hair again")
+		panel.choice_buttons["Hair"][""].button_pressed = true
+		await _frames(10)
+		_expect(body.creature.rig.skeleton.get_node("Slot_Hair").visible, "bald again: the skin cap is back")
 
-	# The pieces follow the animation: a piece's skinned bounds move with the attack pose.
-	var boots: MeshInstance3D = model.worn_meshes["boots"][0]
-	_expect(boots.skeleton == boots.get_path_to(model.rig.skeleton), "pieces are bound to the base skeleton")
-	await _press_e()
+	var torso_mesh: MeshInstance3D = body.worn["Torso"]["meshes"][0]
+	var skeleton: Skeleton3D = body.creature.rig.skeleton
+	_expect(torso_mesh.skeleton == torso_mesh.get_path_to(skeleton), "pieces are bound to the base skeleton")
+	await _press(KEY_E)
 	_expect(not world.is_wardrobe_open(), "E closes the wardrobe")
 	_expect(GameState.art_style == "hades_modular", "closing goes back to the hero being played (%s)" % GameState.art_style)
-	world.call("_apply_art_style", "valdoria_pieces")
-	await _frames(4)
-	hero.call("_try_attack", hero.camera_ref.unproject_position(hero.global_position + Vector3(2, 0, 0)))
-	await _frames(8)
-	_expect(model.current == HeroActionState.COMBO[0], "the dressed hero still attacks")
-	await _shoot("attack")
 
 	print("WARDROBE: ", "OK" if failures == 0 else "%d FAILURES" % failures)
 	get_tree().quit(1 if failures > 0 else 0)
 
-func _expect_worn(model: LiveHeroModel, pieces: Array, label: String) -> void:
-	var bound := model.rig.skeleton.get_children().filter(func(node: Node) -> bool: return node.has_meta("piece_file") and not node.is_queued_for_deletion())
-	var ok := model.worn_meshes.size() == pieces.size() and bound.size() == pieces.size()
-	for piece: String in pieces:
-		ok = ok and model.is_wearing(piece)
-	_expect(ok, "%s (worn %s, %d meshes bound)" % [label, model.worn_meshes.keys(), bound.size()])
+func _base_slots(body: PlayerBody) -> Array:
+	return body.creature.rig.skeleton.get_children().filter(func(node: Node) -> bool: return str(node.name).begins_with("Slot_"))
 
-func _press_e() -> void:
+func _expect_bound(body: PlayerBody, count: int, label: String) -> void:
+	var bound := body.creature.rig.skeleton.get_children().filter(func(node: Node) -> bool: return str(node.get_meta("piece_file", "")).begins_with(BodyWardrobe.FOLDER) and not node.is_queued_for_deletion())
+	_expect(bound.size() == count, "%s (%d meshes bound)" % [label, bound.size()])
+
+func _press(keycode: Key) -> void:
 	for pressed in [true, false]:
 		var event := InputEventKey.new()
-		event.keycode = KEY_E
-		event.physical_keycode = KEY_E
+		event.keycode = keycode
+		event.physical_keycode = keycode
 		event.pressed = pressed
 		Input.parse_input_event(event)
 		await _frames(2)

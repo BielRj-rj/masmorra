@@ -10,12 +10,18 @@ extends Node3D
 ## it never jumps or floats. Sockets are BoneAttachment3D nodes, as docs/ARQUITETURA_PERSONAGEM_MODULAR.md asks.
 
 signal stance_changed(in_combat: bool)
+signal outfit_changed() # a piece was put on or taken off (effects that cover the body's meshes re-apply)
 
 const RELAXED_IDLE := "idle"
 const DRAW := "draw"
 const SHEATHE := "sheathe"
 const COMBO_RESET_SECONDS := 0.5 # a pause this long after a strike ends starts the combo over
 const NEXT_STRIKE_FRACTION := 0.8 # the next strike may start once this much of the current one has played
+const DASH_ACTION := "dash"
+const RELAXED_DASH_ACTION := "dodge"
+const HEAVY_HIT_ACTION := "knockback"
+const LIGHT_HIT_ACTIONS: Array[String] = ["hit", "hit_head"]
+const GESTURES: Array[String] = ["interact", "pick_up"]
 ## Gaits, slowest first. Each has a meta.json "groundSpeed" (model m/s): the speed at which its planted foot stays
 ## still on the ground. The gait closest to the body's real speed plays, sped up or slowed down to match it exactly
 ## (stride matching), so the feet do not slide.
@@ -45,10 +51,17 @@ var combo_step := 0
 var _weapon_visible := true
 var _since_last_strike := INF
 var _last_strike_seconds := 0.0
+var _light_hits := 0 # light flinches so far, to alternate chest and head
 var gait: String = "" # the locomotion action now chosen ("" = standing)
 var gait_rate: float = 1.0 # playback multiplier that matches the gait to the real speed
+var gender: String = "m" # which base the wearables must be fitted to
+var worn: Dictionary = {} # slot -> {"piece": BodyWardrobe entry, "meshes": Array[MeshInstance3D]}
+var hair_color: Color = Color(0.55, 0.34, 0.22) # applied to any Hair wearable (hair_tint.gdshader)
+
+const HAIR_TINT_SHADER := preload("res://shaders/hair_tint.gdshader")
 
 func setup(slug: String) -> bool:
+	gender = "f" if slug == "heroi_feminino" else "m"
 	creature = StudioCreature.new()
 	add_child(creature)
 	if not creature.setup(slug):
@@ -57,6 +70,101 @@ func setup(slug: String) -> bool:
 		return false
 	set_weapon(WeaponKits.DEFAULT_WEAPON)
 	return true
+
+## Puts on exactly this outfit (slot -> slug); slots left out are bare. Unknown pieces are skipped.
+func dress(outfit: Dictionary) -> void:
+	for slot: String in worn.keys():
+		if not outfit.has(slot):
+			wear(slot, "")
+	for slot: String in outfit:
+		wear(slot, str(outfit[slot]))
+
+## Binds a wearable on the body's skeleton in that slot ("" takes the slot off). The base stays visible under the
+## piece (fit_wearable.py conforms it out of the skin) except the base slots it hides (hair hides the bald cap); a
+## helmet also hides the worn hair, which comes back when the helmet is taken off.
+func wear(slot: String, slug: String) -> void:
+	if wearing(slot) == slug or creature == null or creature.rig == null:
+		return
+	if worn.has(slot):
+		for mesh: MeshInstance3D in worn[slot]["meshes"]:
+			mesh.queue_free()
+		worn.erase(slot)
+	var piece := BodyWardrobe.find(gender, slot, slug) if slug != "" else {}
+	if not piece.is_empty():
+		var meshes := creature.rig.attach_piece(piece["file"])
+		for mesh in meshes:
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		worn[slot] = {"piece": piece, "meshes": meshes}
+		if slot == "Hair":
+			_tint_hair()
+	_update_hidden_slots()
+	outfit_changed.emit()
+
+## The slug worn in that slot, or "".
+func wearing(slot: String) -> String:
+	return str(worn[slot]["piece"]["slug"]) if worn.has(slot) else ""
+
+## slot -> slug of everything worn.
+func outfit() -> Dictionary:
+	var result := {}
+	for slot: String in worn:
+		result[slot] = wearing(slot)
+	return result
+
+## Recolors the worn hair (and any hair put on later) keeping the shading of its locks.
+func set_hair_color(color: Color) -> void:
+	hair_color = color
+	_tint_hair()
+
+func _tint_hair() -> void:
+	if not worn.has("Hair"):
+		return
+	for mesh: MeshInstance3D in worn["Hair"]["meshes"]:
+		for surface in mesh.mesh.get_surface_count():
+			var source := mesh.mesh.surface_get_material(surface)
+			var texture: Texture2D = source.albedo_texture if source is BaseMaterial3D else null
+			if texture == null:
+				continue
+			var material := ShaderMaterial.new()
+			material.shader = HAIR_TINT_SHADER
+			material.set_shader_parameter("albedo_texture", texture)
+			material.set_shader_parameter("hair_color", hair_color)
+			material.set_shader_parameter("average_luminance", _average_luminance(texture))
+			mesh.set_surface_override_material(surface, material)
+
+## Mean luminance of the opaque, non-background pixels, sampled on a small copy of the texture.
+static func _average_luminance(texture: Texture2D) -> float:
+	var image := texture.get_image()
+	if image == null:
+		return 0.3
+	if image.is_compressed():
+		image.decompress()
+	image.resize(64, 64, Image.INTERPOLATE_BILINEAR)
+	var total := 0.0
+	var count := 0
+	for y in image.get_height():
+		for x in image.get_width():
+			var pixel := image.get_pixel(x, y)
+			if pixel.a > 0.5 and pixel.get_luminance() > 0.02:
+				total += pixel.get_luminance()
+				count += 1
+	return total / count if count > 0 else 0.3
+
+func _update_hidden_slots() -> void:
+	var hidden := {}
+	var hidden_worn := {}
+	for slot: String in worn:
+		for base_slot in worn[slot]["piece"].get("hidesBaseSlots", []):
+			hidden[str(base_slot)] = true
+		for worn_slot in worn[slot]["piece"].get("hidesWornSlots", []):
+			hidden_worn[str(worn_slot)] = true
+	for slot: String in worn:
+		for mesh: MeshInstance3D in worn[slot]["meshes"]:
+			mesh.visible = not hidden_worn.has(slot)
+	for node in creature.rig.skeleton.get_children():
+		var node_name := str(node.name)
+		if node is MeshInstance3D and node_name.begins_with("Slot_"):
+			(node as MeshInstance3D).visible = not hidden.has(node_name.trim_prefix("Slot_"))
 
 ## Takes another weapon (an AuraHex.WEAPONS id): its models replace the old ones, in the hand when the body is in the
 ## combat stance, at rest otherwise; the guard pose and the combo follow the new kit.
@@ -121,6 +229,36 @@ func interrupt_strike() -> void:
 	if is_striking():
 		creature.play(guard_idle() if in_combat else RELAXED_IDLE)
 
+## The dash's body motion (the hero moves the body): the low lunge in the combat stance, a roll when relaxed. It cuts
+## any strike or gesture short.
+func dash() -> void:
+	if creature == null or is_switching_stance():
+		return
+	var action := DASH_ACTION if in_combat else RELAXED_DASH_ACTION
+	if creature.has_action(action):
+		creature.play(action)
+
+## Flinches at a blow (monsters only show their attacks for now): a heavy one knocks the body back, lighter ones
+## alternate chest and head. A strike, a dash or a stance switch keeps going (the body does not flinch out of them).
+func react_to_hit(heavy: bool) -> String:
+	if creature == null or is_striking() or is_switching_stance() or creature.action_playing in [DASH_ACTION, RELAXED_DASH_ACTION]:
+		return ""
+	var action := HEAVY_HIT_ACTION if heavy else LIGHT_HIT_ACTIONS[_light_hits % LIGHT_HIT_ACTIONS.size()]
+	if not heavy:
+		_light_hits += 1
+	if not creature.has_action(action):
+		return ""
+	creature.play(action)
+	return action
+
+## Plays a one-shot gesture (GESTURES: reaching for an object, handling something). Only in the relaxed stance: the
+## hands are free there, while a drawn weapon would cut through the reach.
+func gesture(action: String) -> bool:
+	if creature == null or in_combat or not GESTURES.has(action) or not creature.has_action(action) or is_switching_stance():
+		return false
+	creature.play(action)
+	return true
+
 func weapon_in_hand() -> bool:
 	return not pieces.is_empty() and pieces.all(func(piece: WeaponPiece) -> bool: return piece.model.get_parent() == piece.hand)
 
@@ -158,6 +296,8 @@ func advance(delta: float, velocity: Vector3) -> void:
 	var speed := Vector2(velocity.x, velocity.z).length()
 	gait = _pick_gait(speed)
 	var locomotion := gait if gait != "" else (guard_idle() if in_combat else RELAXED_IDLE)
+	if gait != "" and creature.action_playing in GESTURES:
+		creature.play(locomotion) # walking off ends a gesture, or the feet would slide under it
 	creature.keep_playing(locomotion)
 	if gait != "" and creature.action_playing == gait:
 		gait_rate = clampf(speed / ground_speed(gait), GAIT_RATE_LIMITS.x, GAIT_RATE_LIMITS.y)

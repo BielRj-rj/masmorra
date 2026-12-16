@@ -3,18 +3,20 @@ extends Node3D
 
 ## Bestiary in Mundo 0: one pedestal per model saved in the Model Studio, each playing the actions picked there.
 ## Walking up to a creature makes it show its attack (or special), so the whole Studio -> game path is visible.
+## Monsters (Style Bible categories common / elite / boss) take the first pedestals; other models fill the rest.
 
 const SPACING := 2.6
 const MAX_SHOWN := 6
 const REACT_DISTANCE := 2.4
 const REACT_COOLDOWN := 2.5
 const SHOWCASE_ACTIONS := ["attack", "special", "hit"]
+const MONSTER_CATEGORIES := ["common", "elite", "boss", "monster"]
 
 var creatures: Array[StudioCreature] = []
 var _cooldowns: Dictionary = {} # creature -> seconds until it reacts again
 
 func _ready() -> void:
-	var slugs := StudioCreature.available_slugs().slice(0, MAX_SHOWN)
+	var slugs := showcase_order(StudioCreature.available_slugs()).slice(0, MAX_SHOWN)
 	var title_sign := _build_sign(not slugs.is_empty())
 	title_sign.position.x = -SPACING * 0.5 - 0.6
 	for index in slugs.size():
@@ -28,6 +30,18 @@ func _ready() -> void:
 		_add_pedestal(creature.position, creature.display_name())
 		creatures.append(creature)
 		_cooldowns[creature] = 0.0
+
+## Monsters first, then the other models, each group in name order.
+static func showcase_order(slugs: Array[String]) -> Array[String]:
+	var monsters: Array[String] = []
+	var others: Array[String] = []
+	for slug in slugs:
+		var meta := StudioCreature._read_json(StudioCreature.MODELS_FOLDER.path_join(slug).path_join("meta.json"))
+		if MONSTER_CATEGORIES.has(str(meta.get("category", ""))):
+			monsters.append(slug)
+		else:
+			others.append(slug)
+	return monsters + others
 
 ## Creatures near the hero turn to it and play a showcase action now and then.
 func react_to(hero_position: Vector3, delta: float) -> void:

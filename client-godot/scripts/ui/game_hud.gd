@@ -169,19 +169,21 @@ func _build_ui() -> void:
 		cam_row.add_child(btn)
 		cam_buttons[pair[0]] = btn
 
-	var style_row := HBoxContainer.new()
-	style_row.alignment = BoxContainer.ALIGNMENT_END
-	style_row.add_theme_constant_override("separation", 4)
-	right_box.add_child(style_row)
-	var style_lbl := Label.new()
-	style_lbl.text = "Arte (V):"
-	style_lbl.add_theme_font_size_override("font_size", 12)
-	style_row.add_child(style_lbl)
-	for pair in [["base_3d", "Base 3D"], ["valdoria_forged", "Forja"], ["valdoria_3d", "3D"], ["valdoria_pieces", "Peças"], ["hero_valdoria", "Herói"], ["hades_modular", "Modular"], ["lpc", "LPC"], ["style1_hd2d", "HD-2D"], ["style2_drakantos", "Drak"], ["style3_chibi", "Chibi"], ["style4_fantasy", "Hades"]]:
-		var btn := _make_btn(pair[1])
-		btn.pressed.connect(func(): style_selected.emit(pair[0]))
-		style_row.add_child(btn)
-		style_buttons[pair[0]] = btn
+	# Mundo 0 plays only the modular base body; the older hero styles stay switchable in the Lobby.
+	if not is_mundo0:
+		var style_row := HBoxContainer.new()
+		style_row.alignment = BoxContainer.ALIGNMENT_END
+		style_row.add_theme_constant_override("separation", 4)
+		right_box.add_child(style_row)
+		var style_lbl := Label.new()
+		style_lbl.text = "Arte (V):"
+		style_lbl.add_theme_font_size_override("font_size", 12)
+		style_row.add_child(style_lbl)
+		for pair in [["base_3d", "Base 3D"], ["valdoria_forged", "Forja"], ["valdoria_3d", "3D"], ["valdoria_pieces", "Peças"], ["hero_valdoria", "Herói"], ["hades_modular", "Modular"], ["lpc", "LPC"], ["style1_hd2d", "HD-2D"], ["style2_drakantos", "Drak"], ["style3_chibi", "Chibi"], ["style4_fantasy", "Hades"]]:
+			var btn := _make_btn(pair[1])
+			btn.pressed.connect(func(): style_selected.emit(pair[0]))
+			style_row.add_child(btn)
+			style_buttons[pair[0]] = btn
 
 	if not is_mundo0:
 		var time_row := HBoxContainer.new()
