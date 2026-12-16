@@ -1,4 +1,4 @@
-// Keeps the Godot client on the host PC up to date with GitHub, like the server's auto-updater does for jogo/.
+// Keeps the Godot client (and the Model Studio) on the host PC up to date with GitHub, like the server's auto-updater does for jogo/.
 // Lives next to Godot_v4.8-stable_win64.exe (folder "Godot" inside the server folder) and is run by "Jogar Masmorra.bat".
 // Uses the same token-github.txt and ramo.txt as the server. Only files that changed are downloaded (git blob SHA).
 // Exit code: 10 = files changed (the .bat re-imports), 0 = already up to date, 1 = could not check (plays what it has).
@@ -7,15 +7,17 @@ import fs from 'node:fs';
 import https from 'node:https';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
 
 const REPO = 'BielRj-rj/masmorra';
 const DEFAULT_BRANCH = 'v3-godot';
-const PREFIX = 'client-godot/';
+// Synced folders, kept with the repo layout under this folder (Model Studio finds client-godot/ two levels up, as in the repo).
+const PREFIXES = ['client-godot/', 'ferramentas-arte/model-studio/'];
 const here = path.dirname(fileURLToPath(import.meta.url));
 const serverDir = path.dirname(here);
 const target = path.join(here, 'client-godot');
-const versionFile = path.join(target, '.versao-github');
-const manifestFile = path.join(target, '.arquivos-github.json');
+const versionFile = path.join(here, '.versao-github');
+const manifestFile = path.join(here, '.arquivos-github.json');
 // Folder the client was first unpacked to by hand; copied once so the first update downloads only the differences.
 const firstUnpack = path.join(here, 'masmorra-godot-atual', 'masmorra-godot-atual', 'client-godot');
 
@@ -60,6 +62,32 @@ function gitBlobSha(buf) {
   return crypto.createHash('sha1').update(Buffer.concat([Buffer.from(`blob ${buf.length}\0`), buf])).digest('hex');
 }
 
+const THREE_VERSION = '0.160.0'; // same as package.json of the repo
+const threeDir = path.join(here, 'node_modules', 'three');
+
+/** Model Studio's 3D viewer serves node_modules/three; fetch it once from the npm registry (build/ and examples/jsm/). */
+async function ensureThree() {
+  if (fs.existsSync(path.join(threeDir, 'build', 'three.module.js'))) return;
+  console.log('Baixando o visualizador 3D do Model Studio (só na primeira vez)...');
+  const tgz = await githubGet(`https://registry.npmjs.org/three/-/three-${THREE_VERSION}.tgz`, '', true);
+  const tar = zlib.gunzipSync(tgz);
+  for (let off = 0; off + 512 <= tar.length; ) {
+    const name = tar.subarray(off, off + 100).toString('utf8').replace(/\0.*$/s, '');
+    if (!name) break;
+    const size = parseInt(tar.subarray(off + 124, off + 136).toString('utf8').replace(/\0.*$/s, '').trim() || '0', 8);
+    const type = String.fromCharCode(tar[off + 156]);
+    const prefix = tar.subarray(off + 345, off + 500).toString('utf8').replace(/\0.*$/s, '');
+    const full = (prefix ? prefix + '/' : '') + name;
+    const rel = full.replace(/^package\//, '');
+    if ((type === '0' || type === '\0') && (rel.startsWith('build/') || rel.startsWith('examples/jsm/') || rel === 'package.json' || rel === 'LICENSE')) {
+      const out = path.join(threeDir, ...rel.split('/'));
+      fs.mkdirSync(path.dirname(out), { recursive: true });
+      fs.writeFileSync(out, tar.subarray(off + 512, off + 512 + size));
+    }
+    off += 512 + Math.ceil(size / 512) * 512;
+  }
+}
+
 async function main() {
   const token = readText(path.join(serverDir, 'token-github.txt'));
   const branch = readText(path.join(serverDir, 'ramo.txt')) || DEFAULT_BRANCH;
@@ -67,6 +95,12 @@ async function main() {
   if (!fs.existsSync(target) && fs.existsSync(firstUnpack)) {
     console.log('Copiando o jogo que já estava no PC (só na primeira vez)...');
     fs.cpSync(firstUnpack, target, { recursive: true });
+  }
+
+  try {
+    await ensureThree();
+  } catch (err) {
+    console.log(`(Visualizador 3D do Model Studio não baixou: ${err.message})`);
   }
 
   console.log(`Procurando atualização do jogo (ramo ${branch})...`);
@@ -79,12 +113,12 @@ async function main() {
 
   const tree = await githubGet(`https://api.github.com/repos/${REPO}/git/trees/${treeSha}?recursive=1`, token, false);
   if (tree.truncated) throw new Error('lista de arquivos do GitHub veio incompleta');
-  const entries = tree.tree.filter((e) => e.type === 'blob' && e.path.startsWith(PREFIX));
+  const entries = tree.tree.filter((e) => e.type === 'blob' && PREFIXES.some((p) => e.path.startsWith(p)));
   if (entries.length === 0) throw new Error(`o ramo ${branch} não tem a pasta client-godot`);
 
   let changed = 0;
   for (const entry of entries) {
-    const local = path.join(target, ...entry.path.slice(PREFIX.length).split('/'));
+    const local = path.join(here, ...entry.path.split('/'));
     let current = null;
     try {
       current = fs.readFileSync(local);
@@ -101,7 +135,7 @@ async function main() {
   }
 
   // Remove files that left the repo, but only ones this updater put there (never the .godot import cache).
-  const now = new Set(entries.map((e) => e.path.slice(PREFIX.length)));
+  const now = new Set(entries.map((e) => e.path));
   let before = [];
   try {
     before = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
@@ -111,7 +145,7 @@ async function main() {
   for (const rel of before) {
     if (now.has(rel)) continue;
     try {
-      fs.unlinkSync(path.join(target, ...rel.split('/')));
+      fs.unlinkSync(path.join(here, ...rel.split('/')));
       changed++;
     } catch {
       // Already gone.
