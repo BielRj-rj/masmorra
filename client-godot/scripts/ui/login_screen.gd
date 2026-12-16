@@ -168,7 +168,18 @@ func _enter_offline() -> void:
 	GameState.set_offline(_selected_class())
 	get_tree().change_scene_to_file("res://scenes/character_creator.tscn")
 
+## The server started by iniciar.bat listens on 8080; the dev server on 8085. Try the other one once before giving up.
+const LOCAL_SERVER_URLS := ["http://localhost:8085", "http://localhost:8080"]
+var _tried_other_local_port := false
+
 func _on_ping(ok: bool, version: String, err: String) -> void:
+	var url := GameState.server_url.strip_edges().trim_suffix("/")
+	if not ok and not _tried_other_local_port and url in LOCAL_SERVER_URLS:
+		_tried_other_local_port = true
+		GameState.server_url = LOCAL_SERVER_URLS[1 - LOCAL_SERVER_URLS.find(url)]
+		url_input.text = GameState.server_url
+		NetClient.ping_server()
+		return
 	if ok:
 		ping_label.text = "● Servidor online (%s)" % version
 		ping_label.add_theme_color_override("font_color", Color(0.43, 0.91, 0.72))
