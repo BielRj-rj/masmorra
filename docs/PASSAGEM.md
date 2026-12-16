@@ -336,7 +336,31 @@
   - `docs/BIBLIA_ESTILO_3D.md`, `docs/ARQUITETURA_PERSONAGEM_MODULAR.md` e `CLAUDE.md` atualizados com o padrão de mercado (bases jogáveis 100% carecas + palmas abertas + 5 Shape Keys + Normal Map 2K).
 - **Verificação:** `npm run typecheck` (0 erros), `npm test` (18/18 arquivos, 130/130 testes incluindo `tests/tools/model-studio.test.ts`), Blender 4.5 testado em `split_body_slots.py`, `render_card.py` e `fit_wearable.py`, e verificação visual no browser sem erros de console.
 
-## 16/12 noite — Elmos, animações UAL paradas e esqueletos KayKit no Bestiário (Claude, sem commit)
+## 16/12 14h30 — #28 Lobby: save da conta, NPCs com diálogo e Mochila (Claude, branch v3-godot)
+- **Save da conta igual ao Web** (`scripts/data/account_save.gd`, `AccountSave`): lê e grava o mesmo JSON do cliente Web
+  (`chars`, `lastCls`, `cl[classe].inv/eq/xp`), preserva tudo que o Godot não usa e guarda o que é só dele em `save.godot`
+  (posição no Lobby em pixels do mapa 2D, `godot.pos`). Nomes, raridades e atributos dos itens portados de `items.ts`
+  (`scripts/data/item_catalog.gd`, `ItemCatalog`).
+- **Sincronização** (`GameState`): login aplica o save da conta; trocar classe, andar no Lobby ou equipar marca o save, que vai
+  junto ~1,5 s depois por `PUT /api/save` (`NetClient.push_save`); ao sair da cena, deslogar ou fechar a janela ele é enviado
+  na hora (`set_auto_accept_quit(false)` + espera de até 3 s). `NetClient.fetch_me()` faz `GET /api/me`.
+  Offline o save fica em `user://offline_save.json`. Conta nova começa na classe escolhida no login; conta existente, na
+  última classe jogada (Web ou Godot).
+- **NPCs da praça** (`scripts/data/town_npc_catalog.gd`, `scripts/world/town_npc.gd`): Rei Aldric, Borin, Zara, Mestre Orin,
+  Capitão Tor e Gruk, com as falas do Web, sprites LPC (`assets/sprites/npcs/`) e colisão; viram para o herói.
+  Chegando perto: aviso + botão "💬 Falar com …" (mouse/toque) ou `E`. Balão (`scripts/ui/dialogue_panel.gd`):
+  Próximo/Tchau com E, Enter ou Espaço; Esc fecha; fecha sozinho se o herói se afastar.
+- **Mochila `I`** (`scripts/ui/inventory_panel.gd`, também no botão "🎒 Mochila (I)" e no Mundo 0): 3 espaços equipados e
+  os itens da classe, melhores primeiro, com raridade escrita (não só cor) e atributos; "Equipar" salva na conta.
+- Testes novos: `tests/verify_account_save.tscn` (formato Web, ida e volta), `tests/verify_save_net.tscn` (conta real contra
+  `PORT=8085 DISABLE_AUTO_UPDATE=1 DISABLE_TUNNEL_WATCHER=1 node server.js`), `tests/verify_lobby.tscn` (NPCs, balão, mochila
+  e reabrir o Lobby com classe/posição/arma salvas; fotos com `LOBBY_SHOTS=<pasta>`). Todos OK; `npm run typecheck`,
+  `npm test` (130) e `npm run build` OK.
+- Observação: aqui (sem placa de vídeo, `--rendering-driver opengl3` no Xvfb) `verify_player_base`, `verify_combat_stance` e
+  `verify_armory` já falhavam antes desta mudança (mesmas falhas com o código da 4b8e1a3); rodar no PC com GPU.
+- Falta: comprar/vender com a Zara e forja com o Borin no Godot, missões dos NPCs, e itens ganhos no Mundo 0.
+
+## 16/12 noite — Elmos, animações UAL paradas e esqueletos KayKit no Bestiário (Claude, branch v3-godot)
 - **Elmos (MakeHuman, slot Head):**
   - Entraram **Elmo do Guerreiro** (CC-0) e **Elmo de Batalha** (CC-BY, crédito culturalibre), com créditos em `client-godot/assets/characters/wearables/CREDITS.md`.
   - O Elmo Caveira ficou de fora: a textura é recortada por transparência e parece renda.
@@ -364,7 +388,7 @@
 - **Testes Godot OK:** body_actions, wardrobe (com elmo), combat_stance, armory, bestiary, forged_hero, studio_hero, player_base. Uma vez, com janela, o `bestiary` falhou em "the skeleton attacks next to the hero (walk)"; passou ao repetir (timing).
 - **Pendente:** consertar o rig para armaduras (juntas ajustadas ao corpo) e os cabelos do HF quando a cota ZeroGPU renovar.
 
-## 16/12 tarde — Bases Tripo, kimono inicial, guarda-roupa da base, cabelos com cor e pipeline de roupas automático (Claude, sem commit)
+## 16/12 tarde — Bases Tripo, kimono inicial, guarda-roupa da base, cabelos com cor e pipeline de roupas automático (Claude, branch v3-godot)
 - **Bases Tripo:** masculina (US$ 1,30) promovida a `chr_player_base_m.glb` (18k tris, 2K, 65 ossos, careca com `Slot_Hair` = capa de pele). A feminina (US$ 1,30) está em `model_studio/models/base_careca_feminina_tripo/` e **ainda não foi promovida**.
 - **Model Studio (`ferramentas-arte/model-studio/`)**, tudo automático:
   - preços Tripo por categoria (`tripo_pricing.mjs`) e geração no orçamento da Bíblia; teto de textura por categoria em `process_model.py`; correção de vazamento de peso do braço na pose A;

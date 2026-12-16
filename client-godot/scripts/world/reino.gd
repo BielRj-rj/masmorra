@@ -11,6 +11,11 @@ const LightingPresets := preload("res://scripts/world/lighting_presets.gd")
 
 const WALL_H := 3.12
 const PORTAL_MUNDO0_POS := Vector3(0.0, 0.0, -13.0)
+const HERO_SPAWN := Vector3(0.0, 0.0, 5.2)
+const TALK_DISTANCE := 2.6
+## A balloon closes by itself when the hero walks this far from the NPC.
+const TALK_LEAVE_DISTANCE := 4.5
+const POSITION_SAVE_INTERVAL := 1.0
 
 var camera: Camera3D
 var sun: DirectionalLight3D
@@ -25,6 +30,12 @@ var cam_zoom: float = 1.0
 var near_portal: bool = false
 var kit_scenes: Dictionary = {}
 var remote_players: Dictionary = {} # username -> Node3D
+var npcs: Array[TownNpc] = []
+var nearest_npc: TownNpc = null
+var dialogue: DialoguePanel
+var inventory: InventoryPanel
+var _talking_to: TownNpc = null
+var _position_save_timer: float = 0.0
 
 func _ready() -> void:
 	GameState.current_location = "town"
@@ -37,6 +48,7 @@ func _ready() -> void:
 	_build_lamps()
 	_build_trees()
 	_setup_hero_and_camera()
+	_spawn_npcs()
 	_setup_hud()
 	_apply_camera_mode(GameState.camera_mode)
 	_apply_time_mode(GameState.time_mode)
@@ -47,6 +59,17 @@ func _ready() -> void:
 	if not GameState.offline_mode and not NetClient.ws_connected:
 		NetClient.connect_realtime()
 	_sync_remote_players(NetClient.online_players)
+
+func _exit_tree() -> void:
+	if hero:
+		GameState.set_town_position(position + hero.position) # global_position is gone once the tree is leaving
+	GameState.flush_pending_account_save()
+
+func _spawn_npcs() -> void:
+	for info: Dictionary in TownNpcCatalog.NPCS:
+		var npc := TownNpc.create(info, hero)
+		add_child(npc)
+		npcs.append(npc)
 
 func _setup_environment() -> void:
 	var we := WorldEnvironment.new()
@@ -445,7 +468,8 @@ func _setup_hero_and_camera() -> void:
 	hero = CharacterBody3D.new()
 	hero.set_script(HeroScript)
 	hero.set("combat_enabled", false)
-	hero.position = Vector3(0.0, 0.0, 5.2)
+	var saved_pos := GameState.saved_town_position()
+	hero.position = saved_pos if saved_pos != Vector3.INF else HERO_SPAWN
 	add_child(hero)
 
 	camera = Camera3D.new()
@@ -472,6 +496,26 @@ func _setup_hud() -> void:
 	hero.connect("stance_changed", func(on: bool): hud.call("set_combat_stance", on, GameState.art_style == "base_3d"))
 	hero.connect("attack_needs_combat_stance", func(): hud.call("flash_stance_hint"))
 	hud.call("set_combat_stance", hero.call("is_in_combat_stance"), GameState.art_style == "base_3d")
+	hud.connect("talk_requested", talk_to_nearest_npc)
+	hud.connect("bag_requested", toggle_inventory)
+
+	dialogue = DialoguePanel.new()
+	hud.add_child(dialogue)
+	dialogue.closed.connect(func(): _talking_to = null)
+	inventory = InventoryPanel.new()
+	hud.add_child(inventory)
+
+## Opens the balloon of the NPC in reach (E key or the talk button).
+func talk_to_nearest_npc() -> void:
+	if nearest_npc == null or dialogue.visible:
+		return
+	inventory.close()
+	_talking_to = nearest_npc
+	dialogue.open(nearest_npc)
+
+func toggle_inventory() -> void:
+	dialogue.close()
+	inventory.toggle()
 
 func _sync_remote_players(list: Array) -> void:
 	var seen: Dictionary = {}
@@ -513,8 +557,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			var order := ["base_3d", "valdoria_forged", "valdoria_3d", "valdoria_pieces", "hero_valdoria", "hades_modular", "lpc", "style1_hd2d", "style2_drakantos", "style3_chibi", "style4_fantasy"]
 			var idx := order.find(GameState.art_style)
 			_apply_art_style(order[(idx + 1) % order.size()])
+		elif event.keycode == KEY_E and nearest_npc != null:
+			talk_to_nearest_npc()
 		elif event.keycode == KEY_E and near_portal:
 			_enter_mundo0()
+		elif event.keycode == KEY_I:
+			toggle_inventory()
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			cam_zoom = clampf(cam_zoom - 0.1, 0.65, 1.55)
@@ -527,6 +575,8 @@ func _enter_mundo0() -> void:
 	get_tree().change_scene_to_file("res://scenes/mundo0.tscn")
 
 func _logout() -> void:
+	GameState.set_town_position(hero.global_position)
+	GameState.flush_pending_account_save() # before the token is dropped
 	NetClient.disconnect_realtime()
 	GameState.clear_session()
 	get_tree().change_scene_to_file("res://scenes/login.tscn")
@@ -565,7 +615,19 @@ func _process(delta: float) -> void:
 
 	var dist_portal := hero.global_position.distance_to(PORTAL_MUNDO0_POS)
 	near_portal = dist_portal < 3.4
-	hud.call("set_prompt", "⚡ Pressione [E] para entrar no Mundo 0 (Limbo dos Portais)" if near_portal else "")
+	_update_nearest_npc()
+	if nearest_npc != null:
+		hud.call("set_prompt", "💬 %s · %s" % [nearest_npc.display_name, nearest_npc.role_label])
+	else:
+		hud.call("set_prompt", "⚡ Pressione [E] para entrar no Mundo 0 (Limbo dos Portais)" if near_portal else "")
+	hud.call("set_talk_target", nearest_npc.display_name if nearest_npc != null and not dialogue.visible else "")
+	if _talking_to != null and hero.global_position.distance_to(_talking_to.global_position) > TALK_LEAVE_DISTANCE:
+		dialogue.close()
+
+	_position_save_timer -= delta
+	if _position_save_timer <= 0.0:
+		_position_save_timer = POSITION_SAVE_INTERVAL
+		GameState.set_town_position(hero.global_position)
 
 	NetClient.send_position(hero.global_position, int(hero.get("facing_row")), bool(hero.get("is_moving")), "town", delta)
 
@@ -577,3 +639,12 @@ func _process(delta: float) -> void:
 	var target_pos := hero_drawn_at + dir_offset
 	camera.global_position = camera.global_position.lerp(target_pos, minf(1.0, delta * 9.0))
 	camera.look_at(hero_drawn_at + Vector3(0.0, 0.8, 0.0), Vector3.UP)
+
+func _update_nearest_npc() -> void:
+	nearest_npc = null
+	var best := TALK_DISTANCE
+	for npc in npcs:
+		var d := hero.global_position.distance_to(npc.global_position)
+		if d < best:
+			best = d
+			nearest_npc = npc

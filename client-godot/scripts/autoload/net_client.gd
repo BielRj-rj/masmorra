@@ -85,6 +85,47 @@ func authenticate(endpoint: String, user: String, password: String) -> void:
 		http.queue_free()
 		auth_finished.emit(false, "Falha ao enviar requisição.")
 
+## PUT /api/save with the whole account save (same body as the Web client); `done(ok)` runs when answered.
+func push_save(save: Dictionary, level: int, done: Callable = Callable()) -> void:
+	var http := HTTPRequest.new()
+	add_child(http)
+	http.timeout = 8.0
+	var headers := PackedStringArray(["Content-Type: application/json", "Authorization: Bearer " + GameState.token])
+	http.request_completed.connect(func(result: int, code: int, _headers: PackedStringArray, _body: PackedByteArray):
+		http.queue_free()
+		var ok := result == HTTPRequest.RESULT_SUCCESS and code == 200
+		if not ok:
+			push_warning("PUT /api/save failed (%d / %d)" % [result, code])
+		if done.is_valid():
+			done.call(ok)
+	)
+	var err := http.request(_base_url() + "/api/save", headers, HTTPClient.METHOD_PUT, JSON.stringify({"save": save, "lv": level}))
+	if err != OK:
+		http.queue_free()
+		if done.is_valid():
+			done.call(false)
+
+## GET /api/me: the account save as the server has it now; `done(ok)` runs after GameState took it.
+func fetch_me(done: Callable = Callable()) -> void:
+	var http := HTTPRequest.new()
+	add_child(http)
+	http.timeout = 6.0
+	var headers := PackedStringArray(["Authorization: Bearer " + GameState.token])
+	http.request_completed.connect(func(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray):
+		http.queue_free()
+		var parsed: Variant = JSON.parse_string(body.get_string_from_utf8()) if result == HTTPRequest.RESULT_SUCCESS else null
+		var ok := code == 200 and parsed is Dictionary
+		if ok:
+			GameState.apply_account_save(parsed.get("save", null))
+		if done.is_valid():
+			done.call(ok)
+	)
+	var err := http.request(_base_url() + "/api/me", headers)
+	if err != OK:
+		http.queue_free()
+		if done.is_valid():
+			done.call(false)
+
 func connect_realtime() -> void:
 	if GameState.offline_mode or GameState.token == "":
 		return
