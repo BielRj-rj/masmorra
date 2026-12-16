@@ -416,3 +416,11 @@
   - os 3 cabelos de referência do Gemini (`~/Downloads/masmorra_hair/`) esperam a cota ZeroGPU do Hugging Face renovar (esgotou hoje);
   - pacotes baixados (sem relatório final) em `/tmp/.../scratchpad/armor_packs/`;
   - runtime do Colab ainda ligado.
+
+## 16/12 noite (2) — Esqueleto encaixado no corpo, kimono sem rasgos e botão da Criação de Personagem (Claude, branch v3-godot)
+- **Criação de Personagem:** os botões de confirmar ("Testar direto no Mundo 0" e "Entrar no Reino") tinham saído da tela (o seletor de cor da aura alongou a coluna). A coluna do Hexágono agora rola, como a do meio.
+- **Auto-rig com juntas reais** (`ferramentas-arte/model-studio/blender/limb_fit.py`, chamado pelo `autorig` do `process_model.py`): acha na malha ponta dos dedos, cotovelo, punho, joelho e tornozelo, alinha e move as juntas antes dos pesos e depois endireita na pose T com o comprimento de cada segmento do corpo (pernas mantêm o total). Corrigiu mão 10 cm fora dos ossos (dedos "quebrados", braço torto) e pernas abertas. Base masculina refeita pelo endpoint (`/api/models` com `yaw=90`, a fonte Tripo vem de lado) e promovida (`/api/player-base`).
+- **Kimono refeito** (`/api/outfits` com `.sources/kimono_do_guardiao_outfit/source.glb`), com regras novas no corte (`extract_outfit_slots.py`): mãos geradas saem pelo peso, pele só sai em manchas grandes (as pequenas são repintadas com o tecido vizinho), pescoço e garganta gerados saem (era a "barba"). `fit_wearable.py`: tecido dupla face e roupa de corpo nunca segue o osso `Head`. Pernas/pés de roupa completa escondem `Slot_Legs`/`Slot_Feet` (`OUTFIT_REPLACES_BASE` no `server.mjs`).
+- **`CoveredSkin`** (`client-godot/scripts/actors/covered_skin.gd`, usado pelo `PlayerBody`): tira a pele da base coberta pela roupa (e esconde a parte inteira se 80%+ coberta), então a pele não atravessa o pano em movimento.
+- Testes: todos os `verify_*` OK (o `verify_wardrobe` agora espera cabeça e mãos visíveis e a pele coberta removida); `npm run typecheck`, `npm test` (136) OK.
+- **Falta:** armadura de Valdoria e Quaternius Modular Outfits por cima da base nova (o esqueleto agora bate com o corpo); base feminina ainda no auto-rig antigo (refazer quando for promovida); o lado de dentro da gola aparece escuro sob o queixo.

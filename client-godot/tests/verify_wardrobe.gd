@@ -33,7 +33,11 @@ func _ready() -> void:
 	var body: PlayerBody = hero.get("player_body")
 	_expect(body != null and body.outfit() == starter, "the hero starts in the kimono (%s)" % (body.outfit() if body else {}))
 	_expect_bound(body, 3, "the three kimono pieces are bound")
-	_expect(_base_slots(body).all(func(mesh: MeshInstance3D) -> bool: return mesh.visible), "the base body stays visible under the kimono")
+	_expect(_slot(body, "Head").visible and _slot(body, "Hands").visible, "the base head and hands show out of the kimono")
+	_expect(not _slot(body, "Legs").visible and not _slot(body, "Feet").visible, "the kimono's legs and feet replace the base's")
+	var torso := _slot(body, "Torso")
+	var torso_hidden: bool = not torso.visible or torso.mesh.get_faces().size() < body.get("_uncovered_skin")[torso].get_faces().size()
+	_expect(torso_hidden, "the skin under the kimono is removed, so it never pokes through the cloth")
 	await _frames(30)
 	await _shoot("kimono")
 
@@ -103,6 +107,9 @@ func _ready() -> void:
 
 	print("WARDROBE: ", "OK" if failures == 0 else "%d FAILURES" % failures)
 	get_tree().quit(1 if failures > 0 else 0)
+
+func _slot(body: PlayerBody, slot: String) -> MeshInstance3D:
+	return body.creature.rig.skeleton.get_node("Slot_" + slot)
 
 func _base_slots(body: PlayerBody) -> Array:
 	return body.creature.rig.skeleton.get_children().filter(func(node: Node) -> bool: return str(node.name).begins_with("Slot_"))

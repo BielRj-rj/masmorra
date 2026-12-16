@@ -314,6 +314,28 @@ def conform_to_body(wearable, donor, armature) -> int:
     return inside
 
 
+HEAD_BONE = "Head"
+NECK_BONE = "neck_01"
+
+
+def move_head_weights_to_neck(wearable) -> int:
+    """Body clothing never follows the head: a collar weighted to the chin's nearest bone stretches up into a
+    beard-like wedge when the head bows. Its Head weight goes to the neck. Returns the vertices changed."""
+    head = wearable.vertex_groups.get(HEAD_BONE)
+    if head is None:
+        return 0
+    neck = wearable.vertex_groups.get(NECK_BONE) or wearable.vertex_groups.new(name=NECK_BONE)
+    moved = 0
+    for vertex in wearable.data.vertices:
+        weight = next((g.weight for g in vertex.groups if g.group == head.index), 0.0)
+        if weight > 0.0:
+            current = next((g.weight for g in vertex.groups if g.group == neck.index), 0.0)
+            neck.add([vertex.index], current + weight, "REPLACE")
+            head.remove([vertex.index])
+            moved += 1
+    return moved
+
+
 def fit_wearable(options: dict) -> dict:
     slot = options.get("slot", "Torso")
     if slot not in SLOT_BUDGETS:
@@ -448,6 +470,9 @@ def fit_wearable(options: dict) -> dict:
     dt.vert_mapping = "POLYINTERP_NEAREST"
     bpy.ops.object.modifier_apply(modifier=dt.name)
 
+    if slot not in SKULL_SLOTS:
+        move_head_weights_to_neck(wearable)
+
     # Guarantee 0 unweighted vertices (fallback to dominant slot bone)
     fallback_bone_map = {
         "Head": "Head",
@@ -486,6 +511,12 @@ def fit_wearable(options: dict) -> dict:
     for obj in list(bpy.context.scene.objects):
         if obj.type == "MESH" and obj is not wearable:
             bpy.data.objects.remove(obj, do_unlink=True)
+
+    # Cloth is seen from inside too (open sleeves, hakama hems, the back of a collar): exported double-sided, or
+    # those faces vanish and the piece looks torn
+    for material_slot in wearable.material_slots:
+        if material_slot.material is not None:
+            material_slot.material.use_backface_culling = False
 
     bpy.ops.export_scene.gltf(
         filepath=options["output"],

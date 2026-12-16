@@ -27,6 +27,8 @@ const GODOT_ASSETS_DIR = path.join(REPO_ROOT, 'client-godot', 'assets');
 const OUTPUT_DIR = path.join(GODOT_ASSETS_DIR, 'model_studio');
 const MODELS_DIR = path.join(OUTPUT_DIR, 'models');
 const OUTFITS_DIR = path.join(OUTPUT_DIR, 'outfits');
+/** Outfit pieces that bring the generated body part whole, so the base's own is hidden under them. */
+const OUTFIT_REPLACES_BASE = { Legs: ['Legs'], Feet: ['Feet'] };
 const WEARABLES_DIR = path.join(GODOT_ASSETS_DIR, 'characters', 'wearables');
 const COLAB_DIR = path.join(STUDIO_DIR, 'colab');
 const PIPELINE_SCRIPT = path.join(STUDIO_DIR, 'blender', 'process_model.py');
@@ -564,7 +566,7 @@ function wearableBaseFile(gender) {
 }
 
 /** Fits a raw piece onto the base body's slot, binds it to the UAL skeleton and saves it with the wearables. */
-async function fitWearable({ name, slot, gender, rawFile, scale = 1, offsetY = 0, offsetZ = 0, yaw = 0, fitMode = 'slot', maxTriangles = 0 }) {
+async function fitWearable({ name, slot, gender, rawFile, scale = 1, offsetY = 0, offsetZ = 0, yaw = 0, fitMode = 'slot', maxTriangles = 0, hidesBase = [] }) {
   const slug = slugify(name);
   const slotDir = path.join(WEARABLES_DIR, slot);
   fs.mkdirSync(slotDir, { recursive: true });
@@ -588,7 +590,7 @@ async function fitWearable({ name, slot, gender, rawFile, scale = 1, offsetY = 0
   // fit_wearable.py conforms every piece out of the skin, so the base body stays visible under it (no holes at the
   // neck or wrists); only hair hides the base's bald skin cap (Slot_Hair). A helmet hides the worn hair, which
   // would poke through its shell, and shows it again when taken off.
-  const hidesBaseSlots = slot === 'Hair' ? ['Hair'] : [];
+  const hidesBaseSlots = [...new Set([...(slot === 'Hair' ? ['Hair'] : []), ...hidesBase])];
   const hidesWornSlots = slot === 'Head' ? ['Hair'] : [];
   writeJsonFile(path.join(slotDir, `${slug}.json`), { name, slug, slot, gender, hidesBaseSlots, hidesWornSlots, report });
   return listWearables().find((item) => item.slot === slot && item.slug === slug);
@@ -627,7 +629,8 @@ async function importOutfit({ name, gender, rawFile, yaw = 0, update = () => {} 
     const piece = path.join(work, `${slot}.glb`);
     if (!fs.existsSync(piece)) continue;
     update(0.95, `Blender: vestindo ${slot} na base…`);
-    wearables.push(await fitWearable({ name: `${name} ${slot}`, slot, gender, rawFile: piece, fitMode: 'keep' }));
+    // The cut keeps the generated legs and feet whole (straw sandals look like skin), so they replace the base's
+    wearables.push(await fitWearable({ name: `${name} ${slot}`, slot, gender, rawFile: piece, fitMode: 'keep', hidesBase: OUTFIT_REPLACES_BASE[slot] || [] }));
   }
   return wearables;
 }

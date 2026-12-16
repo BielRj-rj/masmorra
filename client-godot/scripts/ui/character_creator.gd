@@ -242,9 +242,16 @@ func _build_ui() -> void:
 	hex_card.add_theme_stylebox_override("panel", _make_card_style())
 	cols.add_child(hex_card)
 
+	# Scrolls like the middle column, so a taller aura section never pushes the confirm buttons off screen
+	var hex_scroll := ScrollContainer.new()
+	hex_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	hex_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hex_card.add_child(hex_scroll)
+
 	var hex_v := VBoxContainer.new()
+	hex_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hex_v.add_theme_constant_override("separation", 8)
-	hex_card.add_child(hex_v)
+	hex_scroll.add_child(hex_v)
 
 	var hex_title := Label.new()
 	hex_title.text = "Afinidade do Hexágono de Aura (Nen)"

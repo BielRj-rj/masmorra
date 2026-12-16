@@ -3,13 +3,17 @@
 	"slug": "kimono_do_guardiao_legs",
 	"slot": "Legs",
 	"gender": "m",
-	"hidesBaseSlots": [],
+	"hidesBaseSlots": [
+		"Legs"
+	],
+	"hidesWornSlots": [],
 	"report": {
 		"slot": "Legs",
-		"triangles_before": 14789,
-		"triangles_after": 5500,
+		"triangles_before": 14830,
+		"triangles_after": 5499,
 		"fallback_weighted_vertices": 0,
-		"conformed_vertices": 236,
+		"conformed_vertices": 91,
+		"textures_resized": 0,
 		"unweighted_vertices": 0,
 		"bones": 65
 	}

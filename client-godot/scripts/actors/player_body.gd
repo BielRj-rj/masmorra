@@ -22,6 +22,8 @@ const RELAXED_DASH_ACTION := "dodge"
 const HEAVY_HIT_ACTION := "knockback"
 const LIGHT_HIT_ACTIONS: Array[String] = ["hit", "hit_head"]
 const GESTURES: Array[String] = ["interact", "pick_up"]
+## Base slots whose skin is removed where clothes cover it (the head and scalp keep theirs: faces show through visors).
+const SKIN_CULLED_SLOTS: Array[String] = ["Torso", "Hands", "Legs", "Feet"]
 ## Gaits, slowest first. Each has a meta.json "groundSpeed" (model m/s): the speed at which its planted foot stays
 ## still on the ground. The gait closest to the body's real speed plays, sped up or slowed down to match it exactly
 ## (stride matching), so the feet do not slide.
@@ -57,6 +59,7 @@ var gait_rate: float = 1.0 # playback multiplier that matches the gait to the re
 var gender: String = "m" # which base the wearables must be fitted to
 var worn: Dictionary = {} # slot -> {"piece": BodyWardrobe entry, "meshes": Array[MeshInstance3D]}
 var hair_color: Color = Color(0.55, 0.34, 0.22) # applied to any Hair wearable (hair_tint.gdshader)
+var _uncovered_skin: Dictionary = {} # body Slot mesh -> its mesh before CoveredSkin removed the covered skin
 
 const HAIR_TINT_SHADER := preload("res://shaders/hair_tint.gdshader")
 
@@ -161,10 +164,25 @@ func _update_hidden_slots() -> void:
 	for slot: String in worn:
 		for mesh: MeshInstance3D in worn[slot]["meshes"]:
 			mesh.visible = not hidden_worn.has(slot)
+	var skin_meshes: Array[MeshInstance3D] = []
 	for node in creature.rig.skeleton.get_children():
 		var node_name := str(node.name)
 		if node is MeshInstance3D and node_name.begins_with("Slot_"):
 			(node as MeshInstance3D).visible = not hidden.has(node_name.trim_prefix("Slot_"))
+			if node_name.trim_prefix("Slot_") in SKIN_CULLED_SLOTS:
+				skin_meshes.append(node)
+	_hide_covered_skin(skin_meshes, hidden_worn)
+
+## Removes the skin under the worn clothes so it never pokes through them in motion (CoveredSkin). Hair is never a
+## cover: the scalp shows between its strands.
+func _hide_covered_skin(skin_meshes: Array[MeshInstance3D], hidden_worn: Dictionary) -> void:
+	var covers: Array[MeshInstance3D] = []
+	for slot: String in worn:
+		if slot == "Hair" or hidden_worn.has(slot):
+			continue
+		for mesh: MeshInstance3D in worn[slot]["meshes"]:
+			covers.append(mesh)
+	CoveredSkin.apply(creature.rig.skeleton, skin_meshes, covers, _uncovered_skin)
 
 ## Takes another weapon (an AuraHex.WEAPONS id): its models replace the old ones, in the hand when the body is in the
 ## combat stance, at rest otherwise; the guard pose and the combo follow the new kit.

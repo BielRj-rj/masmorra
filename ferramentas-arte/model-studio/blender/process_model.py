@@ -20,8 +20,13 @@ import json
 import math
 import sys
 
+import os
+
 import bpy
 from mathutils import Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from limb_fit import fit_limbs, pose_to_rest, rest_lengths_for_tpose  # noqa: E402
 
 
 def parse_args() -> dict:
@@ -595,52 +600,52 @@ def autorig(meshes: list, skeleton_path: str, height: float, bind_pose: str = "a
     )
     applied_drop_deg = 0.0
     arm_leaks_fixed = 0
-    if use_apose and all(name in armature.data.bones for name in ARM_BONES):
+    has_arms = all(name in armature.data.bones for name in ARM_BONES)
+    if use_apose and has_arms:
         applied_drop_deg = max(24.0, min(APOSE_MAX_DEG, detected_deg)) if APOSE_AUTO_RANGE[0] <= detected_deg <= APOSE_AUTO_RANGE[1] else APOSE_DEFAULT_DEG
-        # 1. Save exact UAL T-pose rest bones
-        select_only([armature], active=armature)
-        bpy.ops.object.mode_set(mode="EDIT")
-        saved_tpose = {b.name: (b.head.copy(), b.tail.copy(), b.roll) for b in armature.data.edit_bones}
-        bpy.ops.object.mode_set(mode="OBJECT")
+    # 1. Keep the exact UAL T-pose rest: the skeleton is exported in it (only fitted limb lengths change)
+    select_only([armature], active=armature)
+    bpy.ops.object.mode_set(mode="EDIT")
+    saved_tpose = {b.name: (b.head.copy(), b.tail.copy(), b.roll) for b in armature.data.edit_bones}
+    bpy.ops.object.mode_set(mode="OBJECT")
+    saved_matrices = {bone.name: bone.matrix_local.copy() for bone in armature.data.bones}
 
-        # 2. Lower arms into A-pose & temporarily make A-pose the rest pose for clean heat weighting
+    # 2. Lower the arms into the mesh's A-pose, fit every limb onto the mesh's real joints and make that the rest
+    #    pose, so heat weights bend the mesh where the body really bends
+    if applied_drop_deg > 0.0:
         _rotate_upperarms_pose(armature, applied_drop_deg)
-        select_only([armature], active=armature)
-        bpy.ops.object.mode_set(mode="POSE")
-        bpy.ops.pose.armature_apply(selected=False)
-        bpy.ops.object.mode_set(mode="OBJECT")
+    select_only([armature], active=armature)
+    limbs = fit_limbs(armature, meshes, height)
 
-        select_only(meshes + [armature], active=armature)
-        bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+    select_only(meshes + [armature], active=armature)
+    bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+    if applied_drop_deg > 0.0:
         arm_leaks_fixed = remove_arm_weight_leaks(meshes, height)
-        assign_nearest_bone_weights(meshes, armature)
+    assign_nearest_bone_weights(meshes, armature)
 
-        # 3. Raise weighted mesh arms smoothly into T-pose, bake mesh vertices, and restore exact UAL T-pose rest skeleton
-        _rotate_upperarms_pose(armature, -applied_drop_deg)
-        bpy.context.view_layer.update()
-        for mesh in meshes:
-            select_only([mesh], active=mesh)
-            for mod in list(mesh.modifiers):
-                if mod.type == "ARMATURE":
-                    bpy.ops.object.modifier_apply(modifier=mod.name)
-        select_only([armature], active=armature)
-        bpy.ops.object.mode_set(mode="POSE")
-        for pb in armature.pose.bones:
-            pb.matrix_basis = Matrix.Identity(4)
-        bpy.ops.object.mode_set(mode="EDIT")
-        for b in armature.data.edit_bones:
-            b.use_connect = False
-        for b in armature.data.edit_bones:
-            b.head, b.tail, b.roll = saved_tpose[b.name]
-        bpy.ops.object.mode_set(mode="OBJECT")
-        bpy.context.view_layer.update()
-        for mesh in meshes:
-            mod = mesh.modifiers.new("Armature", "ARMATURE")
-            mod.object = armature
-    else:
-        select_only(meshes + [armature], active=armature)
-        bpy.ops.object.parent_set(type="ARMATURE_AUTO")
-        assign_nearest_bone_weights(meshes, armature)
+    # 3. Pose the bones back to the T-pose directions (fitted lengths), bake the mesh there and make it the rest
+    rest = rest_lengths_for_tpose(saved_tpose, limbs["lengths"], armature)
+    select_only([armature], active=armature)
+    pose_to_rest(armature, rest, saved_matrices)
+    for mesh in meshes:
+        select_only([mesh], active=mesh)
+        for mod in list(mesh.modifiers):
+            if mod.type == "ARMATURE":
+                bpy.ops.object.modifier_apply(modifier=mod.name)
+    select_only([armature], active=armature)
+    bpy.ops.object.mode_set(mode="POSE")
+    for pb in armature.pose.bones:
+        pb.matrix_basis = Matrix.Identity(4)
+    bpy.ops.object.mode_set(mode="EDIT")
+    for b in armature.data.edit_bones:
+        b.use_connect = False
+    for b in armature.data.edit_bones:
+        b.head, b.tail, b.roll = rest[b.name]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.context.view_layer.update()
+    for mesh in meshes:
+        mod = mesh.modifiers.new("Armature", "ARMATURE")
+        mod.object = armature
 
     unweighted = 0
     for mesh in meshes:
@@ -656,6 +661,7 @@ def autorig(meshes: list, skeleton_path: str, height: float, bind_pose: str = "a
         "arm_drop_deg": round(applied_drop_deg, 1),
         "detected_arm_drop_deg": round(detected_deg, 1),
         "arm_weight_leaks_fixed": arm_leaks_fixed,
+        "fitted_limbs": limbs["fitted_chains"],
     }
 
 

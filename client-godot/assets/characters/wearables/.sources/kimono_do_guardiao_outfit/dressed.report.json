@@ -13,7 +13,11 @@
   "bind_pose": "apose",
   "arm_drop_deg": 66.9,
   "detected_arm_drop_deg": 66.9,
-  "arm_weight_leaks_fixed": 3847,
+  "arm_weight_leaks_fixed": 3429,
+  "fitted_limbs": [
+    "upperarm_l",
+    "upperarm_r"
+  ],
   "skeleton": "standard",
   "triangles_after": 39986,
   "animations": []

@@ -1,7 +1,7 @@
 {
   "pieces": {
-    "Torso": 16239,
-    "Legs": 14789,
+    "Torso": 14388,
+    "Legs": 14830,
     "Feet": 2053
   },
   "available_slots": [
@@ -14,10 +14,10 @@
   ],
   "removed_faces": {
     "Feet": 28,
-    "Hands": 1714,
-    "Head": 4046,
-    "Legs": 361,
-    "Torso": 756
+    "Hands": 3104,
+    "Head": 4050,
+    "Legs": 420,
+    "Torso": 1113
   },
   "skin_color": [
     0.757,

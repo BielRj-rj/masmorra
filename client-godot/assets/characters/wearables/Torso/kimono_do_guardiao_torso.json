@@ -4,12 +4,14 @@
 	"slot": "Torso",
 	"gender": "m",
 	"hidesBaseSlots": [],
+	"hidesWornSlots": [],
 	"report": {
 		"slot": "Torso",
-		"triangles_before": 16239,
-		"triangles_after": 6999,
+		"triangles_before": 14388,
+		"triangles_after": 7000,
 		"fallback_weighted_vertices": 0,
-		"conformed_vertices": 1169,
+		"conformed_vertices": 1162,
+		"textures_resized": 0,
 		"unweighted_vertices": 0,
 		"bones": 65
 	}
