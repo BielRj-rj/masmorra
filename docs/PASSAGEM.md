@@ -317,3 +317,7 @@
   - trocar slots na Criação de Personagem;
   - as roupas e armaduras de cada slot;
   - refazer o esqueleto monstro em pose T.
+
+## 16/12 02h10 — Servidor do Gabriel segue a v3-godot (Claude)
+- `ramo.txt` no PC do Gabriel trocado de `v2-hibrido` para `v3-godot` (vale no próximo `iniciar.bat`).
+- Conferido: `server.js` e `jogo/index.html` do PC já eram idênticos aos da `v3-godot` (servidor e web não mudaram desde a v2).
