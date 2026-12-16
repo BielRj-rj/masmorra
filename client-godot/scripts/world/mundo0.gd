@@ -22,6 +22,7 @@ const WARDROBE_SPIN_SPEED := 1.1 # rad/s while "Girar o herói" is on
 var camera: Camera3D
 var hero: CharacterBody3D
 var hud: CanvasLayer
+var inventory: InventoryPanel
 var return_ring: MeshInstance3D
 
 var cam_zoom: float = 1.0
@@ -378,6 +379,9 @@ func _setup_hud() -> void:
 	hud.connect("switch_world_requested", _return_to_lobby)
 	hud.connect("customize_requested", func(): get_tree().change_scene_to_file("res://scenes/character_creator.tscn"))
 	hud.connect("logout_requested", _logout)
+	inventory = InventoryPanel.new()
+	hud.add_child(inventory)
+	hud.connect("bag_requested", inventory.toggle)
 	hud.connect("spawn_enemy_requested", func(k: String): _spawn_enemy(k))
 	hud.connect("clear_enemies_requested", _clear_spawned_mobs)
 	hud.connect("reset_dps_requested", _reset_all_dps)
@@ -400,6 +404,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			var order := ["base_3d", "valdoria_forged", "valdoria_3d", "valdoria_pieces", "hero_valdoria", "hades_modular", "lpc", "style1_hd2d", "style2_drakantos", "style3_chibi", "style4_fantasy"]
 			var idx := order.find(GameState.art_style)
 			_apply_art_style(order[(idx + 1) % order.size()])
+		elif event.keycode == KEY_I:
+			inventory.toggle()
 		elif event.keycode == KEY_E and is_wardrobe_open():
 			close_wardrobe()
 		elif event.keycode == KEY_E and weapon_in_reach != "":
@@ -420,6 +426,7 @@ func _return_to_lobby() -> void:
 	get_tree().change_scene_to_file("res://scenes/reino.tscn")
 
 func _logout(_reason: String = "") -> void:
+	GameState.flush_pending_account_save() # before the token is dropped
 	NetClient.disconnect_realtime()
 	GameState.clear_session()
 	get_tree().change_scene_to_file("res://scenes/login.tscn")

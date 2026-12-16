@@ -296,6 +296,8 @@ func set_hero_class(class_id: String) -> void:
 	if not CLASSES.has(class_id):
 		class_id = "guerreiro"
 	current_class = class_id
+	if class_id != GameState.account.active_class():
+		GameState.select_hero_class(class_id) # remembered in the account save, for Web and Godot
 	GameState.hero_class = class_id
 	GameState.save_settings()
 	var cfg: Dictionary = CLASSES[class_id]

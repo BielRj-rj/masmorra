@@ -182,5 +182,7 @@ func _on_auth(ok: bool, err_msg: String) -> void:
 	if not ok:
 		err_label.text = err_msg
 		return
+	if not GameState.account.data.has("lastCls"):
+		GameState.select_hero_class(_selected_class()) # new account: start with the class picked here
 	NetClient.connect_realtime()
 	get_tree().change_scene_to_file("res://scenes/character_creator.tscn")

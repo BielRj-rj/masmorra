@@ -7,6 +7,12 @@ const SETTINGS_PATH := "user://settings.cfg"
 const SETTINGS_VERSION := 2
 const PIXEL_SCALE := 0.05 # 1 px do mapa 2D = 0.05m no mundo 3D
 const TOWN_CENTER_2D := Vector2(480.0, 660.0) # Fonte central da Praça de Valdoria
+const OFFLINE_SAVE_PATH := "user://offline_save.json"
+## Changes are sent together a moment after the last one, so walking around does not flood PUT /api/save.
+const SAVE_DEBOUNCE_SEC := 1.5
+const QUIT_SAVE_TIMEOUT_SEC := 3.0
+
+signal account_changed()
 
 var server_url: String = "http://localhost:8085"
 var token: String = ""
@@ -17,6 +23,11 @@ var hero_class: String = "guerreiro"
 var hero_level: int = 1
 var save_data: Dictionary = {}
 var offline_mode: bool = false
+## The account save shared with the Web client (GET /api/me, PUT /api/save); offline it lives in OFFLINE_SAVE_PATH.
+var account: AccountSave = AccountSave.from_dict(null, "")
+var _save_dirty: bool = false
+var _save_timer: float = 0.0
+var _quitting: bool = false
 
 # Preferências de visualização (padrão aprovado: Perspectiva 26° HD-2D + Hades Modular)
 var camera_mode: String = "persp26" # persp26 | persp34 | ortho
@@ -41,6 +52,109 @@ var avatar_config: Dictionary = {
 
 func _ready() -> void:
 	load_settings()
+	get_tree().set_auto_accept_quit(false)
+
+func _process(delta: float) -> void:
+	if not _save_dirty:
+		return
+	_save_timer -= delta
+	if _save_timer <= 0.0:
+		flush_account_save()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_quit_after_saving()
+
+## Marks the account save as changed; it is written (server or offline file) shortly after.
+func request_account_save() -> void:
+	_save_dirty = true
+	_save_timer = SAVE_DEBOUNCE_SEC
+
+## Writes the account save now; `done` runs when the server answered (or right away offline / nothing to send).
+func flush_account_save(done: Callable = Callable()) -> void:
+	_save_dirty = false
+	save_data = account.data
+	if offline_mode:
+		_write_offline_save()
+		if done.is_valid():
+			done.call(true)
+		return
+	if token == "":
+		if done.is_valid():
+			done.call(false)
+		return
+	NetClient.push_save(account.to_dict(), account.level(), done)
+
+## Sends the account save now if something changed (leaving a scene, logging out).
+func flush_pending_account_save() -> void:
+	if _save_dirty:
+		flush_account_save()
+
+func _quit_after_saving() -> void:
+	if _quitting:
+		return
+	_quitting = true
+	if not _save_dirty:
+		get_tree().quit()
+		return
+	get_tree().create_timer(QUIT_SAVE_TIMEOUT_SEC).timeout.connect(func(): get_tree().quit())
+	flush_account_save(func(_ok: bool): get_tree().quit())
+
+## The hero the account plays now (class buttons, login choice); saved with the account.
+func select_hero_class(class_id: String) -> void:
+	if not (class_id in AccountSave.CLASS_IDS):
+		return
+	account.set_active_class(class_id)
+	_apply_account_hero()
+	request_account_save()
+
+func set_town_position(world_pos: Vector3) -> void:
+	var pos := godot_to_town2d(world_pos)
+	if pos.distance_to(account.town_position()) < 4.0:
+		return
+	account.set_town_position(pos)
+	request_account_save()
+
+## Where the hero was left in the Lobby, or Vector3.INF for a first visit.
+func saved_town_position() -> Vector3:
+	var pos := account.town_position()
+	if pos == Vector2.INF:
+		return Vector3.INF
+	return town2d_to_godot(pos.x, pos.y)
+
+func equip_item(slot: String, uid: String) -> bool:
+	if not account.equip(hero_class, slot, uid):
+		return false
+	request_account_save()
+	account_changed.emit()
+	return true
+
+func unequip_item(slot: String) -> void:
+	account.unequip(hero_class, slot)
+	request_account_save()
+	account_changed.emit()
+
+## Replaces the account save (login, GET /api/me) and the hero shown from it.
+func apply_account_save(raw_save: Variant) -> void:
+	account = AccountSave.from_dict(raw_save, username)
+	save_data = account.data
+	_apply_account_hero()
+	account_changed.emit()
+
+func _apply_account_hero() -> void:
+	hero_class = account.active_class()
+	hero_name = account.hero_name()
+	hero_level = account.level()
+
+func _read_offline_save() -> Variant:
+	if not FileAccess.file_exists(OFFLINE_SAVE_PATH):
+		return null
+	return JSON.parse_string(FileAccess.get_file_as_string(OFFLINE_SAVE_PATH))
+
+func _write_offline_save() -> void:
+	var file := FileAccess.open(OFFLINE_SAVE_PATH, FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify(account.to_dict()))
 
 func load_settings() -> void:
 	var cfg := ConfigFile.new()
@@ -85,13 +199,7 @@ func set_authenticated(user: String, auth_token: String, account_role: String, r
 	username = user
 	token = auth_token
 	role = account_role if account_role != "" else "player"
-	if raw_save is Dictionary:
-		save_data = raw_save
-		_extract_hero_from_save(save_data)
-	else:
-		save_data = {}
-		hero_name = user
-		hero_level = 1
+	apply_account_save(raw_save)
 	save_settings()
 
 func set_offline(chosen_class: String) -> void:
@@ -99,30 +207,18 @@ func set_offline(chosen_class: String) -> void:
 	token = ""
 	username = "offline"
 	role = "admin"
-	hero_name = "Tester"
-	hero_class = chosen_class
-	hero_level = 1
+	apply_account_save(_read_offline_save())
+	if not account.data.has("lastCls"):
+		account.set_active_class(chosen_class, "Tester")
+		_apply_account_hero()
 	save_settings()
 
 func clear_session() -> void:
 	token = ""
 	offline_mode = false
 	save_data = {}
-
-func _extract_hero_from_save(sv: Dictionary) -> void:
-	var chars: Variant = sv.get("chars", [])
-	if chars is Array and not chars.is_empty():
-		var first: Variant = chars[0]
-		if first is Dictionary:
-			var cls := str(first.get("c", hero_class))
-			if cls in ["guerreiro", "mago", "arqueiro", "assassino", "curandeiro"]:
-				hero_class = cls
-			var n := str(first.get("n", username))
-			if n != "":
-				hero_name = n
-			hero_level = maxi(1, int(first.get("lv", 1)))
-			return
-	hero_name = username
+	_save_dirty = false
+	account = AccountSave.from_dict(null, "")
 
 func godot_to_town2d(pos: Vector3) -> Vector2:
 	return Vector2(

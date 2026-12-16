@@ -19,6 +19,8 @@ signal logout_requested()
 signal spawn_enemy_requested(kind: String)
 signal clear_enemies_requested()
 signal reset_dps_requested()
+signal talk_requested()
+signal bag_requested()
 
 @export var is_mundo0: bool = false
 
@@ -28,6 +30,8 @@ var stutter_badge: Label
 var stats_label: Label
 var status_label: Label
 var prompt_label: Label
+## Clickable "Talk" button under the prompt while an NPC is in reach (mouse/touch alternative to E).
+var talk_button: Button
 var stance_label: Label
 var stance_in_combat := false
 var chat_log: RichTextLabel
@@ -103,7 +107,10 @@ func _build_ui() -> void:
 
 	var cust_btn := _make_btn("🎨 Personagem & Aura")
 	cust_btn.pressed.connect(func(): customize_requested.emit())
+	var bag_btn := _make_btn("🎒 Mochila (I)")
+	bag_btn.pressed.connect(func(): bag_requested.emit())
 	action_row.add_child(cust_btn)
+	action_row.add_child(bag_btn)
 
 	var logout_btn := _make_btn("Sair")
 	logout_btn.pressed.connect(func(): logout_requested.emit())
@@ -242,6 +249,19 @@ func _build_ui() -> void:
 	prompt_label.add_theme_constant_override("shadow_offset_y", 1)
 	add_child(prompt_label)
 
+	talk_button = Button.new()
+	talk_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	talk_button.offset_top = -168
+	talk_button.offset_bottom = -128
+	talk_button.offset_left = -95
+	talk_button.offset_right = 95
+	talk_button.text = "💬 Falar  (E)"
+	talk_button.focus_mode = Control.FOCUS_NONE
+	talk_button.add_theme_font_size_override("font_size", 16)
+	talk_button.visible = false
+	talk_button.pressed.connect(func(): talk_requested.emit())
+	add_child(talk_button)
+
 	stance_label = Label.new()
 	stance_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	stance_label.offset_bottom = -128
@@ -306,7 +326,7 @@ func _build_ui() -> void:
 
 	var hint := Label.new()
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.text = "WASD/Dir: mover · R: modo ataque · Esq: atacar · Espaço: dash · E: portal · F2: FPS · C: câm · Roda: zoom" if is_mundo0 else "WASD/Dir: mover · R: sacar/guardar arma · Espaço: dash · E: Portal Mundo 0 · Enter: chat · F2: FPS · C: câm · N: luz"
+	hint.text = "WASD/Dir: mover · R: modo ataque · Esq: atacar · Espaço: dash · E: portal · F2: FPS · C: câm · Roda: zoom" if is_mundo0 else "WASD/Dir: mover · R: sacar/guardar arma · Espaço: dash · E: falar/portal · I: mochila · Enter: chat · F2: FPS · C: câm · N: luz"
 	hint.add_theme_font_size_override("font_size", 11)
 	hint.add_theme_color_override("font_color", Color(0.92, 0.95, 1.0, 0.9))
 	hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
@@ -371,6 +391,15 @@ func set_prompt(text: String) -> void:
 		return
 	prompt_label.text = text
 	prompt_label.visible = text != ""
+
+## Shows the talk button while an NPC is in reach (`npc_name` = "" hides it).
+func set_talk_target(npc_name: String) -> void:
+	if not talk_button:
+		return
+	talk_button.visible = npc_name != ""
+	talk_button.text = "💬 Falar com %s  (E)" % npc_name if npc_name != "" else ""
+	talk_button.offset_left = -130 if npc_name != "" else -95
+	talk_button.offset_right = 130 if npc_name != "" else 95
 
 ## The hero's weapon stance (only the base 3D body has one; available = false hides the badge).
 func set_combat_stance(in_combat: bool, available: bool = true) -> void:
