@@ -10,6 +10,7 @@ on the skull. Generated bodies have no scalp under the hair, so a skull-hugging 
 is added to Head; hiding Hair then leaves a shaved head instead of a hole.
 """
 import json
+import math
 import statistics
 import sys
 
@@ -104,16 +105,131 @@ def face_uv_center(face, uv_layer) -> Vector:
     return center / len(face.loops)
 
 
+def add_customization_shape_keys(parts: dict, armature) -> list:
+    """Adds non-destructive glTF morph targets (shape keys) for real-time Character Creation sliders
+    (Muscular, Slim, BroadShoulders, JawStrong, Cheekbones) on the modular slots."""
+    created = set()
+    world_arm = armature.matrix_world
+    head_z = (world_arm @ armature.data.bones["Head"].head_local).z if "Head" in armature.data.bones else 1.55
+    pelvis_z = (world_arm @ armature.data.bones["pelvis"].head_local).z if "pelvis" in armature.data.bones else 0.92
+    height = max(head_z * 1.12, 1.0)
+
+    def ensure_basis(obj):
+        if not obj.data.shape_keys:
+            obj.shape_key_add(name="Basis", from_mix=False)
+
+    def add_key(obj, key_name: str, displace_fn):
+        ensure_basis(obj)
+        key = obj.shape_key_add(name=key_name, from_mix=False)
+        mw = obj.matrix_world
+        inv = mw.inverted()
+        nmat = mw.to_3x3().inverted().transposed()
+        for v in obj.data.vertices:
+            world_pt = mw @ v.co
+            world_n = (nmat @ v.normal).normalized()
+            delta = displace_fn(world_pt, world_n)
+            if delta.length_squared > 1e-12:
+                key.data[v.index].co = inv @ (world_pt + delta)
+        created.add(key_name)
+
+    # Torso & Legs body-type morphs (seamless across seam because displacement depends smoothly on world Z)
+    for slot_name in ("Torso", "Legs"):
+        obj = parts.get(slot_name)
+        if not obj:
+            continue
+        # 1. Muscular: inflates deltoids, pectorals, arms, back and thighs along normals
+        def muscular_delta(pt: Vector, n: Vector) -> Vector:
+            z_rel = pt.z / height
+            # Strongest on chest/shoulders (0.65-0.84) and thighs (0.30-0.52), fades cleanly to 0 at neck/wrists/ankles
+            upper = max(0.0, 1.0 - abs(z_rel - 0.74) / 0.14)
+            thigh = max(0.0, 1.0 - abs(z_rel - 0.42) / 0.16)
+            arm_fade = max(0.0, 1.0 - max(0.0, abs(pt.x) / height - 0.27) / 0.12)
+            amount = max(upper, thigh * 0.8) * arm_fade * (height * 0.014)
+            return n * amount
+
+        # 2. Slim: gently narrows torso waist and thighs
+        def slim_delta(pt: Vector, n: Vector) -> Vector:
+            z_rel = pt.z / height
+            waist = max(0.0, 1.0 - abs(z_rel - 0.56) / 0.22)
+            arm_fade = max(0.0, 1.0 - max(0.0, abs(pt.x) / height - 0.24) / 0.12)
+            amount = -waist * arm_fade * (height * 0.011)
+            return n * amount
+
+        # 3. BroadShoulders: widens X around shoulder/upper-chest height
+        def shoulders_delta(pt: Vector, _n: Vector) -> Vector:
+            z_rel = pt.z / height
+            band = max(0.0, 1.0 - abs(z_rel - 0.78) / 0.11)
+            return Vector((pt.x * 0.11 * band, 0.0, 0.0))
+
+        add_key(obj, "Muscular", muscular_delta)
+        add_key(obj, "Slim", slim_delta)
+        if slot_name == "Torso":
+            add_key(obj, "BroadShoulders", shoulders_delta)
+
+    # Head facial-structure morphs (safe against neck seam because strength fades to 0 below jaw)
+    head_obj = parts.get("Head")
+    if head_obj:
+        # 4. JawStrong: widens & squares lower jaw / chin
+        def jaw_delta(pt: Vector, n: Vector) -> Vector:
+            rel_h = (pt.z - head_z) / max(height * 0.12, 0.12)
+            if rel_h < -0.15 or rel_h > 0.35 or pt.y > 0.02:
+                return Vector((0.0, 0.0, 0.0))
+            band = max(0.0, 1.0 - abs(rel_h - 0.08) / 0.25)
+            return Vector((math.copysign(1.0, pt.x) * band * 0.006 if abs(pt.x) > 0.015 else 0.0, -band * 0.004, 0.0))
+
+        # 5. Cheekbones: lifts & defines upper cheek area
+        def cheek_delta(pt: Vector, n: Vector) -> Vector:
+            rel_h = (pt.z - head_z) / max(height * 0.12, 0.12)
+            if rel_h < 0.20 or rel_h > 0.62 or pt.y > 0.0:
+                return Vector((0.0, 0.0, 0.0))
+            band = max(0.0, 1.0 - abs(rel_h - 0.40) / 0.20)
+            side = min(1.0, abs(pt.x) / 0.05)
+            return n * (band * side * 0.0055)
+
+        add_key(head_obj, "JawStrong", jaw_delta)
+        add_key(head_obj, "Cheekbones", cheek_delta)
+
+    return sorted(created)
+
+
 def split(options: dict) -> dict:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=options["input"])
     already_split = sorted(o.name for o in bpy.context.scene.objects if o.type == "MESH" and o.name.startswith(SLOT_NODE_PREFIX))
     if already_split:
-        report = {"slots": {}, "already_split": already_split}
+        armature = next((o for o in bpy.context.scene.objects if o.type == "ARMATURE"), None)
+        parts = {
+            o.name[len(SLOT_NODE_PREFIX):]: o
+            for o in bpy.context.scene.objects
+            if o.type == "MESH" and o.name.startswith(SLOT_NODE_PREFIX)
+        }
+        has_keys = any(o.data.shape_keys and len(o.data.shape_keys.key_blocks) > 1 for o in parts.values())
+        shape_keys = []
+        if armature is not None and not has_keys:
+            shape_keys = add_customization_shape_keys(parts, armature)
+            bpy.ops.export_scene.gltf(
+                filepath=options["output"],
+                export_format="GLB",
+                export_yup=True,
+                export_animations=False,
+                export_morph=True,
+            )
+        else:
+            shape_keys = sorted({
+                kb.name
+                for o in parts.values()
+                if o.data.shape_keys
+                for kb in o.data.shape_keys.key_blocks
+                if kb.name != "Basis"
+            })
+            if options["output"] != options["input"]:
+                import shutil
+                shutil.copyfile(options["input"], options["output"])
+        report = {"slots": {k: len(v.data.polygons) for k, v in parts.items()}, "already_split": already_split, "shape_keys": shape_keys}
         print("MODEL STUDIO SLOTS:", json.dumps(report))
-        if options["output"] != options["input"]:
-            import shutil
-            shutil.copyfile(options["input"], options["output"])
+        if options["report"]:
+            with open(options["report"], "w", encoding="utf-8") as report_file:
+                json.dump(report, report_file, indent=2)
         return report
     armature, body = find_body()
     group_names = {group.index: group.name for group in body.vertex_groups}
@@ -147,6 +263,11 @@ def split(options: dict) -> dict:
             hair_faces.append(face)
         skin = [sampler.color(face_uv_center(f, uv_layer)) for f in skull if f not in set(hair_faces)]
         scalp_color = tuple(srgb_to_linear(statistics.median(c[i] for c in skin)) * SCALP_DARKEN for i in range(3)) if skin else (0.2, 0.12, 0.09)
+    # If very few dark faces exist on the skull (< 120), treat this as an intentionally BALD modular base
+    # (never slice stray eyebrow/ear shadow faces or inject a synthetic scalp cap!).
+    is_bald_base = len(hair_faces) < 120
+    if is_bald_base:
+        hair_faces = []
     for face in hair_faces:
         slots[face] = "Hair"
 
@@ -185,7 +306,7 @@ def split(options: dict) -> dict:
     bm.to_mesh(body.data)
     bm.free()
 
-    report = {"slots": {}, "hair_faces": len(hair_faces), "scalp_faces": len(scalp_faces)}
+    report = {"slots": {}, "hair_faces": len(hair_faces), "scalp_faces": len(scalp_faces), "bald_base": is_bald_base}
     bpy.context.view_layer.objects.active = body
     body.select_set(True)
     bpy.context.tool_settings.mesh_select_mode = (False, False, True)  # face selection survives entering edit mode
@@ -219,7 +340,20 @@ def split(options: dict) -> dict:
         if obj.type == "MESH" and "slot" in obj.data.attributes:
             obj.data.attributes.remove(obj.data.attributes["slot"])
 
-    bpy.ops.export_scene.gltf(filepath=options["output"], export_format="GLB", export_yup=True, export_animations=False)
+    parts = {
+        obj.name[len(SLOT_NODE_PREFIX):]: obj
+        for obj in bpy.context.scene.objects
+        if obj.type == "MESH" and obj.name.startswith(SLOT_NODE_PREFIX)
+    }
+    report["shape_keys"] = add_customization_shape_keys(parts, armature)
+
+    bpy.ops.export_scene.gltf(
+        filepath=options["output"],
+        export_format="GLB",
+        export_yup=True,
+        export_animations=False,
+        export_morph=True,
+    )
     print("MODEL STUDIO SLOTS:", json.dumps(report))
     if options["report"]:
         with open(options["report"], "w", encoding="utf-8") as report_file:

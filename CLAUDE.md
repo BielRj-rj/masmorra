@@ -17,11 +17,11 @@ Glossário de domínio em [CONTEXT.md](CONTEXT.md).
 > polígonos/texturas, convenção `res://assets/characters/player/chr_player_base_{m,f}.glb`,
 > Style Anchor 2D→3D e checklist QA isométrico 50°).
 >
-> **Personagens e monstros 3D:** antes de modelar, gerar ou montar personagens, leia também
-> [docs/ARQUITETURA_PERSONAGEM_MODULAR.md](docs/ARQUITETURA_PERSONAGEM_MODULAR.md) (slots modulares
-> sobre um único esqueleto, troca de malha, tintas por máscara) e
-> [docs/GUIA_PROMPTS_3D.md](docs/GUIA_PROMPTS_3D.md) (regras de imagem 2D→3D e prompts de turnaround).
-> Pose de repouso: **T é o padrão** (esqueleto UAL das animações); **A é opcional**.
+> **Personagens, monstros, VFX e animações 3D (Padrão de Mercado R$ 0):** antes de modelar, gerar ou montar personagens, leia também
+> [docs/ARQUITETURA_PERSONAGEM_MODULAR.md](docs/ARQUITETURA_PERSONAGEM_MODULAR.md) (slots modulares sobre um único esqueleto UAL 65 ossos, **bases jogáveis sempre 100% carecas com palmas abertas / 5 dedos separados**, 5 *Shape Keys* de customização e `fit_wearable.py` para roupas/cabelos),
+> [docs/GUIA_PROMPTS_3D.md](docs/GUIA_PROMPTS_3D.md) (regras 2D→3D + Colab `Octree 384³` + Blender proteção de rosto/mãos + Normal Map 2K) e
+> [docs/CATALOGO_ASSETS_GRATIS_VFX_ANIMACOES.md](docs/CATALOGO_ASSETS_GRATIS_VFX_ANIMACOES.md) (catálogo curado R$ 0 comercialmente seguro de VFX, partículas, projéteis e animações 3D para Godot 4.8).
+> Pose de repouso do rig: **T é o padrão** (esqueleto UAL das animações); **A com palmas abertas** é o padrão das imagens 2D (o auto-rig converte A→T preservando o esqueleto UAL).
 
 ## Estado das Fases
 

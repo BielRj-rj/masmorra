@@ -13,6 +13,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { describeCloudProviders, findCloudProvider } from './cloud_providers.mjs';
 import { ANGLES, POSES, describeViewProviders, findViewProvider, turnaroundPrompt } from './view_providers.mjs';
+import { ACTION_PRESETS, BIBLE_CATEGORIES, buildAssetManifest, evaluateModelQa, inferCategory } from './qa.mjs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -26,9 +27,15 @@ const GODOT_ASSETS_DIR = path.join(REPO_ROOT, 'client-godot', 'assets');
 const OUTPUT_DIR = path.join(GODOT_ASSETS_DIR, 'model_studio');
 const MODELS_DIR = path.join(OUTPUT_DIR, 'models');
 const OUTFITS_DIR = path.join(OUTPUT_DIR, 'outfits');
+const WEARABLES_DIR = path.join(GODOT_ASSETS_DIR, 'characters', 'wearables');
+const COLAB_DIR = path.join(STUDIO_DIR, 'colab');
 const PIPELINE_SCRIPT = path.join(STUDIO_DIR, 'blender', 'process_model.py');
 // Cuts a playable base into the six modular slots (docs/ARQUITETURA_PERSONAGEM_MODULAR.md).
 const SLOTS_SCRIPT = path.join(STUDIO_DIR, 'blender', 'split_body_slots.py');
+const RENDER_CARD_SCRIPT = path.join(STUDIO_DIR, 'blender', 'render_card.py');
+const FIT_WEARABLE_SCRIPT = path.join(STUDIO_DIR, 'blender', 'fit_wearable.py');
+const PROTECTED_BASE_SLUGS = new Set(['heroi_masculino', 'heroi_feminino']);
+const VALID_WEARABLE_SLOTS = new Set(['Head', 'Hair', 'Torso', 'Hands', 'Legs', 'Feet', 'Accessory']);
 const STANDARD_SKELETON = path.join(GODOT_ASSETS_DIR, 'forge3d', 'models', 'UAL1_Standard.glb');
 const ANIMATION_LIBRARIES = ['forge3d/models/UAL1_Standard.glb', 'forge3d/models/UAL2_Standard.glb'];
 const WARDROBE_FOLDER = 'hero3d/valdoria_warrior';
@@ -54,6 +61,7 @@ const MIME = {
   '.glb': 'model/gltf-binary',
   '.gltf': 'model/gltf+json',
   '.bin': 'application/octet-stream',
+  '.ipynb': 'application/x-ipynb+json; charset=utf-8',
 };
 
 /** Where Blender may be: BLENDER_PATH, the Linux install used by the team, the Windows default, then PATH. */
@@ -140,13 +148,52 @@ function listModels() {
   if (!fs.existsSync(MODELS_DIR)) return [];
   return fs.readdirSync(MODELS_DIR, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(MODELS_DIR, entry.name, 'model.glb')))
-    .map((entry) => ({
-      slug: entry.name,
-      url: `/godot-assets/model_studio/models/${entry.name}/model.glb`,
-      meta: readJsonFile(path.join(MODELS_DIR, entry.name, 'meta.json'), {}),
-      report: readJsonFile(path.join(MODELS_DIR, entry.name, 'report.json'), {}),
-    }))
+    .map((entry) => {
+      const folder = path.join(MODELS_DIR, entry.name);
+      const meta = readJsonFile(path.join(folder, 'meta.json'), {});
+      const report = readJsonFile(path.join(folder, 'report.json'), {});
+      const slots = readJsonFile(path.join(folder, 'slots.json'), null);
+      const hasCard = fs.existsSync(path.join(folder, 'card.png'));
+      const hasManifest = fs.existsSync(path.join(folder, 'asset-manifest.json'));
+      const refFile = ['reference.png', 'reference.jpg', 'reference.webp'].find((f) => fs.existsSync(path.join(folder, f)));
+      return {
+        slug: entry.name,
+        url: `/godot-assets/model_studio/models/${entry.name}/model.glb`,
+        cardUrl: hasCard ? `/godot-assets/model_studio/models/${entry.name}/card.png` : null,
+        referenceUrl: refFile ? `/godot-assets/model_studio/models/${entry.name}/${refFile}` : null,
+        meta,
+        report,
+        slots,
+        hasCard,
+        hasManifest,
+        protected: PROTECTED_BASE_SLUGS.has(entry.name),
+        qa: evaluateModelQa({ slug: entry.name, meta, report, slots, hasCard, hasManifest }),
+      };
+    })
     .sort((a, b) => a.slug.localeCompare(b.slug));
+}
+
+function listWearables() {
+  if (!fs.existsSync(WEARABLES_DIR)) return [];
+  const items = [];
+  for (const slotEntry of fs.readdirSync(WEARABLES_DIR, { withFileTypes: true })) {
+    if (!slotEntry.isDirectory()) continue;
+    const slotDir = path.join(WEARABLES_DIR, slotEntry.name);
+    for (const file of fs.readdirSync(slotDir)) {
+      if (!file.endsWith('.glb')) continue;
+      const slug = path.basename(file, '.glb');
+      const meta = readJsonFile(path.join(slotDir, `${slug}.json`), {});
+      items.push({
+        slug,
+        slot: slotEntry.name,
+        name: meta.name || slug,
+        gender: meta.gender || 'm',
+        url: `/godot-assets/characters/wearables/${slotEntry.name}/${file}`,
+        report: meta.report || {},
+      });
+    }
+  }
+  return items.sort((a, b) => `${a.slot}/${a.slug}`.localeCompare(`${b.slot}/${b.slug}`));
 }
 
 function listOutfits() {
@@ -198,7 +245,7 @@ function runPipeline(args) {
 }
 
 /** Scales, grounds, decimates and optionally auto-rigs `source` into the model folder; returns the saved entry. */
-async function processModel({ slug, name, source, height, yaw = 0, maxTriangles, autorig, bindPose = 'auto' }) {
+async function processModel({ slug, name, source, height, yaw = 0, maxTriangles, autorig, bindPose = 'auto', category, protectDetails = true, bakeNormals = true }) {
   const folder = path.join(MODELS_DIR, slug);
   for (const stale of ['model.glb', 'report.json']) fs.rmSync(path.join(folder, stale), { force: true });
   const safePose = ['auto', 'tpose', 'apose'].includes(String(bindPose)) ? String(bindPose) : 'auto';
@@ -211,10 +258,19 @@ async function processModel({ slug, name, source, height, yaw = 0, maxTriangles,
     '--max-triangles', String(Math.max(Number(maxTriangles) || 20000, 500)),
     '--autorig', autorig ? '1' : '0',
     '--bind-pose', safePose,
+    '--protect-details', protectDetails ? '1' : '0',
+    '--bake-normals', bakeNormals ? '1' : '0',
     '--skeleton', STANDARD_SKELETON,
   ]);
   const metaFile = path.join(folder, 'meta.json');
-  writeJsonFile(metaFile, { ...readJsonFile(metaFile, { actions: {}, style: 'realistic' }), name, height: Number(height) || 1.8 });
+  const existing = readJsonFile(metaFile, { actions: {}, style: 'realistic' });
+  const safeCategory = category && Object.hasOwn(BIBLE_CATEGORIES, category) ? category : existing.category;
+  writeJsonFile(metaFile, {
+    ...existing,
+    name,
+    height: Number(height) || 1.8,
+    ...(safeCategory ? { category: safeCategory } : {}),
+  });
   return { model: listModels().find((entry) => entry.slug === slug), log };
 }
 
@@ -283,7 +339,11 @@ async function handleGenerate(req, res) {
   const body = JSON.parse((await readBody(req, MAX_REFERENCE_BYTES)).toString('utf8') || '{}');
   const match = String(body.imageDataUrl || '').match(/^data:image\/(png|jpeg|webp);base64,(.+)$/);
   if (!match) return sendJson(res, 400, { error: 'Envie uma imagem PNG, JPG ou WebP.' });
-  const extraImages = (Array.isArray(body.extraImages) ? body.extraImages : []).slice(0, MAX_EXTRA_VIEWS).map(String);
+  const rawExtra = Array.isArray(body.extraImages) ? body.extraImages.slice(0, MAX_EXTRA_VIEWS) : [];
+  const extraViewsMeta = rawExtra.map((item) => (typeof item === 'object' && item
+    ? { angle: String(item.angle || ''), image: String(item.image || '') }
+    : { angle: '', image: String(item) }));
+  const extraImages = extraViewsMeta.map((item) => item.image);
   if (extraImages.some((image) => !/^data:image\/(png|jpeg|webp);base64,/.test(image))) {
     return sendJson(res, 400, { error: 'Os outros ângulos precisam ser imagens PNG, JPG ou WebP.' });
   }
@@ -309,10 +369,17 @@ async function handleGenerate(req, res) {
     height: body.height, maxTriangles: body.maxTriangles,
     autorig: Boolean(body.autorig),
     bindPose: body.bindPose || 'auto',
+    category: body.category,
   };
   const job = startJob(async (update) => {
     if (provider) {
-      fs.writeFileSync(raw, await provider.generate(body.imageDataUrl, { key, humanoid: options.autorig, maxTriangles: body.maxTriangles, extraImages: provider.multiView ? extraImages : [] }, update));
+      fs.writeFileSync(raw, await provider.generate(body.imageDataUrl, {
+        key,
+        humanoid: options.autorig,
+        maxTriangles: body.maxTriangles,
+        extraImages: provider.multiView ? extraImages : [],
+        extraViewsMeta: provider.multiView ? extraViewsMeta : [],
+      }, update));
     } else {
       await generateLocally(reference, raw, update);
     }
@@ -338,6 +405,10 @@ async function handleCatalog(res) {
     animationLibraries: ANIMATION_LIBRARIES.map((file) => `/godot-assets/${file}`),
     models: listModels(),
     outfits: listOutfits(),
+    wearables: listWearables(),
+    bibleCategories: BIBLE_CATEGORIES,
+    actionPresets: ACTION_PRESETS,
+    colabNotebookUrl: '/colab/masmorra_hunyuan3d_2mv.ipynb',
     blender: { path: BLENDER, version: cachedBlenderVersion },
     generators: { local: localGeneratorStatus(), cloud: describeCloudProviders(), views: describeViewProviders() },
   });
@@ -357,6 +428,9 @@ async function handleImport(req, res, query) {
     maxTriangles: query.get('maxTriangles'),
     autorig: query.get('autorig') === '1',
     bindPose: query.get('bindPose') || 'auto',
+    category: query.get('category') || undefined,
+    protectDetails: query.get('protectDetails') !== '0',
+    bakeNormals: query.get('bakeNormals') !== '0',
   });
   sendJson(res, 200, { model, log: log.split('\n').filter((line) => line.startsWith('MODEL STUDIO')).join('\n') });
 }
@@ -369,9 +443,122 @@ async function handleSaveMeta(req, res, slug) {
     ...readJsonFile(path.join(folder, 'meta.json'), {}),
     actions: typeof body.actions === 'object' && body.actions ? body.actions : {},
     style: String(body.style || 'realistic').slice(0, 32),
+    ...(body.category && Object.hasOwn(BIBLE_CATEGORIES, body.category) ? { category: body.category } : {}),
   };
   writeJsonFile(path.join(folder, 'meta.json'), meta);
-  sendJson(res, 200, { meta });
+  sendJson(res, 200, { meta, model: listModels().find((entry) => entry.slug === slug) });
+}
+
+async function handleDeleteModel(res, slug, query) {
+  if (PROTECTED_BASE_SLUGS.has(slug) && query.get('force') !== '1') {
+    return sendJson(res, 400, { error: 'Este modelo é a base jogável ativa do Godot. Confirme explicitamente se quiser apagar.' });
+  }
+  const folder = safeJoin(MODELS_DIR, slug);
+  if (!folder || folder === MODELS_DIR || !fs.existsSync(folder)) {
+    return sendJson(res, 404, { error: 'Modelo não encontrado.' });
+  }
+  fs.rmSync(folder, { recursive: true, force: true });
+  sendJson(res, 200, { ok: true, slug });
+}
+
+async function handleRenameModel(req, res, slug) {
+  if (PROTECTED_BASE_SLUGS.has(slug)) {
+    return sendJson(res, 400, { error: 'Não renomeie as bases canônicas do Godot (heroi_masculino / heroi_feminino).' });
+  }
+  const folder = safeJoin(MODELS_DIR, slug);
+  if (!folder || !fs.existsSync(path.join(folder, 'model.glb'))) {
+    return sendJson(res, 404, { error: 'Modelo não encontrado.' });
+  }
+  const body = await readJson(req);
+  const nextName = String(body.name || '').trim().slice(0, 60);
+  if (!nextName) return sendJson(res, 400, { error: 'Informe o novo nome.' });
+  const nextSlug = slugify(nextName);
+  const nextFolder = safeJoin(MODELS_DIR, nextSlug);
+  if (!nextFolder) return sendJson(res, 400, { error: 'Nome inválido.' });
+  if (nextSlug !== slug && fs.existsSync(nextFolder)) {
+    return sendJson(res, 409, { error: `Já existe um modelo chamado "${nextSlug}".` });
+  }
+  const targetFolder = nextSlug === slug ? folder : nextFolder;
+  if (nextSlug !== slug) fs.renameSync(folder, targetFolder);
+  const metaFile = path.join(targetFolder, 'meta.json');
+  writeJsonFile(metaFile, { ...readJsonFile(metaFile, {}), name: nextName });
+  sendJson(res, 200, { ok: true, model: listModels().find((entry) => entry.slug === nextSlug) });
+}
+
+/** POST /api/models/:slug/publish: renders transparent card.png via Blender + writes validated asset-manifest.json. */
+async function handlePublishModel(req, res, slug) {
+  const folder = safeJoin(MODELS_DIR, slug);
+  const modelFile = folder && path.join(folder, 'model.glb');
+  if (!folder || !fs.existsSync(modelFile)) return sendJson(res, 404, { error: 'Modelo não encontrado.' });
+  const body = await readJson(req);
+  const metaFile = path.join(folder, 'meta.json');
+  const existingMeta = readJsonFile(metaFile, {});
+  const report = readJsonFile(path.join(folder, 'report.json'), {});
+  const slots = readJsonFile(path.join(folder, 'slots.json'), null);
+  const category = body.category && Object.hasOwn(BIBLE_CATEGORIES, body.category)
+    ? body.category
+    : inferCategory(slug, existingMeta, report);
+  const meta = { ...existingMeta, category };
+  writeJsonFile(metaFile, meta);
+
+  const cardFile = path.join(folder, 'card.png');
+  await runBlenderScript(RENDER_CARD_SCRIPT, ['--input', modelFile, '--output', cardFile, '--size', '512']);
+
+  const hasReference = ['reference.png', 'reference.jpg', 'reference.webp'].some((f) => fs.existsSync(path.join(folder, f)));
+  const manifest = buildAssetManifest({ slug, meta, report, slots, hasReference });
+  writeJsonFile(path.join(folder, 'asset-manifest.json'), manifest);
+  const updated = listModels().find((entry) => entry.slug === slug);
+  sendJson(res, 200, { ok: true, model: updated, manifest });
+}
+
+/** POST /api/wearables?name=&slot=Torso&gender=m&scale=1&offsetY=0&offsetZ=0&yaw=0&fitMode=slot&maxTriangles=6000 */
+async function handleImportWearable(req, res, query) {
+  const name = String(query.get('name') || 'Roupa').trim().slice(0, 60);
+  const slug = slugify(name);
+  const slot = VALID_WEARABLE_SLOTS.has(query.get('slot')) ? query.get('slot') : 'Torso';
+  const gender = query.get('gender') === 'f' ? 'f' : 'm';
+  const baseFile = path.join(PLAYER_CHARS_DIR, `chr_player_base_${gender}.glb`);
+  if (!fs.existsSync(baseFile)) {
+    return sendJson(res, 400, { error: `Base jogável chr_player_base_${gender}.glb não encontrada. Promova um corpo base primeiro.` });
+  }
+  const slotDir = path.join(WEARABLES_DIR, slot);
+  fs.mkdirSync(slotDir, { recursive: true });
+  const rawFile = path.join(slotDir, `${slug}.raw.glb`);
+  const outFile = path.join(slotDir, `${slug}.glb`);
+  const reportFile = path.join(slotDir, `${slug}.report.json`);
+  fs.writeFileSync(rawFile, await readBody(req, MAX_MODEL_BYTES));
+  try {
+    await runBlenderScript(FIT_WEARABLE_SCRIPT, [
+      '--base', baseFile,
+      '--input', rawFile,
+      '--output', outFile,
+      '--slot', slot,
+      '--scale', String(Number(query.get('scale')) || 1),
+      '--offset-y', String(Number(query.get('offsetY')) || 0),
+      '--offset-z', String(Number(query.get('offsetZ')) || 0),
+      '--yaw', String(Number(query.get('yaw')) || 0),
+      '--fit-mode', query.get('fitMode') === 'keep' ? 'keep' : 'slot',
+      '--max-triangles', String(Number(query.get('maxTriangles')) || 0),
+      '--report', reportFile,
+    ]);
+  } finally {
+    fs.rmSync(rawFile, { force: true });
+  }
+  const report = readJsonFile(reportFile, {});
+  fs.rmSync(reportFile, { force: true });
+  writeJsonFile(path.join(slotDir, `${slug}.json`), { name, slug, slot, gender, report });
+  const wearable = listWearables().find((item) => item.slot === slot && item.slug === slug);
+  sendJson(res, 200, { ok: true, wearable });
+}
+
+async function handleDeleteWearable(res, slot, slug) {
+  if (!VALID_WEARABLE_SLOTS.has(slot)) return sendJson(res, 400, { error: 'Slot inválido.' });
+  const glb = safeJoin(path.join(WEARABLES_DIR, slot), `${slug}.glb`);
+  const meta = safeJoin(path.join(WEARABLES_DIR, slot), `${slug}.json`);
+  if (!glb || !fs.existsSync(glb)) return sendJson(res, 404, { error: 'Peça não encontrada.' });
+  fs.rmSync(glb, { force: true });
+  if (meta) fs.rmSync(meta, { force: true });
+  sendJson(res, 200, { ok: true });
 }
 
 async function handleSaveOutfit(req, res) {
@@ -483,6 +670,20 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'PUT' && route.startsWith('/api/models/') && route.endsWith('/meta')) {
       return await handleSaveMeta(req, res, route.split('/')[3]);
     }
+    if (req.method === 'POST' && route.startsWith('/api/models/') && route.endsWith('/rename')) {
+      return await handleRenameModel(req, res, route.split('/')[3]);
+    }
+    if (req.method === 'POST' && route.startsWith('/api/models/') && route.endsWith('/publish')) {
+      return await handlePublishModel(req, res, route.split('/')[3]);
+    }
+    if (req.method === 'DELETE' && /^\/api\/models\/[^/]+$/.test(route)) {
+      return await handleDeleteModel(res, route.split('/')[3], url.searchParams);
+    }
+    if (req.method === 'POST' && route === '/api/wearables') return await handleImportWearable(req, res, url.searchParams);
+    if (req.method === 'DELETE' && /^\/api\/wearables\/[^/]+\/[^/]+$/.test(route)) {
+      const [, , , slot, slug] = route.split('/');
+      return await handleDeleteWearable(res, slot, slug);
+    }
     if (req.method === 'POST' && route === '/api/outfits') return await handleSaveOutfit(req, res);
     if (req.method === 'POST' && route === '/api/generate') return await handleGenerate(req, res);
     if (req.method === 'POST' && route === '/api/views') return await handleViews(req, res);
@@ -491,6 +692,19 @@ const server = http.createServer(async (req, res) => {
       return job ? sendJson(res, 200, job) : sendJson(res, 404, { error: 'Tarefa não encontrada.' });
     }
     if (req.method !== 'GET') return sendJson(res, 405, { error: 'Método não permitido.' });
+    if (route.startsWith('/colab/')) {
+      const file = safeJoin(COLAB_DIR, route.slice('/colab/'.length));
+      if (file && fs.existsSync(file)) {
+        res.writeHead(200, {
+          'Content-Type': MIME['.ipynb'],
+          'Content-Disposition': `attachment; filename="${path.basename(file)}"`,
+          'Cache-Control': 'no-store',
+        });
+        return fs.createReadStream(file).pipe(res);
+      }
+      res.writeHead(404);
+      return res.end('Not found');
+    }
     if (route.startsWith('/vendor/three/')) return serveFile(res, safeJoin(THREE_DIR, route.slice('/vendor/three/'.length)));
     if (route.startsWith('/godot-assets/')) return serveFile(res, safeJoin(GODOT_ASSETS_DIR, route.slice('/godot-assets/'.length)));
     return serveFile(res, safeJoin(PUBLIC_DIR, route === '/' ? 'index.html' : route.slice(1)));

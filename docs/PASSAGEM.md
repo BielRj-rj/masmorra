@@ -321,3 +321,17 @@
 ## 16/12 02h10 — Servidor do Gabriel segue a v3-godot (Claude)
 - `ramo.txt` no PC do Gabriel trocado de `v2-hibrido` para `v3-godot` (vale no próximo `iniciar.bat`).
 - Conferido: `server.js` e `jogo/index.html` do PC já eram idênticos aos da `v3-godot` (servidor e web não mudaram desde a v2).
+
+## 16/12 12h30 — Masmorra Model Studio PRO (Fábrica 3D R$ 0) + Padrão AAA Base Careca + Catálogo VFX & Animações (Vetto)
+- **Model Studio PRO (`ferramentas-arte/model-studio/`, `npm run model-studio`, porta 8087):**
+  - **Aba 1 (Recortador Automático de Turnaround R$ 0):** `public/sheet-splitter.js` remove fundo por BFS anti-halo, recorta 3–4 vistas alinhadas em 1024×1024 e exporta `.zip` puro JS pronto para o Google Colab. Prompts oficiais atualizados para **Base Jogável 100% Careca (palmas abertas / 5 dedos separados)**, Monstro e Roupa/Cabelo isolado.
+  - **Aba 2 (Hunyuan3D-2mv R$ 0):** adicionado provedor grátis `tencent/Hunyuan3D-2mv` multi-view em `hugging_face_providers.mjs` + notebook pronto `colab/masmorra_hunyuan3d_2mv.ipynb` (Octree 384³, 45 passos, textura multi-view em subprocessos separados, sem FaceReducer prematuro).
+  - **Blender Alta Definição (`blender/process_model.py`, `split_body_slots.py`, `render_card.py`, `fit_wearable.py`):**
+    - `process_model.py` protege geometria de **Rosto, Mãos/Dedos e Tórax** na decimação e assa **Normal Map 2K** (alta → baixa) no `.glb`.
+    - `split_body_slots.py` detecta `bald_base` automaticamente (sem cortar sobrancelha/inventar calota) e grava **5 Shape Keys nativos** (`Muscular`, `Slim`, `BroadShoulders`, `JawStrong`, `Cheekbones`) para sliders de customização na Godot.
+    - `render_card.py` renderiza `card.png` transparente em estúdio; `fit_wearable.py` alinha qualquer `.glb` de roupa/cabelo ao slot e transfere pesos dos 65 ossos UAL (`0` vértices soltos) via `POST /api/wearables`.
+  - **Aba 3 (QA & Biblioteca) + Aba 4 (Modular/Roupas) + Viewport Fluido:** semáforo QA da Bíblia 3D (`qa.mjs`), Publicar QA 1-clique (`card.png` + `asset-manifest.json`), Renomear/Excluir, inspetor de slots + sliders de Shape Keys ao vivo, transições suaves (`crossFadeTo`), timeline scrubber, Play/Pause (`Espaço`), botões rápidos de ação, câmeras (`Frente/Rosto/Lado/Costas/Iso 50°/3/4`), Malha e Ossos, e Auto-preencher ações (Herói/Monstro).
+- **Documentação & Catálogo R$ 0:**
+  - `docs/CATALOGO_ASSETS_GRATIS_VFX_ANIMACOES.md` (VFX/partículas/projéteis CC0/MIT + animações 3D CC0/MIT/Mixamo/Kevin Iglesias + regras de licença e retargeting Godot 4.8).
+  - `docs/BIBLIA_ESTILO_3D.md`, `docs/ARQUITETURA_PERSONAGEM_MODULAR.md` e `CLAUDE.md` atualizados com o padrão de mercado (bases jogáveis 100% carecas + palmas abertas + 5 Shape Keys + Normal Map 2K).
+- **Verificação:** `npm run typecheck` (0 erros), `npm test` (18/18 arquivos, 130/130 testes incluindo `tests/tools/model-studio.test.ts`), Blender 4.5 testado em `split_body_slots.py`, `render_card.py` e `fit_wearable.py`, e verificação visual no browser sem erros de console.

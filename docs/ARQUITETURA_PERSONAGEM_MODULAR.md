@@ -100,10 +100,10 @@ peça separada direto na IA costuma dar problema de encaixe. O fluxo mais profis
   - Quem corta é `ferramentas-arte/model-studio/blender/split_body_slots.py`, chamado pelo botão "Base Masculina/Feminina"
     do Model Studio (`POST /api/player-base`). Cada triângulo vai para o slot do osso que mais o move; o cabelo é a parte
     escura da textura em cima do crânio. O resultado de cada corte fica em `slots.json`.
-  - O gerador não faz cabeça debaixo do cabelo. Por isso o script cria um **couro cabeludo** (cópia da área do cabelo
-    puxada para dentro, cor de pele) dentro de `Slot_Head`: esconder `Slot_Hair` para pôr um capacete não deixa buraco.
+  - **Padrão de mercado adotado (16/12/2026):** novas bases jogáveis nascem **100% carecas** (crânio liso e orelhas livres, palmas abertas com 5 dedos separados). `split_body_slots.py` detecta automaticamente `bald_base` (mantendo `Slot_Head` sem costura) e gera **5 *Shape Keys* (*blendshapes*) nativos no `.glb`** (`Muscular`, `Slim`, `BroadShoulders`, `JawStrong`, `Cheekbones`) para sliders em tempo real no Model Studio e na Godot.
+  - **Importador de roupas e cabelos (`blender/fit_wearable.py`):** qualquer peça `.glb` (cabelo em bloco sólido, jaqueta, calça, bota, luva) é alinhada ao slot na Aba 4 do Model Studio PRO e recebe automaticamente os pesos dos 65 ossos UAL via `DATA_TRANSFER` (`0` vértices soltos), salva em `res://assets/characters/wearables/<Slot>/<slug>.glb`.
   - Ficha técnica: `assets/model_studio/models/heroi_{masculino,feminino}/asset-manifest.json`;
     teste `client-godot/tests/verify_player_base.tscn`.
   - Armas em `BoneAttachment3D`: a espada fica em `spine_03` no modo calmo e vai para `hand_r` no modo ataque
     (`PlayerBody`, tecla R).
-  - As tintas por máscara RGB, os *blendshapes* e o cabelo "achatado" ainda não existem.
+  - As tintas por máscara RGB e o cabelo "achatado" de capacete seguem como próximo passo.

@@ -11,7 +11,7 @@ export async function connect(spaceId, token) {
   return gradioClient.connect(spaceId, token ? { token } : undefined);
 }
 
-function findGlbUrl(data) {
+function findGlbUrl(data, preferLast = false) {
   const urls = [];
   const visit = (item) => {
     if (!item) return;
@@ -24,7 +24,9 @@ function findGlbUrl(data) {
     }
   };
   visit(data);
-  return urls.find((url) => url.toLowerCase().includes('.glb')) ?? null;
+  const glbs = urls.filter((url) => url.toLowerCase().includes('.glb'));
+  if (!glbs.length) return null;
+  return preferLast ? glbs[glbs.length - 1] : glbs[0];
 }
 
 export function imageBlob(image) {
@@ -167,4 +169,76 @@ const trellis2 = {
   },
 };
 
-export const HUGGING_FACE_PROVIDERS = [trellis, trellis2];
+/**
+ * Maps front + up to 3 extra views to Hunyuan3D-2mv's named view slots.
+ * If explicit angle tags are provided ({ angle, image }), honors them; otherwise assumes [back, left, right] order.
+ */
+export function buildHunyuanMvSlots(frontImage, extraImages = []) {
+  const slots = { mv_image_front: null, mv_image_back: null, mv_image_left: null, mv_image_right: null };
+  if (!extraImages.length) return { single: true, image: imageBlob(frontImage), ...slots };
+  slots.mv_image_front = imageBlob(frontImage);
+  const fallbackOrder = ['back', 'left', 'right'];
+  let fallbackIndex = 0;
+  for (const item of extraImages) {
+    if (typeof item === 'object' && item && item.image) {
+      const key = item.angle === 'back' ? 'mv_image_back'
+        : item.angle === 'left' ? 'mv_image_left'
+          : item.angle === 'right' ? 'mv_image_right'
+            : null;
+      if (key && !slots[key]) {
+        slots[key] = imageBlob(item.image);
+        continue;
+      }
+    }
+    const img = typeof item === 'string' ? item : item?.image;
+    if (!img) continue;
+    while (fallbackIndex < fallbackOrder.length && slots[`mv_image_${fallbackOrder[fallbackIndex]}`]) {
+      fallbackIndex += 1;
+    }
+    if (fallbackIndex < fallbackOrder.length) {
+      slots[`mv_image_${fallbackOrder[fallbackIndex]}`] = imageBlob(img);
+      fallbackIndex += 1;
+    }
+  }
+  return { single: false, image: null, ...slots };
+}
+
+const hunyuan2mv = {
+  id: 'hf-hunyuan2mv',
+  label: 'Hunyuan3D-2mv da Tencent (Hugging Face · Multi-View)',
+  service: 'Hunyuan3D-2mv',
+  free: true,
+  multiView: true,
+  price: 'grátis',
+  cost: 'grátis na cota ZeroGPU do Hugging Face; aceita frente + lado + costas (mesmo modelo do Colab R$ 0)',
+  keyEnv: 'HF_TOKEN',
+  keyHint: 'hf_… (opcional, grátis)',
+  async generate(image, { key, extraImages = [], extraViewsMeta = [] }, update) {
+    const viewList = extraViewsMeta.length ? extraViewsMeta : extraImages;
+    const slots = buildHunyuanMvSlots(image, viewList);
+    const spaceId = slots.single ? 'tencent/Hunyuan3D-2' : 'tencent/Hunyuan3D-2mv';
+    const label = slots.single ? '1 imagem' : `${1 + viewList.length} vistas`;
+    return runSpace(this.service, spaceId, key, update, async (client) => {
+      update(0.18, `Hunyuan3D-2mv: gerando malha + textura com ${label} (1 a 3 min)…`);
+      const result = await client.predict('/generation_all', {
+        caption: null,
+        image: slots.image,
+        mv_image_front: slots.mv_image_front,
+        mv_image_back: slots.mv_image_back,
+        mv_image_left: slots.mv_image_left,
+        mv_image_right: slots.mv_image_right,
+        steps: 5,
+        guidance_scale: 5,
+        seed: Math.floor(Math.random() * 1000000),
+        octree_resolution: 256,
+        check_box_rembg: true,
+        num_chunks: 8000,
+        randomize_seed: true,
+      });
+      // /generation_all returns [white_mesh_glb, textured_mesh_glb, ...]; pick the textured GLB last.
+      return findGlbUrl(result.data, true);
+    });
+  },
+};
+
+export const HUGGING_FACE_PROVIDERS = [hunyuan2mv, trellis, trellis2];

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Masmorra Model Studio — 3D para o Godot</title>
+  <title>Masmorra Model Studio PRO — Fábrica 3D R$ 0 para Godot</title>
   <link rel="stylesheet" href="./style.css">
   <script type="importmap">
     { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
@@ -12,20 +12,20 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="badge">MASMORRA MODEL STUDIO</span>
-      <strong>Modelos 3D, esqueleto, animação e estilo para o Godot</strong>
+      <span class="badge">MODEL STUDIO PRO</span>
+      <strong>Fábrica 3D R$ 0 · Rig UAL, Customização, Roupas &amp; QA Godot</strong>
     </div>
     <div class="status">
       <span id="blenderBadge" class="pill">Blender…</span>
       <span id="generatorBadge" class="pill">Gerador local…</span>
+      <a class="pill pill-button ok" id="colabTopLink" href="/colab/masmorra_hunyuan3d_2mv.ipynb" download>Notebook Colab (R$ 0)</a>
       <button class="pill pill-button" id="costsBtn" type="button">Custos dos serviços</button>
     </div>
   </header>
 
   <dialog class="costs-dialog" id="costsDialog" aria-labelledby="costsTitle">
-    <h3 id="costsTitle">Custos dos serviços</h3>
-    <p class="hint">Os grátis usam a cota diária de GPU do Hugging Face. Os pagos só rodam com a sua chave e a caixa de
-      custo marcada em cada geração. Preços de referência; confira na conta de cada serviço.</p>
+    <h3 id="costsTitle">Custos dos serviços (Prioridade R$ 0)</h3>
+    <p class="hint">Nosso fluxo padrão custa <strong>R$ 0</strong>: Gemini/Nano Banana (2D turnaround grátis) → Recortador automático aqui → <strong>Hunyuan3D-2mv</strong> no Google Colab T4 ou Hugging Face → Blender 4.5 (auto-rig, proteção de rosto/mãos, normal map e slots modulares). Os serviços pagos abaixo só rodam com a sua chave e confirmação explícita.</p>
     <table class="costs-table">
       <thead><tr><th scope="col">Etapa</th><th scope="col">Serviço</th><th scope="col">Preço</th><th scope="col">Detalhes</th></tr></thead>
       <tbody id="costsRows"></tbody>
@@ -34,23 +34,67 @@
   </dialog>
 
   <nav class="tabs" role="tablist">
-    <button class="tab-btn" data-tab="angles">1. Ângulos da referência</button>
-    <button class="tab-btn active" data-tab="generate">2. Gerar 3D</button>
-    <button class="tab-btn" data-tab="import">3. Importar e esqueleto</button>
-    <button class="tab-btn" data-tab="armory">4. Armaria do herói</button>
+    <button class="tab-btn active" data-tab="angles">1. Turnaround 2D → Vistas (R$ 0)</button>
+    <button class="tab-btn" data-tab="generate">2. Gerar 3D (Colab / HF)</button>
+    <button class="tab-btn" data-tab="import">3. Importar, Rig &amp; Biblioteca</button>
+    <button class="tab-btn" data-tab="armory">4. Modular, Customização &amp; Roupas</button>
     <button class="tab-btn" data-tab="animations">5. Animações</button>
     <button class="tab-btn" data-tab="styles">6. Estilos</button>
   </nav>
 
   <main class="workspace">
     <aside class="side">
-      <!-- 1. ANGLES -->
-      <section class="tab-panel" id="tab-angles">
-        <div class="panel">
-          <h3>Imagem de frente</h3>
+      <!-- 1. TURNAROUND 2D -> VISTAS (R$ 0) -->
+      <section class="tab-panel active" id="tab-angles">
+        <div class="panel highlight">
+          <h3>Recortar Folha Turnaround <span class="badge free">R$ 0 · RECOMENDADO</span></h3>
+          <p class="hint">1) Copie um prompt calibrado com a Bíblia 3D e gere a folha de 3 ou 4 vistas de graça no <strong>Gemini / Nano Banana</strong>. 2) Arraste a folha aqui: o Studio remove o fundo com anti-halo, recorta e centraliza cada vista.</p>
+          <div class="grid3">
+            <button class="btn sm" id="biblePromptHero" title="Base jogável 100% careca (4 vistas A-Pose, palmas abertas 5 dedos, pronta para trocar cabelo e roupas)">Prompt Base Jogável</button>
+            <button class="btn sm" id="biblePromptMob" title="3 vistas para monstros/criaturas, sem aura">Prompt Monstro</button>
+            <button class="btn sm" id="biblePromptGear" title="3 vistas de peça modular isolada (cabelo, jaqueta, calça, bota)">Prompt Roupa/Cabelo</button>
+          </div>
+          <label class="dropzone" id="sheetDrop">
+            <input type="file" id="sheetFile" accept="image/png,image/jpeg,image/webp" hidden>
+            <span id="sheetLabel">Arraste ou clique para abrir a folha turnaround (3 ou 4 vistas)</span>
+          </label>
+          <div class="grid2">
+            <label>Nº de vistas
+              <select id="sheetCount">
+                <option value="0" selected>Auto-detectar (3 ou 4)</option>
+                <option value="4">4 vistas (Frente/Esq/Dir/Costas)</option>
+                <option value="3">3 vistas (Frente/Lado/Costas)</option>
+                <option value="2">2 vistas (Frente/Costas)</option>
+              </select>
+            </label>
+            <label class="check" style="margin-top:18px"><input type="checkbox" id="sheetKeepBg"> Manter fundo original</label>
+          </div>
+          <div class="grid2">
+            <label><span>Tolerância fundo (<b id="sheetTolVal">32</b>)</span>
+              <input id="sheetTol" type="range" min="0" max="90" value="32">
+            </label>
+            <label><span>Anti-halo borda (<b id="sheetFeatherVal">14</b>)</span>
+              <input id="sheetFeather" type="range" min="0" max="40" value="14">
+            </label>
+          </div>
+          <button class="btn primary" id="sheetSplitBtn">Recortar e limpar vistas</button>
+        </div>
+
+        <div class="panel" id="anglesResults" hidden>
+          <h3>Vistas prontas <span class="pill" id="anglesCountBadge">0</span></h3>
+          <p class="hint">Confira o rótulo de cada vista (Frente, Lado, Costas). Clique na imagem para ampliar.</p>
+          <div class="angle-grid" id="anglesGrid"></div>
+          <div class="row">
+            <button class="btn primary" id="anglesUse">Enviar para Gerar 3D</button>
+            <button class="btn accent" id="anglesZipBtn" title="Gera front.png, left.png, right.png, back.png num .zip pronto para subir na célula 2 do Colab">Baixar .ZIP pro Colab</button>
+          </div>
+        </div>
+
+        <details class="panel">
+          <summary>Gerar ângulos por IA (a partir de 1 foto de frente)</summary>
           <label class="dropzone" id="anglesDrop">
             <input type="file" id="anglesFile" accept="image/png,image/jpeg,image/webp" hidden>
-            <span id="anglesLabel">Clique ou arraste a imagem de frente do personagem</span>
+            <span id="anglesLabel">Clique ou arraste 1 imagem de frente</span>
           </label>
           <label>Serviço
             <select id="anglesProvider"></select>
@@ -58,8 +102,8 @@
           <p class="hint" id="anglesCost"></p>
           <label>Pose
             <select id="anglesPose">
-              <option value="tpose" selected>Padronizar em pose T (padrão: braços horizontais, igual ao esqueleto das animações)</option>
-              <option value="apose">Padronizar em pose A (opcional: braços a ~45°)</option>
+              <option value="tpose" selected>Padronizar em pose T (braços horizontais)</option>
+              <option value="apose">Padronizar em pose A (braços a ~40°)</option>
               <option value="keep">Manter a pose da imagem</option>
             </select>
           </label>
@@ -75,42 +119,45 @@
             <label><span id="anglesKeyLabel">Chave da API</span> <input id="anglesKey" type="password" autocomplete="off"></label>
             <label class="check warn" id="anglesCostLine"><input type="checkbox" id="anglesCostOk"> <span id="anglesCostConfirm"></span></label>
           </div>
-          <button class="btn primary" id="anglesBtn">Gerar ângulos</button>
-          <button class="btn" id="anglesCopyPrompt" title="Cole no app do Gemini junto com a imagem, de graça, e traga as imagens de volta">Copiar prompt de ângulos (grátis, manual)</button>
           <div class="row">
-            <button class="btn" id="biblePromptHero" title="Prompt oficial da Bíblia de Estilo (4 vistas A-Pose, bright modern-fantasy, sem aura)">Prompt Bíblia: Herói/NPC</button>
-            <button class="btn" id="biblePromptMob" title="Prompt oficial da Bíblia de Estilo (3 vistas para monstros/criaturas, sem aura)">Prompt Bíblia: Monstro</button>
+            <button class="btn primary" id="anglesBtn">Gerar ângulos</button>
+            <button class="btn" id="anglesCopyPrompt">Copiar prompt</button>
           </div>
-          <p class="hint">Regra de Ouro (Bíblia 3D): nunca gere aura/Nen, fogo ou brilho na imagem 2D — toda aura entra via shader na Godot.</p>
           <div class="progress" id="anglesProgress" hidden><div class="bar"></div><span></span></div>
-        </div>
-        <div class="panel" id="anglesResults" hidden>
-          <h3>Resultado</h3>
-          <p class="hint">Marque até 3 imagens boas (mesmo personagem, sem partes inventadas erradas). Clique numa imagem para ver maior.</p>
-          <div class="angle-grid" id="anglesGrid"></div>
-          <button class="btn primary" id="anglesUse">Usar na geração 3D</button>
-        </div>
+        </details>
       </section>
 
-      <!-- 2. GENERATE -->
-      <section class="tab-panel active" id="tab-generate">
+      <!-- 2. GERAR 3D (COLAB R$ 0 + HF + LOCAL + PAGOS) -->
+      <section class="tab-panel" id="tab-generate">
+        <div class="panel highlight">
+          <h3>Modo R$ 0 Pro: Google Colab (Hunyuan3D-2mv Alta Definição)</h3>
+          <ol class="colab-steps">
+            <li>Baixe o notebook pronto (<strong>Octree 384³ + 45 passos + textura multi-view</strong> — rosto, mãos e músculos bem mais definidos que ZeroGPU).</li>
+            <li>No Colab, ligue <strong>GPU T4</strong>, suba o <code>.zip</code> recortado na Aba 1 e baixe o <code>.glb</code>.</li>
+            <li>Arraste o <code>.glb</code> na <strong>Aba 3</strong>: o Blender protege rosto/mãos e assa Normal Map automaticamente.</li>
+          </ol>
+          <div class="row">
+            <a class="btn accent" href="/colab/masmorra_hunyuan3d_2mv.ipynb" download>Baixar Notebook (.ipynb)</a>
+            <button class="btn" id="genGoImportBtn" type="button">Já tenho o .glb → Importar</button>
+          </div>
+        </div>
+
         <div class="panel">
-          <h3>Referência</h3>
+          <h3>Gerar direto pelo Studio (Hugging Face / PC / API)</h3>
           <label class="dropzone" id="referenceDrop">
             <input type="file" id="referenceFile" accept="image/png,image/jpeg,image/webp" hidden>
-            <span id="referenceLabel">Clique ou arraste uma imagem (desenho, foto, concept)</span>
+            <span id="referenceLabel">Imagem principal (Frente) — clique ou arraste</span>
           </label>
-          <p class="hint">Funciona melhor com 1 personagem inteiro, de frente, fundo limpo. Para humanoides, braços abertos (pose T ou A).</p>
           <label class="dropzone views" id="viewsDrop">
             <input type="file" id="viewsFile" accept="image/png,image/jpeg,image/webp" multiple hidden>
-            <span id="viewsLabel">Outros ângulos (opcional, até 3): lado, costas…</span>
+            <span id="viewsLabel">Outros ângulos (opcional, até 3): costas, lados…</span>
             <span class="thumbs" id="viewsThumbs"></span>
           </label>
-          <p class="hint" id="viewsHint">Mais ângulos do mesmo personagem deixam a parte de trás certa em vez de inventada.</p>
-          <label>Nome <input id="generateName" value="Monstro"></label>
-          <label>Gerador
+          <p class="hint" id="viewsHint">Hunyuan3D-2mv e TRELLIS usam todas as vistas de graça na nuvem.</p>
+          <label>Nome do modelo <input id="generateName" value="Monstro"></label>
+          <label>Gerador 3D
             <select id="generateProvider">
-              <option value="local">Local no seu PC (grátis, TripoSR)</option>
+              <option value="local">Local no seu PC (grátis, TripoSR — rascunho rápido)</option>
             </select>
           </label>
           <div id="cloudFields" hidden>
@@ -120,24 +167,26 @@
           </div>
           <label>Categoria (Bíblia de Estilo 3D)
             <select id="generateCategory">
-              <option value="player_m">Personagem Jogável Masc. (1,78m · 12k–22k tris · Pose A)</option>
-              <option value="player_f">Personagem Jogável Fem. (1,66m · 12k–22k tris · Pose A)</option>
-              <option value="npc">NPC (1,75m · 6k–12k tris · Pose A)</option>
-              <option value="common" selected>Monstro Comum (1,40m · 2,5k–5k tris)</option>
-              <option value="elite">Elite / Raro (1,90m · 5k–9k tris)</option>
-              <option value="boss">Boss (3,60m · 15k–30k tris)</option>
+              <option value="player_m">Personagem Jogável Masc. (1,78m · 18k tris · Pose A)</option>
+              <option value="player_f">Personagem Jogável Fem. (1,66m · 18k tris · Pose A)</option>
+              <option value="npc">NPC (1,75m · 10k tris · Pose A)</option>
+              <option value="common" selected>Monstro Comum (1,40m · 4,5k tris)</option>
+              <option value="elite">Elite / Raro (1,90m · 7,5k tris)</option>
+              <option value="boss">Boss (3,60m · 24k tris)</option>
             </select>
           </label>
           <div class="grid2">
-            <label>Altura (m) <input id="generateHeight" type="number" value="1.4" min="0.1" step="0.1"></label>
+            <label>Altura (m) <input id="generateHeight" type="number" value="1.4" min="0.1" step="0.02"></label>
             <label>Triângulos máx. <input id="generateTriangles" type="number" value="4500" min="500" step="500"></label>
           </div>
-          <label class="check"><input type="checkbox" id="generateRig" checked> É humanoide: ligar ao esqueleto padrão</label>
+          <label class="check"><input type="checkbox" id="generateRig" checked> Humanoide: ligar ao esqueleto padrão UAL (84 animações)</label>
+          <label class="check"><input type="checkbox" id="generateProtectDetails" checked> Proteger geometria de Rosto, Mãos e Tórax ao otimizar</label>
+          <label class="check"><input type="checkbox" id="generateBakeNormals" checked> Assar Normal Map (alta → baixa) para preservar rosto/músculos</label>
           <label>Pose da malha (auto-rig)
             <select id="generateBindPose">
               <option value="auto">Detectar automaticamente (pose T ou A)</option>
-              <option value="tpose">Pose T (braços retos horizontais)</option>
-              <option value="apose">Pose A (opcional, braços a ~40° para baixo)</option>
+              <option value="tpose">Pose T (braços horizontais)</option>
+              <option value="apose">Pose A (braços a ~40°)</option>
             </select>
           </label>
           <button class="btn primary" id="generateBtn">Gerar modelo 3D</button>
@@ -145,23 +194,23 @@
         </div>
       </section>
 
-      <!-- 2. IMPORT -->
+      <!-- 3. IMPORTAR, RIG & BIBLIOTECA + QA -->
       <section class="tab-panel" id="tab-import">
         <div class="panel">
-          <h3>Importar .glb</h3>
+          <h3>Importar .glb (Colab, CC0, Tripo, Mixamo)</h3>
           <label class="dropzone" id="modelDrop">
             <input type="file" id="modelFile" accept=".glb,model/gltf-binary" hidden>
-            <span id="modelLabel">Clique ou arraste um .glb (IA, pacote CC0, Mixamo…)</span>
+            <span id="modelLabel">Clique ou arraste um .glb para rig + otimização no Blender</span>
           </label>
           <label>Nome <input id="importName" value="Personagem"></label>
           <label>Categoria (Bíblia de Estilo 3D)
             <select id="importCategory">
-              <option value="player_m" selected>Personagem Jogável Masc. (1,78m · 12k–22k tris · Pose A)</option>
-              <option value="player_f">Personagem Jogável Fem. (1,66m · 12k–22k tris · Pose A)</option>
-              <option value="npc">NPC (1,75m · 6k–12k tris · Pose A)</option>
-              <option value="common">Monstro Comum (1,40m · 2,5k–5k tris)</option>
-              <option value="elite">Elite / Raro (1,90m · 5k–9k tris)</option>
-              <option value="boss">Boss (3,60m · 15k–30k tris)</option>
+              <option value="player_m" selected>Personagem Jogável Masc. (1,78m · 18k tris · Pose A)</option>
+              <option value="player_f">Personagem Jogável Fem. (1,66m · 18k tris · Pose A)</option>
+              <option value="npc">NPC (1,75m · 10k tris · Pose A)</option>
+              <option value="common">Monstro Comum (1,40m · 4,5k tris)</option>
+              <option value="elite">Elite / Raro (1,90m · 7,5k tris)</option>
+              <option value="boss">Boss (3,60m · 24k tris)</option>
             </select>
           </label>
           <div class="grid2">
@@ -171,54 +220,153 @@
             </label>
           </div>
           <label>Triângulos máx. <input id="importTriangles" type="number" value="18000" min="500" step="500"></label>
-          <label class="check"><input type="checkbox" id="importRig" checked> Ligar ao esqueleto padrão (troca o esqueleto que vier)</label>
+          <label class="check"><input type="checkbox" id="importRig" checked> Ligar ao esqueleto padrão UAL (65 ossos)</label>
+          <label class="check"><input type="checkbox" id="importProtectDetails" checked> Proteger detalhes de Rosto, Mãos e Músculos</label>
+          <label class="check"><input type="checkbox" id="importBakeNormals" checked> Assar Normal Map (alta → baixa) no .glb</label>
           <label>Pose da malha (auto-rig)
             <select id="importBindPose">
               <option value="auto">Detectar automaticamente (pose T ou A)</option>
-              <option value="tpose">Pose T (braços retos horizontais)</option>
-              <option value="apose">Pose A (opcional, braços a ~40° para baixo)</option>
+              <option value="tpose">Pose T (braços horizontais)</option>
+              <option value="apose">Pose A (braços a ~40°)</option>
             </select>
           </label>
-          <p class="hint">Sem esqueleto padrão, o modelo usa as próprias animações (se tiver).</p>
           <button class="btn primary" id="importBtn">Processar no Blender</button>
           <div class="progress" id="importProgress" hidden><div class="bar"></div><span></span></div>
         </div>
-        <div class="panel">
-          <h3>Biblioteca de modelos</h3>
-          <ul class="list" id="modelList"></ul>
-          <p class="hint">Importou um .glb do Tripo P2.0 ou Meshy? Defina o modelo selecionado como base jogável no Godot:</p>
+
+        <div class="panel" id="qaPanel">
+          <h3>QA da Bíblia 3D <span id="qaScorePill" class="pill">—</span></h3>
+          <ul class="qa-list" id="qaList"></ul>
           <div class="row">
-            <button class="btn" id="promoteMaleBtn" title="Salva o modelo selecionado em chr_player_base_m.glb">Base Masc. (Godot)</button>
-            <button class="btn" id="promoteFemaleBtn" title="Salva o modelo selecionado em chr_player_base_f.glb">Base Fem. (Godot)</button>
+            <button class="btn accent sm" id="publishQaBtn" title="Gera card.png transparente no Blender + asset-manifest.json validado">Publicar QA (Card + Manifest)</button>
+            <button class="btn sm" id="renameModelBtn">Renomear</button>
+            <button class="btn danger sm fit" id="deleteModelBtn" title="Apagar modelo da biblioteca">Excluir</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Biblioteca de modelos <span class="pill" id="modelCount">0</span></h3>
+          <ul class="list" id="modelList"></ul>
+          <hr>
+          <p class="hint">Promover o modelo selecionado para base jogável no Godot (divide nos 6 slots modulares + cria sliders de corpo/rosto):</p>
+          <div class="row">
+            <button class="btn sm" id="promoteMaleBtn">Base Masc. (Godot)</button>
+            <button class="btn sm" id="promoteFemaleBtn">Base Fem. (Godot)</button>
           </div>
         </div>
       </section>
 
-      <!-- 3. ARMORY -->
+      <!-- 4. MODULAR, CUSTOMIZAÇÃO & ROUPAS -->
       <section class="tab-panel" id="tab-armory">
         <div class="panel">
-          <h3>Herói em peças</h3>
-          <p class="hint">Cada peça é um .glb próprio no esqueleto do corpo. A cor multiplica a textura da peça.</p>
-          <div id="armoryPieces"></div>
-          <div class="row">
-            <button class="btn" id="armoryAll">Vestir tudo</button>
-            <button class="btn" id="armoryNone">Tirar tudo</button>
+          <h3>Modo de visualização</h3>
+          <div class="seg">
+            <button class="btn sm active" id="modeModularBtn" type="button">Base Modular (Jogo)</button>
+            <button class="btn sm" id="modeLegacyBtn" type="button">Armaria Valdoria</button>
+          </div>
+          <div id="modularControls">
+            <div class="row" style="margin-top:6px">
+              <button class="btn sm" id="loadBaseMaleBtn" type="button">Carregar Base Masc.</button>
+              <button class="btn sm" id="loadBaseFemaleBtn" type="button">Carregar Base Fem.</button>
+            </div>
           </div>
         </div>
-        <div class="panel">
-          <h3>Conjuntos</h3>
-          <label>Nome do conjunto <input id="outfitName" value="Patrulheiro"></label>
-          <button class="btn primary" id="outfitSave">Salvar conjunto para o jogo</button>
-          <ul class="list" id="outfitList"></ul>
+
+        <div id="modularPanels">
+          <div class="panel">
+            <h3>Customização de Corpo e Rosto (Shape Keys)</h3>
+            <p class="hint" id="shapeKeysHint">Sliders nativos gravados no .glb para a tela de Criação de Personagem na Godot.</p>
+            <div id="shapeKeysContainer"></div>
+            <div class="row">
+              <button class="btn sm" id="resetMorphsBtn" type="button">Resetar sliders</button>
+              <button class="btn accent sm" id="upgradeSlotsBtn" type="button" title="Divide nos 6 slots e gera Shape Keys de personalização no modelo atual">Gerar Slots + Sliders</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Slots do Corpo Base (liga/desliga + cor)</h3>
+            <p class="hint" id="slotsHint">Teste esconder cabelo (ver couro cabeludo), trocar cor da pele/cabelo ou checar cortes.</p>
+            <div id="modularSlotsList"></div>
+          </div>
+
+          <div class="panel highlight">
+            <h3>Importar Roupa / Cabelo / Peça Modular (Blender)</h3>
+            <p class="hint">Arraste qualquer <code>.glb</code> (jaqueta, calça, bota, cabelo em bloco sólido — feito no Colab ou CC0). O Blender alinha ao slot e transfere todos os 65 ossos UAL automaticamente!</p>
+            <label class="dropzone" id="wearableDrop">
+              <input type="file" id="wearableFile" accept=".glb,model/gltf-binary" hidden>
+              <span id="wearableLabel">Arraste ou clique para escolher .glb da peça</span>
+            </label>
+            <div class="grid2">
+              <label>Nome da peça <input id="wearableName" value="Jaqueta Tática"></label>
+              <label>Slot destino
+                <select id="wearableSlot">
+                  <option value="Torso" selected>Torso (Jaqueta/Armadura)</option>
+                  <option value="Hair">Hair (Cabelo sólido)</option>
+                  <option value="Head">Head (Capacete/Máscara)</option>
+                  <option value="Legs">Legs (Calça/Saia)</option>
+                  <option value="Feet">Feet (Botas/Sapatos)</option>
+                  <option value="Hands">Hands (Luvas/Manoplas)</option>
+                  <option value="Accessory">Accessory (Capa/Mochila)</option>
+                </select>
+              </label>
+            </div>
+            <div class="grid3">
+              <label>Corpo base
+                <select id="wearableGender">
+                  <option value="m">Masculino</option>
+                  <option value="f">Feminino</option>
+                </select>
+              </label>
+              <label>Escala <input id="wearableScale" type="number" value="1.0" step="0.05" min="0.2" max="3"></label>
+              <label>Virar (°)
+                <select id="wearableYaw"><option>0</option><option>90</option><option>180</option><option>270</option></select>
+              </label>
+            </div>
+            <div class="grid2">
+              <label>Ajuste Altura (m) <input id="wearableOffsetY" type="number" value="0" step="0.02"></label>
+              <label>Ajuste Frente (m) <input id="wearableOffsetZ" type="number" value="0" step="0.02"></label>
+            </div>
+            <button class="btn primary" id="wearableImportBtn" type="button">Ajustar e ligar ao esqueleto</button>
+            <div class="progress" id="wearableProgress" hidden><div class="bar"></div><span></span></div>
+            <hr>
+            <h3>Peças modulares salvas <span class="pill" id="wearableCount">0</span></h3>
+            <div id="wearableList"></div>
+          </div>
+        </div>
+
+        <div id="legacyArmoryPanels" hidden>
+          <div class="panel">
+            <h3>Armaria Legada (Herói de Valdoria)</h3>
+            <p class="hint">Cada peça é um .glb próprio no esqueleto do corpo. A cor multiplica a textura da peça.</p>
+            <div id="armoryPieces"></div>
+            <div class="row">
+              <button class="btn" id="armoryAll">Vestir tudo</button>
+              <button class="btn" id="armoryNone">Tirar tudo</button>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Conjuntos</h3>
+            <label>Nome do conjunto <input id="outfitName" value="Patrulheiro"></label>
+            <button class="btn primary" id="outfitSave">Salvar conjunto para o jogo</button>
+            <ul class="list" id="outfitList"></ul>
+          </div>
         </div>
       </section>
 
-      <!-- 4. ANIMATIONS -->
+      <!-- 5. ANIMAÇÕES -->
       <section class="tab-panel" id="tab-animations">
         <div class="panel">
-          <h3>Clipes</h3>
+          <h3>Auto-preencher ações (1 clique)</h3>
+          <p class="hint">Mapeia todos os clipes padrão UAL (Parado, Andar, Correr, Atacar, Dano, Morte) sem caçar na lista.</p>
+          <div class="row">
+            <button class="btn accent sm" id="autoFillHeroBtn" type="button">Preset Herói</button>
+            <button class="btn accent sm" id="autoFillMonsterBtn" type="button">Preset Monstro</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Clipes <span class="pill" id="clipCountBadge">0</span></h3>
           <p class="hint" id="animationSource"></p>
-          <input id="clipSearch" placeholder="Buscar (walk, sword, death…)">
+          <input id="clipSearch" placeholder="Buscar (walk, sword, spell, death…)">
           <ul class="list clips" id="clipList"></ul>
         </div>
         <div class="panel">
@@ -229,16 +377,16 @@
           </div>
           <div class="grid2">
             <label>Velocidade <input id="clipSpeed" type="number" step="0.1" min="0.1" value="1"></label>
-            <label class="check"><input type="checkbox" id="clipLoop" checked> Repetir</label>
+            <label class="check" style="margin-top:18px"><input type="checkbox" id="clipLoop" checked> Repetir</label>
           </div>
           <h3>Ações do modelo</h3>
-          <p class="hint">Escolha um clipe e o trecho, depois clique na ação para usá-lo nela.</p>
+          <p class="hint">Clique numa ação para atribuir o clipe atual. Botão direito limpa.</p>
           <div id="actionSlots" class="slots"></div>
           <button class="btn primary" id="actionsSave">Salvar ações no modelo</button>
         </div>
       </section>
 
-      <!-- 5. STYLES -->
+      <!-- 6. ESTILOS -->
       <section class="tab-panel" id="tab-styles">
         <div class="panel">
           <h3>Estilo de arte</h3>
@@ -254,13 +402,49 @@
       <div class="stage-bar">
         <strong id="stageTitle">Nada carregado</strong>
         <span id="stageInfo" class="muted"></span>
+        <span id="stageQaBadge" class="pill" hidden>QA</span>
         <span class="spacer"></span>
-        <label class="check"><input type="checkbox" id="brightStage"> Cenário claro (QA)</label>
+        <div class="cam-group">
+          <button class="btn xs" data-cam="front" title="Vista Frontal">Frente</button>
+          <button class="btn xs" data-cam="face" title="Close-up no Rosto (inspecionar detalhes)">Rosto</button>
+          <button class="btn xs" data-cam="side" title="Vista Lateral">Lado</button>
+          <button class="btn xs" data-cam="back" title="Vista Traseira">Costas</button>
+          <button class="btn xs" id="isoQaBtn" title="Câmera Isométrica 50° (Checklist QA Bíblia 3D)">Iso 50°</button>
+          <button class="btn xs" id="frameBtn" title="Enquadrar 3/4">3/4</button>
+        </div>
+        <label class="check"><input type="checkbox" id="brightStage"> Claro QA</label>
         <label class="check"><input type="checkbox" id="turntable"> Girar</label>
-        <button class="btn sm" id="isoQaBtn" title="Testa leitura isométrica a 50° (Checklist QA da Bíblia 3D)">Iso 50° QA</button>
-        <button class="btn sm" id="frameBtn">Enquadrar</button>
+        <label class="check"><input type="checkbox" id="wireframeToggle"> Malha</label>
+        <label class="check"><input type="checkbox" id="skeletonToggle"> Ossos</label>
       </div>
       <div class="viewport" id="viewport"></div>
+      <div class="stage-dock">
+        <div class="dock-row">
+          <button class="btn sm fit" id="playPauseBtn" type="button" title="Espaço: Pausar / Continuar">⏸ Pausar</button>
+          <input class="timeline" id="timelineScrubber" type="range" min="0" max="1" step="0.01" value="0">
+          <span class="dock-time" id="dockTime">0.00 / 0.00s</span>
+          <label class="fit" style="flex-direction:row;align-items:center;gap:6px">
+            <span>Vel.</span>
+            <select id="dockSpeed" style="width:auto;padding:3px 6px;font-size:11.5px">
+              <option value="0.25">0.25x</option>
+              <option value="0.5">0.5x</option>
+              <option value="1" selected>1.0x</option>
+              <option value="1.5">1.5x</option>
+              <option value="2">2.0x</option>
+            </select>
+          </label>
+        </div>
+        <div class="quick-actions" id="quickActionsBar">
+          <span class="muted" style="font-size:11px;margin-right:4px">Teste rápido:</span>
+          <button class="btn xs" data-quick="idle">Parado</button>
+          <button class="btn xs" data-quick="walk">Andar</button>
+          <button class="btn xs" data-quick="run">Correr</button>
+          <button class="btn xs" data-quick="attack">Atacar</button>
+          <button class="btn xs" data-quick="hit">Dano</button>
+          <button class="btn xs" data-quick="death">Morte</button>
+          <button class="btn xs" data-quick="tpose">Pose T</button>
+        </div>
+      </div>
       <div class="toast" id="toast" hidden></div>
     </section>
   </main>

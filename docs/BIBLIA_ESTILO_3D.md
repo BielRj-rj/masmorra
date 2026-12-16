@@ -80,29 +80,40 @@
 
 ## 7. Melhores Técnicas 2D → 3D, Style Anchor e Prompts Oficiais
 
-### Regras de Ouro 2D → 3D
-1. **Um único sujeito por imagem** (ou multi-view recortado: Frente, Lado, Costas separados).
-2. **Pose rigorosa para Rigging:** **A-Pose** (~45° braços afastados) ou **T-Pose**, pernas levemente separadas, sem capas/armas cruzando o corpo.
-3. **Iluminação chapada (*Even Lighting*):** Sem sombras duras, sem *rim light* dramático, sem reflexos fortes.
-4. **Fundo sólido neutro** (cinza claro liso), margem ao redor do corpo inteiro da cabeça aos pés.
-5. **Estrutura do Prompt:** `Sujeito → Detalhes estruturais e materiais → Estilo visual (Style Anchor)`.
+### Regras de Ouro 2D → 3D (Padrão de Mercado AAA para Customização)
+1. **Personagens Jogáveis nascem 100% CARECAS (Blank Modular Base):** o corpo base (`chr_player_base_{m,f}.glb`) deve ser gerado **sem cabelo no crânio** (cabeça lisa anatômica, orelhas 100% livres e sobrancelhas limpas). Todos os penteados (`Slot_Hair`) entram como peças modulares independentes no osso `Head` — elimina costuras serrilhadas na testa, evita clipping com capacetes e permite trocar cor do cabelo sem manchar a pele.
+2. **Mãos abertas com 5 dedos separados (Palmas para Frente):** em A-Pose (~40°) com palmas voltadas para frente e os 5 dedos abertos e separados nas vistas de frente e costas, garantindo rig limpo de dedos e silhueta definida.
+3. **4 vistas ortográficas exatamente na mesma escala:** `front.png`, `left.png`, `right.png`, `back.png` alinhadas na mesma linha de cabeça e pés, com margem uniforme (~8%) e fundo limpo recortado (anti-halo).
+4. **Iluminação 100% chapada (*Even Studio Lighting*):** fundo neutro cinza claro (`#D9DEE7`), sem sombras duras no rosto/pescoço/axilas, sem *rim light* e **sem aura/glow**.
+5. **Contexto de geração 3D em Alta Definição (R$ 0):** no Colab (`Hunyuan3D-2mv`), gerar com **`octree_resolution = 384`**, **`steps = 45–50`**, textura multi-view (`max_num_view = 6–8`) e **NÃO rodar `FaceReducer` prematuro (40k)** antes de exportar. No Blender (`ferramentas-arte/model-studio/blender/process_model.py`), aplicar **redução com proteção de geometria de Rosto/Mãos/Tórax** + **bake de Normal Map 2K (alta → baixa)** para preservar rosto, dedos e músculos em 18k tris.
+6. **Estrutura do Prompt:** `Sujeito (Modular Base Careca / Monstro / Peça isolada) → Detalhes estruturais e materiais → Estilo visual (Style Anchor)`.
 
 ### Style Anchor Oficial (Bloco Fixo)
 
 ```text
-Style: bright semi-realistic modern-adventure isometric ARPG game asset (inspired by Lost Ark and Marvel Heroes clarity), grounded realistic human proportions with a strong, clean upper-body silhouette for top-down camera readability. Crisp bold garment shapes without tiny noisy details, clean vibrant color palette with clear color blocking, slightly darker grounded boots and pants contrasting with brighter shoulders and head. Clean PBR materials with distinct matte fabric, smooth leather, satin metal, and natural skin, minimal dirt or grime. No glowing effects, no energy auras, no particles. Flat, even bright studio lighting, no harsh shadows, no dramatic rim light, solid neutral light-gray background, sharp focus, 4K.
+Style: bright semi-realistic modern-adventure isometric ARPG game asset (inspired by Lost Ark and Marvel Heroes clarity), grounded realistic 7.5-head human proportions with crisp sculpted facial features (clear eyes, brows, nose bridge, lips), cleanly separated five fingers on open hands, and defined athletic muscle anatomy (deltoids, pectorals, forearms, calves). Crisp bold garment shapes without tiny noisy details, clean vibrant color palette with clear color blocking. Clean PBR materials with distinct matte fabric, smooth leather, satin metal, and natural skin, minimal dirt or grime. No glowing effects, no energy auras, no particles. Flat, even bright studio lighting, no harsh shadows, no dramatic rim light, solid uniform light-gray background (#D9DEE7), sharp focus, 4K.
 ```
 
-### Prompt 1 — Personagem Jogável / NPC (4 Vistas A-Pose)
+### Prompt 1 — Base Jogável Modular (100% Careca · 4 Vistas A-Pose · Palmas Abertas)
 
 ```text
-3D character turnaround sheet of a single [GÊNERO E ARQUÉTIPO, ex: male modern martial artist / female hunter adventurer], showing 4 aligned orthographic views side by side: front view, left side view, right side view, and back view.
+3D playable RPG character BASE BODY turnaround sheet designed specifically for modular character customization (hair swapping, clothing layering, and body/face blendshapes) of a single [GÊNERO, ex: athletic male base hero (1.78m) in plain matte dark-gray boxer briefs / athletic female base hero (1.66m) in plain matte dark-gray sports bra and briefs], showing 4 strictly aligned orthographic views side by side with generous empty margin between each view (no text, no labels, no grid lines): front view, left side profile view, right side profile view, and back view.
 
-Full body visible from head to toe with small margin, standing in a symmetrical A-pose with arms clearly separated from the torso and legs slightly apart, ready for 3D rigging.
+CRITICAL MODULAR BASE REQUIREMENTS:
+- 100% BALD HEAD (completely smooth shaved scalp with ZERO hair on the head, clean sculpted cranium and 100% fully visible ears) so interchangeable modular hairstyles (Slot_Hair) and helmets snap cleanly with zero seams.
+- Symmetrical A-pose (arms angled 40 degrees down, clearly separated from torso; PALMS FACING FORWARD with ALL 5 FINGERS clearly open, splayed and separated so every finger rigs cleanly; legs slightly apart, feet flat on the same horizontal ground line across all 4 views).
+- Crisp sculpted semi-realistic facial features (clear eyes, clean eyebrows, defined nose bridge, natural lips, sharp jawline) and well-defined athletic musculature (deltoids, pectorals/clavicles, toned abs, forearms, quads, calves).
+- Plain minimal matte dark slate-gray athletic underwear ONLY. No hair, no accessories, no weapons, no logos.
 
-Details: [ROUPAS E CORES, ex: wearing a clean royal-blue tactical jacket with white collar accents, dark charcoal cargo pants, sturdy matte boots, leather fingerless gloves]. Hair sculpted in clean, solid blocks with no stray strands. No weapons or props crossing the body.
+Style: bright semi-realistic modern-adventure isometric ARPG game asset (inspired by Lost Ark and Marvel Heroes clarity), grounded realistic 7.5-head human proportions with crisp sculpted facial features (clear eyes, brows, nose bridge, lips), cleanly separated five fingers on open hands, and defined athletic muscle anatomy (deltoids, pectorals, forearms, calves). Clean PBR materials with distinct matte fabric, smooth leather, satin metal, and natural skin. No glowing effects, no energy auras, no particles. Flat, even bright studio lighting, no harsh shadows, solid uniform light-gray background (#D9DEE7), sharp focus, 4K.
+```
 
-Style: bright semi-realistic modern-adventure isometric ARPG game asset (inspired by Lost Ark and Marvel Heroes clarity), grounded realistic human proportions with a strong, clean upper-body silhouette for top-down camera readability. Crisp bold garment shapes without tiny noisy details, clean vibrant color palette with clear color blocking, slightly darker grounded boots and pants contrasting with brighter shoulders and head. Clean PBR materials with distinct matte fabric, smooth leather, satin metal, and natural skin, minimal dirt or grime. No glowing effects, no energy auras, no particles. Flat, even bright studio lighting, no harsh shadows, no dramatic rim light, solid neutral light-gray background, sharp focus, 4K.
+### Prompt 1B — Peça Modular Isolada (Cabelo / Jaqueta / Calça / Bota · 3 Vistas)
+
+```text
+3D modular game equipment or hairstyle asset turnaround sheet of a single isolated [TIPO DE PEÇA, ex: sleek short dark-brown hairpiece sculpted in clean solid blocks / royal-blue tactical fantasy jacket / rugged leather combat boots], floating cleanly WITHOUT any mannequin or human body inside, showing 3 strictly aligned orthographic views side by side: front view, side view, and back view.
+
+Symmetrical A-pose alignment matching a standard humanoid head/torso/limbs, clean thick silhouette edges for isometric readability, solid uniform light-gray background (#D9DEE7), flat even studio lighting, no aura or glow, sharp focus, 4K.
 ```
 
 ### Prompt 2 — Monstros e Criaturas (3 Vistas)
@@ -126,3 +137,6 @@ Style: bright semi-realistic modern-adventure isometric ARPG game asset (inspire
 - [ ] **Alinhamento e Escala:** Metros reais, pivô em `(0, 0, 0)` nos pés, frente alinhada, `0` vértices sem peso?
 - [ ] **Materiais e Formato:** `.glb` com PBR limpo (Normal Map OpenGL) e sem materiais duplicados?
 - [ ] **Leitura Isométrica (50°):** Legível de cima a 50° de inclinação sobre cenário claro?
+- [ ] **Padrão Modular (Base Jogável):** Cabeça 100% careca (ou `Slot_Hair` limpo), 5 dedos separados, Normal Map 2K assado, 6 slots + 5 *Shape Keys* de customização?
+
+> **Catálogo oficial R$ 0 de VFX, Projéteis e Animações 3D:** consulte [docs/CATALOGO_ASSETS_GRATIS_VFX_ANIMACOES.md](CATALOGO_ASSETS_GRATIS_VFX_ANIMACOES.md).

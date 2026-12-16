@@ -22,7 +22,15 @@ from mathutils import Matrix, Vector
 
 def parse_args() -> dict:
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    options = {"height": "1.8", "yaw": "0", "max-triangles": "20000", "autorig": "0", "bind-pose": "auto"}
+    options = {
+        "height": "1.8",
+        "yaw": "0",
+        "max-triangles": "20000",
+        "autorig": "0",
+        "bind-pose": "auto",
+        "protect-details": "1",
+        "bake-normals": "1",
+    }
     for i in range(0, len(argv) - 1, 2):
         options[argv[i].lstrip("-")] = argv[i + 1]
     return options
@@ -98,18 +106,118 @@ def strip_rig(objects: list) -> list:
     return meshes
 
 
-def decimate(meshes: list, max_triangles: int) -> None:
+def build_detail_mask_group(mesh, height: float) -> str:
+    """Marks vertices OUTSIDE the face/head and hands so DECIMATE collapses flat body areas first,
+    preserving crisp eyes, nose, lips, fingers, and upper-torso muscle contours."""
+    group = mesh.vertex_groups.get("_DecimateAllow") or mesh.vertex_groups.new(name="_DecimateAllow")
+    mw = mesh.matrix_world
+    low_z = 0.0
+    for vertex in mesh.data.vertices:
+        pt = mw @ vertex.co
+        z_rel = (pt.z - low_z) / max(height, 1e-4)
+        x_rel = abs(pt.x) / max(height, 1e-4)
+        # Protect head/face (top 16% of body) and hands/fingers (outer arm tips)
+        is_head = z_rel >= 0.84 and x_rel <= 0.16
+        is_hand = 0.36 <= z_rel <= 0.84 and x_rel >= 0.30
+        # Slight protection on upper torso / chest muscle zone (0.58-0.84)
+        is_chest = 0.58 <= z_rel < 0.84 and x_rel <= 0.18
+        if is_head or is_hand:
+            weight = 0.08  # heavily protected: keeps fine face & finger geometry
+        elif is_chest:
+            weight = 0.55  # moderate protection: preserves pectoral/ab/shoulder contours
+        else:
+            weight = 1.0   # freely decimated
+        group.add([vertex.index], weight, "REPLACE")
+    return group.name
+
+
+def bake_high_to_low_normal(high_obj, low_obj, size: int = 1024) -> bool:
+    """Bakes a tangent-space normal map from the high-poly mesh onto the decimated low-poly mesh (1 sample CPU Cycles),
+    preserving fine face, finger, and muscle detail inside Godot at low triangle counts."""
+    if not low_obj.data.uv_layers:
+        return False
+    material = next((m for m in low_obj.data.materials if m and m.use_nodes), None)
+    if material is None:
+        return False
+    tree = material.node_tree
+    bsdf = next((n for n in tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is None:
+        return False
+
+    img = bpy.data.images.new(name=f"{low_obj.name}_NormalMap", width=size, height=size, alpha=False)
+    img.colorspace_settings.name = "Non-Color"
+
+    tex_node = tree.nodes.new("ShaderNodeTexImage")
+    tex_node.image = img
+    tex_node.select = True
+    tree.nodes.active = tex_node
+
+    scene = bpy.context.scene
+    prev_engine = scene.render.engine
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 1
+    scene.cycles.use_denoising = False
+
+    select_only([high_obj, low_obj], active=low_obj)
+    try:
+        bpy.ops.object.bake(
+            type="NORMAL",
+            use_selected_to_active=True,
+            cage_extrusion=0.025,
+            max_ray_distance=0.06,
+            margin=8,
+            normal_space="TANGENT",
+        )
+        img.pack()
+        normal_node = tree.nodes.new("ShaderNodeNormalMap")
+        normal_node.inputs["Strength"].default_value = 0.85
+        tree.links.new(tex_node.outputs["Color"], normal_node.inputs["Color"])
+        tree.links.new(normal_node.outputs["Normal"], bsdf.inputs["Normal"])
+        return True
+    except Exception as exc:
+        print(f"MODEL STUDIO WARN: normal bake skipped ({exc})")
+        tree.nodes.remove(tex_node)
+        bpy.data.images.remove(img)
+        return False
+    finally:
+        scene.render.engine = prev_engine
+
+
+def decimate(meshes: list, max_triangles: int, height: float = 1.8, protect_details: bool = True, bake_normals: bool = False) -> bool:
     total = triangle_count(meshes)
     if total <= max_triangles:
-        return
+        return False
     ratio = max_triangles / total
+    baked_any = False
     for mesh in meshes:
+        high_copy = None
+        should_bake = bake_normals and total >= max_triangles * 1.4 and bool(mesh.data.uv_layers)
+        if should_bake:
+            high_copy = mesh.copy()
+            high_copy.data = mesh.data.copy()
+            high_copy.name = f"_HighRef_{mesh.name}"
+            bpy.context.collection.objects.link(high_copy)
+
+        group_name = build_detail_mask_group(mesh, height) if protect_details else None
         modifier = mesh.modifiers.new("Decimate", "DECIMATE")
         modifier.ratio = ratio
         modifier.use_collapse_triangulate = True
+        if group_name:
+            modifier.vertex_group = group_name
+            modifier.vertex_group_factor = 1.0
         select_only([mesh])
         bpy.ops.object.modifier_apply(modifier=modifier.name)
+        if group_name and group_name in mesh.vertex_groups:
+            mesh.vertex_groups.remove(mesh.vertex_groups[group_name])
         bpy.ops.object.shade_smooth()
+
+        if high_copy is not None:
+            norm_size = 2048 if max_triangles >= 15000 else 1024
+            if bake_high_to_low_normal(high_copy, mesh, size=norm_size):
+                baked_any = True
+            bpy.data.objects.remove(high_copy, do_unlink=True)
+    return baked_any
 
 
 def normalize(roots: list, meshes: list, height: float, yaw_degrees: float) -> float:
@@ -403,19 +511,30 @@ def main() -> None:
     report = {"triangles_before": triangle_count(meshes)}
     rig_wanted = options["autorig"] == "1"
     had_rig = any(obj.type == "ARMATURE" for obj in imported)
+    protect_details = options.get("protect-details", "1") == "1"
+    bake_normals = options.get("bake-normals", "1") == "1"
+    target_height = float(options["height"])
+    max_tris = int(options["max-triangles"])
+
     if rig_wanted:
         meshes = strip_rig(imported)
-        decimate(meshes, int(options["max-triangles"]))
-    elif not had_rig:
-        decimate(meshes, int(options["max-triangles"]))
     roots = [obj for obj in bpy.data.objects if obj.parent is None]
-    report["scale"] = normalize(roots, meshes, float(options["height"]), float(options["yaw"]))
+    report["scale"] = normalize(roots, meshes, target_height, float(options["yaw"]))
+    report["height"] = round(target_height, 3)
+
     if rig_wanted:
         select_only(meshes)
         bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-        report.update(autorig(meshes, options["skeleton"], float(options["height"]), options.get("bind-pose", "auto")))
+        report["normal_map_baked"] = decimate(meshes, max_tris, height=target_height, protect_details=protect_details, bake_normals=bake_normals)
+        report["detail_protected"] = protect_details
+        report.update(autorig(meshes, options["skeleton"], target_height, options.get("bind-pose", "auto")))
         report["skeleton"] = "standard"
     else:
+        if not had_rig:
+            select_only(meshes)
+            bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+            report["normal_map_baked"] = decimate(meshes, max_tris, height=target_height, protect_details=protect_details, bake_normals=bake_normals)
+            report["detail_protected"] = protect_details
         report["skeleton"] = "own" if had_rig else "none"
     report["triangles_after"] = triangle_count(meshes)
     report["animations"] = sorted(action.name for action in bpy.data.actions)
