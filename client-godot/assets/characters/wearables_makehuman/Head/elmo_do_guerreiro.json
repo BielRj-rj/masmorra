@@ -1,0 +1,22 @@
+{
+	"name": "Elmo do Guerreiro",
+	"slug": "elmo_do_guerreiro",
+	"slot": "Head",
+	"gender": "m",
+	"isHair": false,
+	"hidesBaseSlots": [],
+	"hidesWornSlots": [
+		"Hair"
+	],
+	"report": {
+		"slot": "Head",
+		"triangles_before": 2712,
+		"triangles_after": 2712,
+		"fallback_weighted_vertices": 0,
+		"conformed_vertices": 0,
+		"textures_resized": 1,
+		"unweighted_vertices": 0,
+		"bones": 65,
+		"fit_mode": "slot"
+	}
+}

@@ -1,0 +1,33 @@
+{
+	"name": "Cabelo Raspado",
+	"slug": "cabelo_raspado",
+	"slot": "Hair",
+	"gender": "m",
+	"isHair": true,
+	"hidesBaseSlots": [],
+	"hidesWornSlots": [],
+	"source": {
+		"file": ".sources/packs/8a64b90605a45897.glb",
+		"meshes": "Hair_Buzzed",
+		"sourceBody": "quaternius_male"
+	},
+	"report": {
+		"slot": "Hair",
+		"triangles_before": 830,
+		"triangles_after": 830,
+		"fallback_weighted_vertices": 0,
+		"conformed_vertices": 655,
+		"textures_resized": 3,
+		"unweighted_vertices": 0,
+		"bones": 65,
+		"fit_mode": "rig",
+		"retarget": {
+			"shared_bones": 65,
+			"stretched_bones": 60
+		},
+		"body_difference": {
+			"mean_offset_cm": 2.38,
+			"max_offset_cm": 4.93
+		}
+	}
+}

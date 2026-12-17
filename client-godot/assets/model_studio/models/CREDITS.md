@@ -4,6 +4,12 @@
 |---|---|---|---|
 | `esqueleto_lacaio`, `esqueleto_guerreiro`, `esqueleto_mago`, `esqueleto_ladino` | KayKit Character Pack: Skeletons 1.1 + animações Rig_Medium (General, MovementBasic) | Kay Lousberg (www.kaylousberg.com) | CC0 |
 
+## Candidatos a corpo base (17/12, todos podem ir no git)
+- `heroi_masculino_kaykit_*` (Cavaleiro, Mago, Bárbaro, Ladino, Patrulheiro): **KayKit Adventurers 2.0 FREE**, Kay Lousberg, CC0 (kaylousberg.itch.io/kaykit-adventurers).
+- `base_makehuman_masculina`, `heroi_masculino_makehuman`: montado com **MPFB 2 / MakeHuman** e os pacotes de sistema CC0 (`ferramentas-arte/model-studio/blender/makehuman_base.py`).
+- `heroi_{masculino,feminino}_vroid`: **VRoid Studio** HairSample_Male / HairSample_Female, CC0 segundo a licença gravada no próprio `.vrm` (opengameart.org/content/vroid-studio-cc0-models). Os AvatarSample D–G do mesmo link têm licença própria da pixiv e ficaram de fora.
+- `heroi_{masculino,feminino}_g6`: **Modular RPG Characters**, System G6 (Qoma), CC0 (opengameart.org/content/modular-rpg-characters), vestidos com `ferramentas-arte/base-candidates/g6_dress.py`.
+
 ## Fora do git (licença não permite redistribuir os arquivos)
 
 Podem ir no jogo pronto, inclusive comercial. Como o repositório é público, as pastas estão no `.gitignore`;

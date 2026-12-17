@@ -17,17 +17,18 @@ const REACT_COOLDOWN := 2.5
 const SHOWCASE_ACTIONS := ["attack", "special", "hit"]
 const SHOWN_CATEGORIES := ["common", "elite", "boss", "monster", "npc"]
 
+var per_row: int = PER_ROW
 var creatures: Array[StudioCreature] = []
 var is_complete: bool = false
 var _cooldowns: Dictionary = {} # creature -> seconds until it reacts again
 
 func _ready() -> void:
-	var slugs := showcase_order(StudioCreature.available_slugs()).slice(0, MAX_SHOWN)
+	var slugs := _shown_slugs()
 	var title_sign := _build_sign(not slugs.is_empty())
 	title_sign.position.x = -SPACING * 0.5 - 0.6
 	for index in slugs.size():
 		var creature := StudioCreature.new()
-		creature.position = Vector3((index % PER_ROW) * SPACING, 0.25, (index / PER_ROW) * ROW_SPACING)
+		creature.position = Vector3((index % per_row) * SPACING, 0.25, (index / per_row) * ROW_SPACING)
 		creature.scale = Vector3.ONE * ForgedAnimator.PIXEL_SCALE # same world scale as the 3D hero
 		add_child(creature)
 		var ready_to_show: bool = await creature.setup_in_background(slugs[index])
@@ -39,6 +40,18 @@ func _ready() -> void:
 		_cooldowns[creature] = 0.0
 	is_complete = true
 	all_shown.emit()
+
+## What this showcase stands on its pedestals (a subclass may show other models).
+func _shown_slugs() -> Array[String]:
+	return showcase_order(StudioCreature.available_slugs()).slice(0, MAX_SHOWN)
+
+## The name shown over a pedestal.
+func _label(creature: StudioCreature) -> String:
+	return creature.display_name()
+
+## The sign over the first pedestal.
+func _title(has_models: bool) -> String:
+	return "Bestiário\n(Model Studio)" if has_models else "Bestiário vazio\nCrie monstros e NPCs no Model Studio"
 
 ## The monsters and NPCs, tallest first: the first row stands farthest from the camera, so nobody is hidden.
 static func showcase_order(slugs: Array[String]) -> Array[String]:
@@ -84,7 +97,7 @@ func _add_pedestal(creature: StudioCreature) -> void:
 	pedestal.position = Vector3(at.x, 0.125, at.z)
 	add_child(pedestal)
 	var label := Label3D.new()
-	label.text = creature.display_name()
+	label.text = _label(creature)
 	label.font_size = 30
 	label.outline_size = 8
 	label.modulate = Color(0.75, 0.9, 1.0)
@@ -94,7 +107,7 @@ func _add_pedestal(creature: StudioCreature) -> void:
 
 func _build_sign(has_models: bool) -> Label3D:
 	var title_sign := Label3D.new()
-	title_sign.text = "Bestiário\n(Model Studio)" if has_models else "Bestiário vazio\nCrie monstros e NPCs no Model Studio"
+	title_sign.text = _title(has_models)
 	title_sign.font_size = 34
 	title_sign.outline_size = 10
 	title_sign.modulate = Color(0.6, 0.85, 1.0)

@@ -19,6 +19,7 @@ const CLOSE_UP_TURN_SPEED := 1.8 # rad/s while Z or X is held, zoomed in on the 
 const PLAYABLE_STYLE := "base_3d" # the wardrobe dresses the modular base body
 const ARMORY_POSITION := Vector3(-10.5, 0.0, -7.0) # rack facing the camera (+Z), stands along X
 const BESTIARY_POSITION := Vector3(4.6, 0.0, 6.0) # first pedestal; rows grow toward +x and the camera (+z)
+const BODY_GALLERY_POSITION := Vector3(-15.0, 0.0, -13.5) # every body candidate in one row along the back wall
 const WARDROBE_SPIN_SPEED := 1.1 # rad/s while "Girar o herói" is on
 const WORLD_HALF_EXTENT := 95.0 # hero bounds: the lab plus the style biomes around it
 
@@ -38,6 +39,7 @@ var zoom_before_wardrobe: float = 1.0
 var style_before_wardrobe: String = ""
 var spinning_hero: bool = false
 var bestiary: StudioBestiary
+var body_gallery: BodyGallery
 var armory: WeaponRack
 var weapon_in_reach: String = "" # the armory weapon the hero stands in front of
 var style_biomes: StyleBiomes
@@ -65,6 +67,9 @@ func _ready() -> void:
 	bestiary = StudioBestiary.new()
 	bestiary.position = BESTIARY_POSITION
 	add_child(bestiary)
+	body_gallery = BodyGallery.new()
+	body_gallery.position = BODY_GALLERY_POSITION
+	add_child(body_gallery)
 	_spawn_dummies()
 	_spawn_enemy("slime", Vector3(6.5, 0.0, -2.5))
 	_spawn_enemy("skeleton", Vector3(9.0, 0.0, 2.0))
@@ -514,6 +519,7 @@ func _process(delta: float) -> void:
 	if spinning_hero:
 		hero.set("base_hero_yaw", float(hero.get("base_hero_yaw")) + WARDROBE_SPIN_SPEED * delta)
 	bestiary.react_to(hero.global_position, delta)
+	body_gallery.react_to(hero.global_position, delta)
 	if style_biomes.update(hero.global_position, delta):
 		biome_banner_timer = 3.0
 		hud.call("set_active_biome", style_biomes.current_biome)

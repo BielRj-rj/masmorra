@@ -1,0 +1,16 @@
+{
+  "triangles_before": 27488,
+  "max_texture_size": 2048,
+  "textures_resized": 0,
+  "scale": 0.9528317571913764,
+  "height": 1.78,
+  "normal_map_baked": false,
+  "detail_protected": true,
+  "bones": 65,
+  "bind_pose": "sculpted",
+  "weights": "original",
+  "rig_profile": "mpfb",
+  "skeleton": "standard",
+  "triangles_after": 19994,
+  "animations": []
+}

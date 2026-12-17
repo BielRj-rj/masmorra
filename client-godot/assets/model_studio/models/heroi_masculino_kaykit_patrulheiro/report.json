@@ -1,0 +1,16 @@
+{
+  "triangles_before": 8900,
+  "max_texture_size": 2048,
+  "textures_resized": 0,
+  "scale": 0.659354804482756,
+  "height": 1.5,
+  "normal_map_baked": false,
+  "detail_protected": false,
+  "bones": 65,
+  "bind_pose": "sculpted",
+  "weights": "original",
+  "rig_profile": "kaykit",
+  "skeleton": "standard",
+  "triangles_after": 8900,
+  "animations": []
+}

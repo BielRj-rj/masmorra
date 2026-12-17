@@ -495,3 +495,16 @@
 - **Fora do git:** os 10 modelos que a licença não deixa redistribuir (o Bestiário dele mostra menos monstros), os pacotes originais das
   roupas, os `source.glb` dos modelos `quaternius_*` de consulta e o teste `teste_wrap_quaternius`. Motivos no `.gitignore`.
 - O ramo `v3-quaternius` não foi misturado aqui.
+
+## 17/12 madrugada — Candidatos a corpo base para decidir o estilo de arte (Claude, branch v3-godot, sem commit)
+- **Galeria de corpos** no fundo do laboratório do Mundo 0 (`BodyGallery`, reaproveita o `StudioBestiary`): todos os candidatos lado a lado; chegar perto faz o corpo golpear.
+- **Tecla B** agora passa por 10 corpos (`BodyWardrobe.BODY_VARIANTS`): Realista, Quaternius, MakeHuman, 5 KayKit (chibi), VRoid (anime, sombreamento de desenho) e G6 (PS1, textura pixelada). Os de fora vêm vestidos e não usam o guarda-roupa.
+- **Model Studio:**
+  - `original_rig.py` virou perfis de esqueleto (`RIG_PROFILES`): Character Creator, MPFB `game_engine`, KayKit Rig_Medium, System G6 e VRM. Todos passam para o esqueleto UAL mantendo os pesos do autor.
+  - `POST /api/player-base` aceita `"dressed": true` (não corta em slots nem reajusta roupas). Variantes novas em `BASE_VARIANTS`.
+  - `split_body_slots.py` exporta sem gravar a pose de escultura como repouso (o corpo MakeHuman ficava de braços cruzados).
+  - `process_model.py` aplica as shape keys sem o operador (falhava nos rostos VRM).
+  - `blender/makehuman_base.py` monta o corpo MakeHuman careca com o MPFB.
+- Pacotes baixados em `/mnt/Storage/masmorra-tools/cc0-packs/` (`kaykit-adventurers`, `vroid-cc0-samples`, `systemg6-modular-rpg-characters`, `dezrasdragons-voxel-kit`). O voxel não entrou: o rig dele é cru demais.
+- Material de comparação: `/mnt/Storage/masmorra-tools/comparacao-bases/v2/`.
+- O dono vai decidir o estilo e depois **zerar o projeto** e recomeçar a partir dele.

@@ -1,0 +1,33 @@
+{
+	"name": "Camponês Torso",
+	"slug": "campones_torso",
+	"slot": "Torso",
+	"gender": "m",
+	"isHair": false,
+	"hidesBaseSlots": [],
+	"hidesWornSlots": [],
+	"source": {
+		"file": ".sources/packs/6a21c336a37a3ebe.glb",
+		"meshes": "Male_Peasant_Body,Male_Peasant_Arms",
+		"sourceBody": "quaternius_male"
+	},
+	"report": {
+		"slot": "Torso",
+		"triangles_before": 4768,
+		"triangles_after": 4768,
+		"fallback_weighted_vertices": 0,
+		"conformed_vertices": 0,
+		"textures_resized": 3,
+		"unweighted_vertices": 0,
+		"bones": 65,
+		"fit_mode": "rig",
+		"retarget": {
+			"shared_bones": 65,
+			"stretched_bones": 59
+		},
+		"body_difference": {
+			"mean_offset_cm": 2.23,
+			"max_offset_cm": 6.3
+		}
+	}
+}

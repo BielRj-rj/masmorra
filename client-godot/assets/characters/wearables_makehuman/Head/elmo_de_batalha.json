@@ -1,0 +1,22 @@
+{
+	"name": "Elmo de Batalha",
+	"slug": "elmo_de_batalha",
+	"slot": "Head",
+	"gender": "m",
+	"isHair": false,
+	"hidesBaseSlots": [],
+	"hidesWornSlots": [
+		"Hair"
+	],
+	"report": {
+		"slot": "Head",
+		"triangles_before": 3500,
+		"triangles_after": 3500,
+		"fallback_weighted_vertices": 0,
+		"conformed_vertices": 103,
+		"textures_resized": 1,
+		"unweighted_vertices": 0,
+		"bones": 65,
+		"fit_mode": "slot"
+	}
+}

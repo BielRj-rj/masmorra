@@ -86,13 +86,25 @@ func setup(slug: String) -> bool:
 	return true
 
 ## Light travels through skin: the side away from the sun keeps a warm tone instead of turning grey or purple.
+## A body whose meta.json "style" is "toon" (anime) is cel-shaded instead; "retro" (PS1-era) keeps its texels sharp.
 func _warm_skin_shadows() -> void:
+	var style := str(creature.meta.get("style", "realistic"))
 	for mesh: MeshInstance3D in creature.rig.skeleton.find_children("*", "MeshInstance3D", false, false):
 		for surface in mesh.mesh.get_surface_count():
 			var material := mesh.mesh.surface_get_material(surface) as BaseMaterial3D
-			if material != null:
-				material.backlight_enabled = true
-				material.backlight = SKIN_GLOW
+			if material == null:
+				continue
+			match style:
+				"toon":
+					material.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+					material.specular_mode = BaseMaterial3D.SPECULAR_TOON
+					material.backlight_enabled = false
+				"retro":
+					material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+					material.roughness = 1.0
+				_:
+					material.backlight_enabled = true
+					material.backlight = SKIN_GLOW
 
 ## Puts on exactly this outfit (slot -> slug); slots left out are bare. Unknown pieces are skipped.
 func dress(outfit: Dictionary) -> void:
