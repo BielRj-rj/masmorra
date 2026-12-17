@@ -1,7 +1,7 @@
 extends Control
 
-## Tela de Criação & Customização de Personagem 3D: o corpo base semi-realista (chr_player_base_{m,f}.glb, o mesmo
-## PlayerBody do jogo) com cabelo, cor do cabelo e roupa inicial vindos das peças do Model Studio (BodyWardrobe).
+## Tela de Criação & Customização de Personagem 3D: o mesmo PlayerBody do jogo, com cabelo e traje. O herói é o corpo
+## planar (PlayerBody.PLANAR_OUTFITS); a heroína ainda usa a base antiga, com as peças do Model Studio (BodyWardrobe).
 ## O caminho antigo Quaternius CC0 continua no código para saves antigos, mas não é mais oferecido.
 
 const AuraHex := preload("res://scripts/data/aura_hexagon.gd")
@@ -16,7 +16,8 @@ var stage_camera: Camera3D
 var preview_node: Node3D = null
 var preview_creature: StudioCreature = null
 var preview_live_hero: LiveHeroModel = null
-var preview_body: PlayerBody = null # the semi-realistic hero, the same body the game plays, dressed
+var preview_body: PlayerBody = null # the same body the game plays, dressed
+var hair_color_box: VBoxContainer # hidden for the planar body: its neutral hair has one colour for now
 var hair_box: VBoxContainer # hair choices: the Model Studio Hair wearables fitted to the chosen body
 var outfit_box: VBoxContainer # starting outfit choices: the wearable sets fitted to the chosen body
 var wearable_gender: String = ""
@@ -75,7 +76,7 @@ func _build_ui() -> void:
 	var header := HBoxContainer.new()
 	root_v.add_child(header)
 	var title := Label.new()
-	title.text = "CRIAÇÃO DE PERSONAGEM 3D · Estilizado (Quaternius) ou Semi-Realista (Tripo/Meshy)"
+	title.text = "CRIAÇÃO DE PERSONAGEM"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", 20)
 	title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.58))
@@ -225,14 +226,16 @@ func _build_ui() -> void:
 	name_input.placeholder_text = "Nome do seu herói"
 	name_row.add_child(name_input)
 
-	# The playable hero is the semi-realistic modular body; the Quaternius pack is no longer offered (its code stays
-	# for the old saves and the Lobby's art-style switch).
+	# The playable hero is PlayerBody; the older "quaternius" pieces model is no longer offered (its code stays for the
+	# old saves and the Lobby's art-style switch).
 	GameState.avatar_config["model_pack"] = "realistic"
 	_add_option_group(mid_v, "Gênero do Personagem", "body", AuraHex.BODIES)
 	_add_option_group(mid_v, "Estilo de Arma Inicial", "weapon", AuraHex.WEAPONS)
 	hair_box = VBoxContainer.new()
 	mid_v.add_child(hair_box)
-	_add_option_group(mid_v, "Cor do Cabelo", "hair_color", AuraHex.HAIR_COLORS)
+	hair_color_box = VBoxContainer.new()
+	mid_v.add_child(hair_color_box)
+	_add_option_group(hair_color_box, "Cor do Cabelo", "hair_color", AuraHex.HAIR_COLORS)
 	outfit_box = VBoxContainer.new()
 	mid_v.add_child(outfit_box)
 
@@ -358,6 +361,7 @@ func _build_3d_stage() -> void:
 
 	stage_pivot = Node3D.new()
 	stage_vp.add_child(stage_pivot)
+	stage_vp.add_child(PlanarMatte.over(stage_vp))
 
 	stage_camera = Camera3D.new()
 	stage_camera.fov = 34.0
@@ -414,7 +418,8 @@ func _ensure_preview_model() -> void:
 			else:
 				model_meta_label.text = "Quaternius CC0 Masculino · base.glb (Guarda-Roupas) · rig UAL nativo 65 ossos"
 	else:
-		var slug := "heroi_feminino" if body_id == "female" else "heroi_masculino"
+		var gender := BodyWardrobe.gender_of(body_id)
+		var slug := PlayerBody.model_slug(gender, PlayerBody.variant_for(gender))
 		var body := PlayerBody.new()
 		stage_pivot.add_child(body)
 		if body.setup(slug):
@@ -424,8 +429,7 @@ func _ensure_preview_model() -> void:
 			preview_creature.play(current_action)
 			var tris := int(body.creature.report.get("triangles_after", 0))
 			var h := float(body.creature.meta.get("height", 1.78))
-			var fname := "chr_player_base_f.glb" if body_id == "female" else "chr_player_base_m.glb"
-			model_meta_label.text = "Semi-Realista · %s · %.2fm · %d tris · roupas e cabelos do Model Studio" % [fname, h, tris]
+			model_meta_label.text = "%s · %.2f m · %d triângulos sem roupa" % [str(body.creature.meta.get("name", slug)), h, tris]
 		else:
 			body.queue_free()
 			model_meta_label.text = "Importe um .glb do Tripo P2.0 / Meshy no Model Studio e clique em 'Base Masc./Fem. (Godot)'"
@@ -483,8 +487,9 @@ func _randomize() -> void:
 	GameState.avatar_config["aura_index"] = randi() % AuraHex.AURAS.size()
 	GameState.avatar_config["aura_color"] = AuraHex.AURA_COLORS[randi() % AuraHex.AURA_COLORS.size()]["id"]
 	GameState.avatar_config["hair_color"] = AuraHex.HAIR_COLORS[randi() % AuraHex.HAIR_COLORS.size()]["id"]
+	GameState.planar_outfit = PlayerBody.PLANAR_OUTFITS.keys().pick_random()
 	var gender := BodyWardrobe.gender_of(str(GameState.avatar_config["body"]))
-	var hairs: Array = BodyWardrobe.pieces_for(gender).get("Hair", [])
+	var hairs: Array = BodyWardrobe.pieces_for(gender, PlayerBody.variant_for(gender)).get("Hair", [])
 	var outfit := BodyWardrobe.starter_outfit(gender)
 	if not hairs.is_empty() and randi() % (hairs.size() + 1) > 0:
 		outfit["Hair"] = hairs[randi() % hairs.size()]["slug"]
@@ -503,12 +508,20 @@ func _rebuild_wearable_options(gender: String) -> void:
 	for box: VBoxContainer in [hair_box, outfit_box]:
 		for child in box.get_children():
 			child.queue_free()
-	var hair_flow := _wearable_group(hair_box, "Cabelo (troque a cor abaixo)")
+	var variant := PlayerBody.variant_for(gender)
+	var is_planar := variant == PlayerBody.PLANAR_VARIANT
+	hair_color_box.visible = not is_planar
+	var hair_flow := _wearable_group(hair_box, "Cabelo" if is_planar else "Cabelo (troque a cor abaixo)")
 	_wearable_button(hair_flow, "hair", "", "Careca", func() -> void: GameState.worn_wearables.erase("Hair"))
-	for piece: Dictionary in BodyWardrobe.pieces_for(gender).get("Hair", []):
+	for piece: Dictionary in BodyWardrobe.pieces_for(gender, variant).get("Hair", []):
 		var slug := str(piece["slug"])
 		_wearable_button(hair_flow, "hair", slug, str(piece["name"]), func() -> void: GameState.worn_wearables["Hair"] = slug)
 	var outfit_flow := _wearable_group(outfit_box, "Roupa Inicial")
+	if is_planar:
+		var names := PlayerBody.outfit_names()
+		for id: String in names:
+			_wearable_button(outfit_flow, "outfit", id, names[id], func() -> void: GameState.planar_outfit = id)
+		return
 	var sets := BodyWardrobe.outfit_sets(gender)
 	for set_name: String in sets:
 		var outfit: Dictionary = sets[set_name]
@@ -545,6 +558,8 @@ func _wearable_button(flow: HFlowContainer, group: String, choice: String, label
 
 ## The outfit set now worn (without the hair), or "" for underwear only / a mix.
 func _worn_outfit_set() -> String:
+	if PlayerBody.variant_for(wearable_gender) == PlayerBody.PLANAR_VARIANT:
+		return GameState.planar_outfit
 	var worn := GameState.worn_wearables.duplicate()
 	worn.erase("Hair")
 	var sets := BodyWardrobe.outfit_sets(wearable_gender)
@@ -559,6 +574,7 @@ func _refresh_preview() -> void:
 	if preview_body != null:
 		preview_body.set_weapon(str(GameState.avatar_config.get("weapon", WeaponKits.DEFAULT_WEAPON)), GameState.weapon_skins)
 		preview_body.set_hair_color(AuraHex.find_by_id(AuraHex.HAIR_COLORS, str(GameState.avatar_config.get("hair_color", "brown")))["color"])
+		preview_body.planar_outfit = GameState.planar_outfit
 		preview_body.dress(GameState.worn_wearables)
 	_refresh_nen_material()
 
@@ -568,13 +584,11 @@ func _refresh_preview() -> void:
 
 	var wpn := AuraHex.find_by_id(AuraHex.WEAPONS, str(GameState.avatar_config.get("weapon", "wpn_sword")))
 	var tipo := "Corpo-a-Corpo (Corte)" if bool(wpn["melee"]) else "Distância (Projétil)"
-	var pack_lbl := "Quaternius CC0 (Guarda-Roupas)" if str(GameState.avatar_config.get("model_pack", "realistic")) == "quaternius" else "Semi-Realista (Tripo/Meshy)"
 	var corpo := "Feminino" if str(GameState.avatar_config.get("body", "male")) == "female" else "Masculino"
-	aura_info_label.text = "%s (%s)\n%s\n\nOpção 3D: %s · %s\nArma: %s · %s\nBônus: Dano %.0f%% · Vel %.0f%% · Crít +%d%%" % [
+	aura_info_label.text = "%s (%s)\n%s\n\nCorpo: %s\nArma: %s · %s\nBônus: Dano %.0f%% · Vel %.0f%% · Crít +%d%%" % [
 		str(aura["name"]),
 		str(aura["short"]),
 		str(aura["desc"]),
-		pack_lbl,
 		corpo,
 		str(wpn["label"]),
 		tipo,

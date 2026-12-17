@@ -1,0 +1,21 @@
+{
+  "slots": {
+    "Head": 2898,
+    "Hair": 268,
+    "Torso": 2650,
+    "Hands": 3338,
+    "Legs": 2352,
+    "Feet": 1328
+  },
+  "hair_faces": 268,
+  "scalp_faces": 268,
+  "bald_base": true,
+  "crown_dark_fraction": 0.0,
+  "shape_keys": [
+    "BroadShoulders",
+    "Cheekbones",
+    "JawStrong",
+    "Muscular",
+    "Slim"
+  ]
+}

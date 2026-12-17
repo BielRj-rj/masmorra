@@ -3,10 +3,12 @@ extends CanvasLayer
 ## Wardrobe in Mundo 0: dresses the playable base body. Each slot (Tronco, Pernas, Pés...) shows the pieces fitted
 ## to the body's base (BodyWardrobe) and "Nenhum"; one piece per slot. Every piece is its own .glb bound to the
 ## body's skeleton, so this is also the live test of the modular wearable pipeline.
+## The planar body wears whole outfits (PlayerBody.PLANAR_OUTFITS): given their names, the panel offers those instead.
 
 signal wearable_chosen(slot: String, slug: String)
 signal weapon_skin_chosen(kind: String, slug: String)
 signal outfit_chosen(outfit: Dictionary)
+signal planar_outfit_chosen(id: String)
 signal spin_toggled(spinning: bool)
 signal closed
 
@@ -14,6 +16,8 @@ const ACCENT := Color(0.95, 0.74, 0.42)
 const NONE_LABEL := "Nenhum"
 
 var gender: String = "m"
+var outfit_names: Dictionary = {} # PlayerBody.PLANAR_OUTFITS id -> name; empty: pieces slot by slot
+var outfit_buttons: Dictionary = {} # PlayerBody.PLANAR_OUTFITS id -> Button
 var choice_buttons: Dictionary = {} # slot -> {slug ("" = none) -> Button}
 var skin_buttons: Dictionary = {} # weapon kind -> {slug ("" = built-in model) -> Button}
 var panel: PanelContainer
@@ -39,7 +43,7 @@ func _ready() -> void:
 	title.add_theme_color_override("font_color", ACCENT)
 	column.add_child(title)
 	var subtitle := Label.new()
-	subtitle.text = "Roupas feitas para o seu corpo base.\nUma peça por parte do corpo."
+	subtitle.text = "Roupas feitas para o seu corpo base." + ("\nUma peça por parte do corpo." if outfit_names.is_empty() else "")
 	subtitle.add_theme_font_size_override("font_size", 12)
 	subtitle.add_theme_color_override("font_color", Color(0.75, 0.75, 0.82))
 	column.add_child(subtitle)
@@ -54,8 +58,13 @@ func _ready() -> void:
 	slots.add_theme_constant_override("separation", 6)
 	scroll.add_child(slots)
 
-	var pieces := BodyWardrobe.pieces_for(gender)
-	if pieces.is_empty():
+	var pieces := BodyWardrobe.pieces_for(gender) if outfit_names.is_empty() else {}
+	if not outfit_names.is_empty():
+		_heading(slots, "Traje")
+		var group := ButtonGroup.new()
+		for id: String in outfit_names:
+			outfit_buttons[id] = _choice(slots, group, outfit_names[id], planar_outfit_chosen.emit.bind(id))
+	elif pieces.is_empty():
 		var empty := Label.new()
 		empty.text = "Ainda não há roupas para este corpo.\nCrie no Model Studio (aba Roupas)."
 		empty.add_theme_font_size_override("font_size", 13)
@@ -80,6 +89,7 @@ func _ready() -> void:
 
 	column.add_child(HSeparator.new())
 	var bulk_row := HBoxContainer.new()
+	bulk_row.visible = outfit_names.is_empty()
 	bulk_row.add_theme_constant_override("separation", 6)
 	column.add_child(bulk_row)
 	bulk_row.add_child(_button("Roupa inicial", func() -> void: outfit_chosen.emit(BodyWardrobe.starter_outfit(gender))))
@@ -97,6 +107,11 @@ func show_worn(outfit: Dictionary) -> void:
 		var buttons: Dictionary = choice_buttons[slot]
 		var slug := str(outfit.get(slot, ""))
 		(buttons.get(slug, buttons[""]) as Button).set_pressed_no_signal(true)
+
+## Marks the outfit worn without emitting planar_outfit_chosen.
+func show_outfit(id: String) -> void:
+	if outfit_buttons.has(id):
+		(outfit_buttons[id] as Button).set_pressed_no_signal(true)
 
 ## Marks the chosen weapon models (kind -> slug) without emitting weapon_skin_chosen.
 func show_weapon_skins(skins: Dictionary) -> void:

@@ -56,18 +56,18 @@ func _ready() -> void:
 	_expect(vfx.aura_id == str(AuraHex.get_aura(AuraHex.AURAS.size() - 1)["id"]) and _all_layers_colored(vfx, Color.html("#59e38a")), "another color keeps the shape")
 
 	# Ten / Ren.
-	_expect(is_equal_approx(vfx.level, NenAuraVfx.RELAXED_LEVEL) and float(vfx.overlay_material.get_shader_parameter("intensity")) == 0.0, "relaxed: quiet aura, clean body (Ten)")
+	_expect(is_equal_approx(vfx.level, body.resting_aura_level()) and float(vfx.overlay_material.get_shader_parameter("intensity")) == 0.0, "relaxed: quiet aura, clean body (Ten)")
 	await _press(KEY_R)
 	_expect(is_equal_approx(vfx.level, NenAuraVfx.COMBAT_LEVEL) and float(vfx.overlay_material.get_shader_parameter("intensity")) > 0.1, "weapon drawn: the aura flares (Ren)")
 	_expect(vfx.layers.all(func(layer: GPUParticles3D) -> bool: return layer.emitting and is_equal_approx(layer.amount_ratio, 1.0)), "Ren: every layer at full flow")
-	var helmets: Array = BodyWardrobe.pieces_for("m").get("Head", [])
+	var helmets: Array = BodyWardrobe.pieces_for("m", body.variant).get("Head", [])
 	if not helmets.is_empty():
 		body.wear("Head", str(helmets[0]["slug"]))
 		var helmet_mesh: MeshInstance3D = body.worn["Head"]["meshes"][0]
 		_expect(helmet_mesh.material_overlay == vfx.overlay_material, "a piece put on gets the aura rim too")
 		body.wear("Head", "")
 	await _press(KEY_R)
-	_expect(is_equal_approx(vfx.level, NenAuraVfx.RELAXED_LEVEL), "putting the weapon away calms the aura")
+	_expect(is_equal_approx(vfx.level, body.resting_aura_level()), "putting the weapon away calms the aura")
 
 	# The creator: the player picks the color.
 	world.queue_free()

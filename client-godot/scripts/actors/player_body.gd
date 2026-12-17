@@ -22,7 +22,7 @@ const RELAXED_DASH_ACTION := "dodge"
 const HEAVY_HIT_ACTION := "knockback"
 const LIGHT_HIT_ACTIONS: Array[String] = ["hit", "hit_head"]
 const GESTURES: Array[String] = ["interact", "pick_up"]
-## Base slots whose skin is removed where clothes cover it (the head and scalp keep theirs: faces show through visors).
+## Base slots whose skin is removed where clothes cover it (the head keeps its own, tucked in at the collar: faces show through visors).
 const SKIN_CULLED_SLOTS: Array[String] = ["Torso", "Hands", "Legs", "Feet"]
 ## Gaits, slowest first. Each has a meta.json "groundSpeed" (model m/s): the speed at which its planted foot stays
 ## still on the ground. The gait closest to the body's real speed plays, sped up or slowed down to match it exactly
@@ -48,8 +48,88 @@ var weapon_id: String = ""
 var weapon_skins: Dictionary = {}
 var kit: Dictionary = {}
 var pieces: Array[WeaponPiece] = []
+const BLOCK_COLOR := "block_color" # mesh metadata: the flat colour PlanarMatte paints it with
+const TRIM_COLOR := "trim_color" # mesh metadata: the colour of its collar, laces and cuffs
+const SASH_COLOR := "sash_color" # mesh metadata: the colour of its waist sash
+const SURFACE := "surface" # mesh metadata: its material, one of PlanarMatte.SURFACES
+const LEATHER_COLOR := "leather_color" # mesh metadata: the colour of its leather parts (rough in the ORM map, not cloth)
+const METAL_COLOR := "metal_color" # mesh metadata: the colour of its buckles and plates
+const SLOT_SURFACES := {"Feet": "leather", "Hands": "leather", "Accessory": "leather", "Hair": "hair"} # the other clothes are cloth
+const PIECES_WITHOUT_LEATHER: Array[String] = ["campones_torso", "campones_legs"] # cloth as smooth as leather in their ORM map
+const PLANAR_VARIANT := "planar"
+## The outfits of the planar body (planar_variant.sh, planar_loose_parts.sh): it wears one of them whatever the hero has on (key O in Mundo 0,
+## the wardrobe, the character creator). Colour blocks are never near black, so their lit planes show; the sun lifts them on screen under the
+## "Planar" light (the peasant tunic shows as #2B4B6E, its trims as natural linen, the sash as a sober crimson).
+## "leather" paints the parts the texture marks as leather (belts, straps, bracers, boots), "metal" the buckles,
+## "gloves" the hands, "trim" the laces and cuffs of a torso with a sash. "rigid" hangs unskinned armour on bones:
+## {"model": RIGID_FOLDER file, "bone" it follows, "joint" it sits on (a plate that followed the arm would turn to the
+## back when it rises), "size", "tilt": degrees turned around the body's front axis in the rest T-pose}.
+## "hair" replaces the neutral cut. The outfits from "wayfarer" on mix loose parts of the peasant and the ranger.
+const PLANAR_OUTFITS := {
+	"peasant": {
+		"name": "Camponês",
+		"clothes": {"Torso": "campones_torso", "Legs": "campones_legs", "Feet": "campones_feet"},
+		"colors": {"Torso": Color("19324F"), "Legs": Color("2B323D"), "Feet": Color("1E2228")},
+		"sash": Color("6B2824"),
+	},
+	"ranger": {
+		"name": "Patrulheiro",
+		"clothes": {"Torso": "ranger_vest", "Accessory": "ranger_harness", "Hands": "ranger_bracers", "Legs": "patrulheiro_legs", "Feet": "ranger_boots"},
+		"colors": {"Torso": Color("2B372C"), "Accessory": Color("3A2A1F"), "Hands": Color("3A2A1F"), "Legs": Color("26282B"), "Feet": Color("3A2A1F")},
+		"leather": Color("3A2A1F"),
+		"metal": Color(0.34, 0.35, 0.37),
+		"gloves": Color("2B1E16"),
+	},
+	"wayfarer": {
+		"name": "Viajante",
+		"clothes": {"Torso": "campones_torso", "Hands": "ranger_bracers", "Legs": "patrulheiro_legs", "Feet": "ranger_boots"},
+		"colors": {"Torso": Color("2C2F34"), "Hands": Color("241F1C"), "Legs": Color("252E39"), "Feet": Color("241F1C")},
+		"sash": Color("3A2A1F"),
+		"trim": Color("5C6166"),
+		"leather": Color("241F1C"),
+		"metal": Color("5A6067"),
+		"gloves": Color("241F1C"),
+	},
+	"scout": {
+		"name": "Batedor",
+		"hair": "cabelo_raspado", # the neutral cut is taller than the hood
+		"clothes": {"Head": "ranger_hood", "Torso": "ranger_vest", "Hands": "ranger_bracers", "Legs": "campones_legs", "Feet": "ranger_boots"},
+		"colors": {"Head": Color("2F3020"), "Torso": Color("3A3B25"), "Hands": Color("3F2C1E"), "Legs": Color("2B2D30"), "Feet": Color("3F2C1E")},
+		"leather": Color("3F2C1E"),
+		"metal": Color("4B5056"),
+	},
+	"sentinel": {
+		"name": "Sentinela",
+		"clothes": {"Torso": "ranger_vest", "Accessory": "ranger_belts", "Hands": "ranger_bracers", "Legs": "patrulheiro_legs", "Feet": "ranger_boots"},
+		"colors": {"Torso": Color("26333F"), "Accessory": Color("241F1C"), "Hands": Color("241F1C"), "Legs": Color("26282B"), "Feet": Color("241F1C")},
+		"leather": Color("241F1C"),
+		"metal": Color("5A6067"),
+		"gloves": Color("241F1C"),
+		"rigid": [
+			{"model": "steel_pauldron_l", "bone": "clavicle_l", "joint": "upperarm_l", "size": 0.8, "tilt": -15.0},
+			{"model": "steel_pauldron_r", "bone": "clavicle_r", "joint": "upperarm_r", "size": 0.8, "tilt": 15.0},
+		],
+	},
+}
+const RIGID_FOLDER := "res://assets/characters/rigid_pieces"
+const PLANAR_HAIR_COLOR := Color("33251D")
+const PLANAR_LIGHT_TRIM := Color("9B927C")
+const PLANAR_DARK_TRIM := Color("2A2622")
+const PLANAR_PALE_CLOTH := 0.45 # a torso brighter than this takes the dark trim
+const PLANAR_BROWS := Color("5A3B2A") # shows as dark brown (#3A2C24) under the brow ridge, near the hair's tone
+const BROWS_MESH := "Eyebrows"
+const HANDS_MESH := "Slot_Hands"
+const HEAD_MESH := "Slot_Head"
+const SCALP_MESH := "Slot_Hair" # the base's own short hair, under the worn cut
+const TUCKED_MESHES: Array[String] = ["Slot_Head", "Slot_Torso", "Slot_Hands"] # they come out of the shirt's collar and cuffs
+const TUCKING_SLOTS := ["Torso", "Hands"] # the shirt and the bracers they go under
+const PLANAR_HAIR := "cabelo_repartido" # neutral short cut, a base for the character creator
+var planar_outfit: String = "peasant" # PLANAR_OUTFITS id
+var _own_hair: String = "" # the planar body's chosen cut, which some outfits replace while worn
+var outfit_colors: Dictionary = {} # slot -> colour replacing the outfit's own (the temple's rivals)
 const SKIN_GLOW := Color(0.2, 0.09, 0.065)
 var sockets: Dictionary = {} # bone name -> BoneAttachment3D
+var rigid_pieces: Array[Node3D] = [] # the outfit's unskinned armour, each on its bone's socket
 var in_combat := false
 var combo_step := 0
 var _weapon_visible := true
@@ -59,12 +139,24 @@ var _light_hits := 0 # light flinches so far, to alternate chest and head
 var gait: String = "" # the locomotion action now chosen ("" = standing)
 var gait_rate: float = 1.0 # playback multiplier that matches the gait to the real speed
 var gender: String = "m" # which base the wearables must be fitted to
-var variant: String = "" # which body of that gender (BodyWardrobe.BODY_VARIANTS)
+var variant: String = "" # which body of that gender (variant_for)
 var worn: Dictionary = {} # slot -> {"piece": BodyWardrobe entry, "meshes": Array[MeshInstance3D]}
 var hair_color: Color = Color(0.55, 0.34, 0.22) # applied to any Hair wearable (hair_tint.gdshader)
-var _uncovered_skin: Dictionary = {} # body Slot mesh -> its mesh before CoveredSkin removed the covered skin
+var _uncovered_skin: Dictionary = {} # body Slot or hair mesh -> its mesh before CoveredSkin changed it
 
 const HAIR_TINT_SHADER := preload("res://shaders/hair_tint.gdshader")
+
+## The variant every hero of that gender plays: the Quaternius body in the planar style. There is no female one yet, so
+## she keeps the main base.
+static func variant_for(body_gender: String) -> String:
+	return PLANAR_VARIANT if model_slug(body_gender, PLANAR_VARIANT) != model_slug(body_gender) else ""
+
+## PLANAR_OUTFITS id -> name, for menus.
+static func outfit_names() -> Dictionary:
+	var names := {}
+	for id: String in PLANAR_OUTFITS:
+		names[id] = PLANAR_OUTFITS[id]["name"]
+	return names
 
 ## The model of the playable body of that gender and variant; the main base when that variant was not made.
 static func model_slug(body_gender: String, body_variant: String = "") -> String:
@@ -82,6 +174,8 @@ func setup(slug: String) -> bool:
 		creature = null
 		return false
 	_warm_skin_shadows()
+	if variant == PLANAR_VARIANT:
+		_tint_brows()
 	set_weapon(WeaponKits.DEFAULT_WEAPON)
 	return true
 
@@ -106,22 +200,108 @@ func _warm_skin_shadows() -> void:
 					material.backlight_enabled = true
 					material.backlight = SKIN_GLOW
 
+## The author's brows are near white, meant to be tinted with the hair. In shade they would read as black at its colour.
+func _tint_brows() -> void:
+	for brows: MeshInstance3D in find_children(BROWS_MESH, "MeshInstance3D", true, false):
+		brows.set_meta(BLOCK_COLOR, PLANAR_BROWS)
+		brows.set_meta(SURFACE, "brows")
+
+## slot -> block colour of everything the planar body wears.
+func _planar_colors() -> Dictionary:
+	return {"Hair": PLANAR_HAIR_COLOR}.merged(PLANAR_OUTFITS[planar_outfit]["colors"], true).merged(outfit_colors, true)
+
+func _paint_blocks(mesh: MeshInstance3D, slot: String, slug: String) -> void:
+	var look: Dictionary = PLANAR_OUTFITS[planar_outfit]
+	var cloth: Color = _planar_colors()[slot]
+	mesh.set_meta(BLOCK_COLOR, cloth)
+	mesh.set_meta(SURFACE, SLOT_SURFACES.get(slot, "cloth"))
+	if slot == "Torso" and look.has("sash"):
+		mesh.set_meta(TRIM_COLOR, look.get("trim", PLANAR_DARK_TRIM if cloth.get_luminance() > PLANAR_PALE_CLOTH else PLANAR_LIGHT_TRIM))
+		mesh.set_meta(SASH_COLOR, look["sash"])
+	if look.has("leather") and slot != "Hair" and not slug in PIECES_WITHOUT_LEATHER:
+		mesh.set_meta(LEATHER_COLOR, look["leather"])
+	if look.has("metal") and slot != "Hair":
+		mesh.set_meta(METAL_COLOR, look["metal"])
+
+## Dresses the planar body in another of PLANAR_OUTFITS (the hair stays).
+func set_planar_outfit(id: String) -> void:
+	if not PLANAR_OUTFITS.has(id):
+		return
+	planar_outfit = id
+	if variant == PLANAR_VARIANT:
+		dress({"Hair": _own_hair} if _own_hair != "" else {})
+
+## Level of the Nen aura with the weapon put away. Its additive wisps drift in front of the body and read as light
+## blue scratches over the planar body's flat colours, so that one is clean until it fights.
+func resting_aura_level() -> float:
+	return 0.0 if variant == PLANAR_VARIANT else NenAuraVfx.RELAXED_LEVEL
+
 ## Puts on exactly this outfit (slot -> slug); slots left out are bare. Unknown pieces are skipped.
-func dress(outfit: Dictionary) -> void:
+func dress(chosen: Dictionary) -> void:
+	var outfit := chosen
+	if variant == PLANAR_VARIANT:
+		_own_hair = chosen.get("Hair", "")
+		outfit = PLANAR_OUTFITS[planar_outfit]["clothes"].duplicate()
+		if chosen.has("Hair"):
+			var cut := _own_hair if not BodyWardrobe.find(gender, "Hair", _own_hair, variant).is_empty() else PLANAR_HAIR
+			outfit["Hair"] = PLANAR_OUTFITS[planar_outfit].get("hair", cut)
+	var changed := false
 	for slot: String in worn.keys():
 		if not outfit.has(slot):
-			wear(slot, "")
+			changed = _put_on(slot, "") or changed
 	for slot: String in outfit:
-		wear(slot, str(outfit[slot]))
+		changed = _put_on(slot, str(outfit[slot])) or changed
+	if changed: # once for the whole outfit: finding the covered skin takes most of the time
+		_update_hidden_slots()
+		outfit_changed.emit()
+	if variant == PLANAR_VARIANT:
+		_glove_hands()
+		_hang_rigid_pieces(PLANAR_OUTFITS[planar_outfit].get("rigid", []))
+
+## The outfit's armour plates: each follows one bone as it is, without skinning.
+func _hang_rigid_pieces(specs: Array) -> void:
+	for piece in rigid_pieces:
+		piece.queue_free()
+	rigid_pieces.clear()
+	var skeleton := creature.rig.skeleton
+	for spec: Dictionary in specs:
+		var bone: String = spec["bone"]
+		var piece := (load(RIGID_FOLDER.path_join(spec["model"] + ".glb")) as PackedScene).instantiate() as Node3D
+		var tilt := Basis(Vector3.BACK, deg_to_rad(float(spec.get("tilt", 0.0))))
+		var at_joint := Transform3D(tilt.scaled(Vector3.ONE * float(spec.get("size", 1.0))), skeleton.get_bone_global_rest(skeleton.find_bone(spec["joint"])).origin)
+		piece.transform = skeleton.get_bone_global_rest(skeleton.find_bone(bone)).affine_inverse() * at_joint
+		for mesh: MeshInstance3D in piece.find_children("*", "MeshInstance3D", true, false):
+			mesh.set_layer_mask_value(LightingStyles.CHARACTER_LAYER, true)
+		_socket(skeleton, bone).add_child(piece)
+		rigid_pieces.append(piece)
+
+## An outfit with "gloves" paints the body's own hands as leather: their fingers are modelled, unlike the flat block
+## the ranger's piece brings (planar_loose_parts.sh cuts it off). The cuff is hidden under the bracer.
+func _glove_hands() -> void:
+	var look: Dictionary = PLANAR_OUTFITS[planar_outfit]
+	for hands: MeshInstance3D in find_children(HANDS_MESH, "MeshInstance3D", true, false):
+		if look.has("gloves"):
+			hands.set_meta(BLOCK_COLOR, look["gloves"])
+			hands.set_meta(SURFACE, "leather")
+		else:
+			hands.remove_meta(BLOCK_COLOR)
+			hands.remove_meta(SURFACE)
+		get_tree().call_group(PlanarMatte.GROUP, "repaint", hands)
 
 ## Binds a wearable on the body's skeleton in that slot ("" takes the slot off). The base stays visible under the
 ## piece (fit_wearable.py conforms it out of the skin) except the base slots it hides (hair hides the bald cap); a
 ## helmet also hides the worn hair, which comes back when the helmet is taken off.
 func wear(slot: String, slug: String) -> void:
+	if _put_on(slot, slug):
+		_update_hidden_slots()
+		outfit_changed.emit()
+
+func _put_on(slot: String, slug: String) -> bool:
 	if wearing(slot) == slug or creature == null or creature.rig == null:
-		return
+		return false
 	if worn.has(slot):
 		for mesh: MeshInstance3D in worn[slot]["meshes"]:
+			_uncovered_skin.erase(mesh)
 			mesh.queue_free()
 		worn.erase(slot)
 	var piece := BodyWardrobe.find(gender, slot, slug, variant) if slug != "" else {}
@@ -129,11 +309,12 @@ func wear(slot: String, slug: String) -> void:
 		var meshes := creature.rig.attach_piece(piece["file"])
 		for mesh in meshes:
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			if variant == PLANAR_VARIANT and _planar_colors().has(slot):
+				_paint_blocks(mesh, slot, slug)
 		worn[slot] = {"piece": piece, "meshes": meshes}
 		if piece["isHair"]:
 			_tint_hair()
-	_update_hidden_slots()
-	outfit_changed.emit()
+	return true
 
 ## The slug worn in that slot, or "".
 func wearing(slot: String) -> String:
@@ -152,6 +333,8 @@ func set_hair_color(color: Color) -> void:
 	_tint_hair()
 
 func _tint_hair() -> void:
+	if variant == PLANAR_VARIANT:
+		return # painted as a colour block (_planar_colors)
 	var meshes: Array = []
 	for slot: String in worn:
 		if worn[slot]["piece"]["isHair"]:
@@ -216,7 +399,31 @@ func _hide_covered_skin(skin_meshes: Array[MeshInstance3D], hidden_worn: Diction
 			continue
 		for mesh: MeshInstance3D in worn[slot]["meshes"]:
 			covers.append(mesh)
-	CoveredSkin.apply(creature.rig.skeleton, skin_meshes, covers, _uncovered_skin)
+	_hide_under_hood(hidden_worn) # the head as made, less what a hood covers
+	var showing: Array[MeshInstance3D] = []
+	for mesh: MeshInstance3D in creature.rig.skeleton.find_children("Slot_*", "MeshInstance3D", false, false):
+		if str(mesh.name) in TUCKED_MESHES:
+			showing.append(mesh)
+	CoveredSkin.apply(creature.rig.skeleton, skin_meshes, covers, _uncovered_skin, showing)
+	var tucking: Array[MeshInstance3D] = []
+	for slot: String in TUCKING_SLOTS:
+		if worn.has(slot) and not hidden_worn.has(slot):
+			tucking.append_array(worn[slot]["meshes"])
+	CoveredSkin.tuck(creature.rig.skeleton, showing, tucking, _uncovered_skin)
+
+## A hood (a piece in the Head slot, worn over the buzz cut) is made over a bald head, and in motion the scalp and the
+## hair would come through it. What it covers goes, as under a helmet: only the face and the hair in its opening stay.
+## Each change of outfit starts again from the head and hair as they were made.
+func _hide_under_hood(hidden_worn: Dictionary) -> void:
+	var hood: Array[MeshInstance3D] = []
+	if worn.has("Head") and not hidden_worn.has("Head") and not worn["Head"]["piece"]["isHair"]:
+		hood.assign(worn["Head"]["meshes"])
+	var head: Array[MeshInstance3D] = []
+	for mesh_name in [HEAD_MESH, SCALP_MESH]:
+		head.assign(head + creature.rig.skeleton.find_children(mesh_name, "MeshInstance3D", false, false))
+	if worn.has("Hair") and not hidden_worn.has("Hair"):
+		head.assign(head + (worn["Hair"]["meshes"] as Array))
+	CoveredSkin.apply(creature.rig.skeleton, head, hood, _uncovered_skin)
 
 ## Takes another weapon (an AuraHex.WEAPONS id; skins: weapon kind -> WeaponSkins slug): its models replace the old ones, in the hand when the body is in the
 ## combat stance, at rest otherwise; the guard pose and the combo follow the new kit.

@@ -6,8 +6,9 @@ const RETIRED_OUTFIT := "kimono_do_guardiao" # no longer in the game: saves that
 const SETTINGS_PATH := "user://settings.cfg"
 const TEST_SETTINGS_PATH := "user://settings_test.cfg" # the checks in res://tests/ must not change the player's choices
 ## Bumped when a default changes for everyone: 2 = the semi-realistic modular body ("base_3d") is the playable hero;
-## 3 = it starts dressed in the starter clothes (BodyWardrobe.STARTER_OUTFIT).
-const SETTINGS_VERSION := 3
+## 3 = it starts dressed in the starter clothes (BodyWardrobe.STARTER_OUTFIT); 4 = the only body is the planar
+## Quaternius one, with its neutral cut.
+const SETTINGS_VERSION := 4
 const PIXEL_SCALE := 0.05 # 1 px do mapa 2D = 0.05m no mundo 3D
 const TOWN_CENTER_2D := Vector2(480.0, 660.0) # Fonte central da Praça de Valdoria
 const OFFLINE_SAVE_PATH := "user://offline_save.json"
@@ -37,7 +38,7 @@ var camera_mode: String = "persp26" # persp26 | persp34 | ortho
 var time_mode: String = "day"       # day | sunset | night
 var art_style: String = "base_3d" # base_3d | valdoria_forged | valdoria_3d | valdoria_pieces | hero_valdoria | hades_modular | lpc | style1_hd2d | style2_drakantos | style3_chibi | style4_fantasy
 var lighting_style: String = "biome" # how Mundo 0 is lit (LightingStyles.STYLES)
-var body_variant: String = "" # which playable body is shown (BodyWardrobe.BODY_VARIANTS)
+var planar_outfit: String = "peasant" # what the planar body wears (PlayerBody.PLANAR_OUTFITS)
 var fps_visible: bool = true
 var worn_pieces: Array = HeroWardrobe.default_worn() # clothing and armor on the 3D hero built from pieces
 var piece_tints: Dictionary = {} # piece -> "#rrggbb", from a Model Studio outfit
@@ -174,7 +175,7 @@ func load_settings() -> void:
 	camera_mode = str(cfg.get_value("view", "camera_mode", camera_mode))
 	time_mode = str(cfg.get_value("view", "time_mode", time_mode))
 	art_style = str(cfg.get_value("view", "art_style", art_style))
-	body_variant = str(cfg.get_value("view", "body_variant", body_variant))
+	planar_outfit = str(cfg.get_value("view", "planar_outfit", planar_outfit))
 	lighting_style = str(cfg.get_value("view", "lighting_style", lighting_style))
 	if not LightingStyles.STYLES.has(lighting_style):
 		lighting_style = LightingStyles.DEFAULT_STYLE
@@ -192,8 +193,9 @@ func load_settings() -> void:
 			worn_wearables = BodyWardrobe.STARTER_OUTFIT.duplicate()
 			break
 	if int(cfg.get_value("meta", "version", 1)) < SETTINGS_VERSION:
-		# Saves from before the modular bodies: switch once to the new playable hero; the style can be changed after.
+		# Saves from before the current playable body: switch once to it; the style can be changed after.
 		art_style = "base_3d"
+		worn_wearables["Hair"] = PlayerBody.PLANAR_HAIR
 		avatar_config["model_pack"] = "realistic"
 		save_settings()
 
@@ -213,7 +215,7 @@ func save_settings() -> void:
 	cfg.set_value("view", "camera_mode", camera_mode)
 	cfg.set_value("view", "time_mode", time_mode)
 	cfg.set_value("view", "art_style", art_style)
-	cfg.set_value("view", "body_variant", body_variant)
+	cfg.set_value("view", "planar_outfit", planar_outfit)
 	cfg.set_value("view", "lighting_style", lighting_style)
 	cfg.set_value("view", "fps_visible", fps_visible)
 	cfg.set_value("hero", "worn_pieces", worn_pieces)

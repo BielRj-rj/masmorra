@@ -15,8 +15,8 @@ const KITS := {
 		"idle": "combat_idle",
 		"combo": ["attack", "attack_2", "attack_3"],
 		"pieces": [
-			# Across the back: hilt over the right shoulder, blade toward the left hip.
-			{"kind": "sword", "hand": "r", "stow_bone": "spine_03", "stow_offset": Vector3(-0.16, 0.26, -0.17), "stow_direction": Vector3(0.65, -1.0, 0.0)},
+			# Across the back: hilt over the right shoulder, blade toward the left hip, the guard clear of the collar.
+			{"kind": "sword", "hand": "r", "stow_bone": "spine_03", "stow_offset": Vector3(-0.14, 0.2, -0.205), "stow_direction": Vector3(0.65, -1.0, 0.0)},
 		],
 	},
 	"wpn_daggers": {

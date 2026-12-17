@@ -5,26 +5,10 @@ extends RefCounted
 ## one skinned <slug>.glb per piece in assets/characters/wearables/<Slot>/ with a <slug>.json beside it
 ## ({name, slug, slot, gender, hidesBaseSlots, hidesWornSlots}). Every piece is fitted and rigged on the base of its
 ## gender, so only those are offered. One piece per slot is worn (docs/ARQUITETURA_PERSONAGEM_MODULAR.md); the worn set lives in
-## GameState.worn_wearables as slot -> slug.
+## GameState.worn_wearables as slot -> slug. A body variant (PlayerBody.PLANAR_VARIANT) has its own pieces, in
+## FOLDER_<variant>.
 
 const FOLDER := "res://assets/characters/wearables"
-## The playable bodies to choose from: variant id -> label. "" is the main base; a variant is another body of the
-## same gender (Model Studio: POST /api/player-base with "variant"), with the same pieces fitted to it under the
-## same slugs in FOLDER_<variant>, so an outfit carries over when the body is switched.
-## Candidates for the art direction (17/12), all free: MakeHuman (MPFB 2, realistic), the KayKit adventurers ("KK",
-## chibi), VRoid (anime) and System G6 (PS1-era low poly). Those but MakeHuman come dressed and wear no wardrobe piece.
-const BODY_VARIANTS := {
-	"": "Realista",
-	"quaternius": "Quaternius",
-	"makehuman": "MakeHuman",
-	"kaykit_cavaleiro": "KK Cavaleiro",
-	"kaykit_mago": "KK Mago",
-	"kaykit_barbaro": "KK Bárbaro",
-	"kaykit_ladino": "KK Ladino",
-	"kaykit_patrulheiro": "KK Patrulheiro",
-	"vroid": "VRoid anime",
-	"g6": "PS1 (G6)",
-}
 ## Slots in wardrobe order, with their labels.
 const SLOT_LABELS := {
 	"Head": "Cabeça",
@@ -35,8 +19,9 @@ const SLOT_LABELS := {
 	"Feet": "Pés",
 	"Accessory": "Acessório",
 }
-## What a new hero wears: the peasant clothes (male base).
+## What a new hero wears: the peasant clothes and the neutral cut (male base).
 const STARTER_OUTFIT := {
+	"Hair": "cabelo_repartido",
 	"Torso": "campones_torso",
 	"Legs": "campones_legs",
 	"Feet": "campones_feet",

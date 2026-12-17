@@ -471,6 +471,7 @@ func _setup_hero_and_camera() -> void:
 	var saved_pos := GameState.saved_town_position()
 	hero.position = saved_pos if saved_pos != Vector3.INF else HERO_SPAWN
 	add_child(hero)
+	add_child(PlanarMatte.over(self))
 
 	camera = Camera3D.new()
 	camera.near = 0.5

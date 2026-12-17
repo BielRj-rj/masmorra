@@ -62,6 +62,14 @@ const BIOMES := {
 		"sun_color": Color(1.0, 0.94, 0.84), "sun_energy": 2.4, "sun_rotation": Vector3(-42.0, -48.0, 0.0),
 		"fill_color": Color(0.6, 0.72, 1.0), "fill_energy": 0.08, "saturation": 1.0, "contrast": 1.06,
 	},
+	"temple": {
+		"name": "Templo", "style": "Formas em planos, sem textura · feito no Blender (veja com a luz Planar)",
+		"center": Vector3(-63.0, 0.0, -63.0), "ground": Color(0.45, 0.43, 0.39),
+		"background": Color(0.74, 0.8, 0.83), "ambient": Color(0.62, 0.7, 0.82), "ambient_energy": 0.8,
+		"fog": Color(0.74, 0.8, 0.83), "fog_begin": 34.0, "fog_end": 90.0, "fog_density": 0.7,
+		"sun_color": Color(1.0, 0.94, 0.84), "sun_energy": 1.6, "sun_rotation": Vector3(-47.0, -42.0, 0.0),
+		"fill_color": Color(0.6, 0.72, 1.0), "fill_energy": 0.1, "saturation": 1.0, "contrast": 1.08,
+	},
 }
 
 var environment: Environment
@@ -70,6 +78,7 @@ var fill: DirectionalLight3D
 var current_biome := "lab"
 var _rng := RandomNumberGenerator.new()
 var lighting: LightingStyles
+var temple: TempleBiome
 
 ## Builds every biome; the world's environment and lights are blended toward the biome the hero stands in.
 func build(world_environment: Environment, sun_light: DirectionalLight3D, fill_light: DirectionalLight3D) -> void:
@@ -80,7 +89,7 @@ func build(world_environment: Environment, sun_light: DirectionalLight3D, fill_l
 	_build_ground()
 	for id: String in BIOMES:
 		if id != "lab":
-			_build_road(BIOMES[id]["center"], BIOME_RADIUS if id == "realistic" else 12.0) # that one has its own paving
+			_build_road(BIOMES[id]["center"], BIOME_RADIUS if id in ["realistic", "temple"] else 12.0) # those have their own paving
 			_build_sign(id)
 	_build_village(BIOMES["village"]["center"])
 	_build_golden_forest(BIOMES["golden_forest"]["center"])
@@ -88,10 +97,13 @@ func build(world_environment: Environment, sun_light: DirectionalLight3D, fill_l
 	_build_forge_camp(BIOMES["forge_camp"]["center"])
 	lighting = LightingStyles.new()
 	add_child(lighting)
-	lighting.setup(environment, sun, fill, RealisticBiome.create_sky())
+	lighting.setup(environment, sun, fill, RealisticBiome.create_sky(), get_parent())
 	var realistic := RealisticBiome.new()
 	add_child(realistic)
 	realistic.build(BIOMES["realistic"]["center"])
+	temple = TempleBiome.new()
+	temple.position = BIOMES["temple"]["center"]
+	add_child(temple)
 
 ## The biome id at that point ("lab" between biomes).
 static func biome_at(point: Vector3) -> String:
@@ -105,6 +117,8 @@ func update(hero_position: Vector3, delta: float) -> bool:
 	var biome := biome_at(hero_position)
 	var changed := biome != current_biome
 	current_biome = biome
+	if biome == "temple":
+		temple.face(hero_position)
 	lighting.update(biome, BIOMES[biome], hero_position, delta)
 	return changed
 

@@ -699,7 +699,8 @@ func _bring_body_back(slug: String) -> void:
 	player_body.process_mode = Node.PROCESS_MODE_INHERIT
 
 func _ensure_base_hero_3d() -> void:
-	var slug := PlayerBody.model_slug(BodyWardrobe.gender_of(str(GameState.avatar_config.get("body", "male"))), GameState.body_variant)
+	var gender := BodyWardrobe.gender_of(str(GameState.avatar_config.get("body", "male")))
+	var slug := PlayerBody.model_slug(gender, PlayerBody.variant_for(gender))
 	if player_body != null and player_body_slug != slug:
 		_put_body_away()
 	if player_body == null and _bodies_away.has(slug):
@@ -720,6 +721,7 @@ func _ensure_base_hero_3d() -> void:
 	player_body.visible = true
 	player_body.set_weapon(str(GameState.avatar_config.get("weapon", WeaponKits.DEFAULT_WEAPON)), GameState.weapon_skins)
 	player_body.set_hair_color(AuraHex.find_by_id(AuraHex.HAIR_COLORS, str(GameState.avatar_config.get("hair_color", "brown")))["color"])
+	player_body.planar_outfit = GameState.planar_outfit if PlayerBody.PLANAR_OUTFITS.has(GameState.planar_outfit) else "peasant"
 	player_body.dress(GameState.worn_wearables)
 
 ## Takes a weapon (AuraHex.WEAPONS id, e.g. from the Mundo 0 armory): saved, and the body carries it right away (in
@@ -744,13 +746,12 @@ func play_gesture(action: String) -> void:
 	if current_art_style == "base_3d" and player_body != null:
 		player_body.gesture(action)
 
-## Shows the hero on another playable body (BodyWardrobe.BODY_VARIANTS), in the same outfit and stance.
-func set_body_variant(variant: String) -> void:
-	GameState.body_variant = variant
-	var was_in_combat := is_in_combat_stance()
-	set_art_style(current_art_style)
-	if was_in_combat and not is_in_combat_stance():
-		toggle_combat_stance()
+## Dresses the planar body in another of PlayerBody.PLANAR_OUTFITS; saved.
+func set_planar_outfit(id: String) -> void:
+	GameState.planar_outfit = id
+	GameState.save_settings()
+	if player_body != null:
+		player_body.set_planar_outfit(id)
 
 func toggle_combat_stance() -> void:
 	if current_art_style == "base_3d" and player_body != null:
@@ -768,10 +769,10 @@ func apply_aura() -> void:
 		nen_vfx = NenAuraVfx.new()
 		player_body.add_child(nen_vfx)
 		nen_vfx.follow_bone(player_body.creature.rig.skeleton, "pelvis")
-		player_body.stance_changed.connect(func(on: bool) -> void: nen_vfx.set_level(NenAuraVfx.COMBAT_LEVEL if on else NenAuraVfx.RELAXED_LEVEL))
+		player_body.stance_changed.connect(func(on: bool) -> void: nen_vfx.set_level(NenAuraVfx.COMBAT_LEVEL if on else player_body.resting_aura_level()))
 		player_body.outfit_changed.connect(func() -> void: nen_vfx.apply_overlay(player_body))
 	var aura := AuraHex.get_aura(int(GameState.avatar_config.get("aura_index", 0)))
-	nen_vfx.level = NenAuraVfx.COMBAT_LEVEL if player_body.in_combat else NenAuraVfx.RELAXED_LEVEL
+	nen_vfx.level = NenAuraVfx.COMBAT_LEVEL if player_body.in_combat else player_body.resting_aura_level()
 	nen_vfx.setup(str(aura["id"]), AuraHex.aura_color(GameState.avatar_config), float(player_body.creature.meta.get("height", 1.78)))
 	nen_vfx.apply_overlay(player_body)
 

@@ -1,0 +1,33 @@
+{
+  "name": "Braçadeiras",
+  "slug": "ranger_bracers",
+  "slot": "Hands",
+  "gender": "m",
+  "isHair": false,
+  "hidesBaseSlots": [],
+  "hidesWornSlots": [],
+  "source": {
+    "file": ".sources/packs/0f118175eb48387e.glb",
+    "meshes": "Male_Ranger_Arms_Bracer",
+    "sourceBody": "quaternius_male"
+  },
+  "report": {
+    "slot": "Hands",
+    "triangles_before": 6616,
+    "triangles_after": 6616,
+    "fallback_weighted_vertices": 0,
+    "conformed_vertices": 0,
+    "textures_resized": 7,
+    "unweighted_vertices": 0,
+    "bones": 65,
+    "fit_mode": "rig",
+    "retarget": {
+      "shared_bones": 65,
+      "stretched_bones": 60
+    },
+    "body_difference": {
+      "mean_offset_cm": 0.1,
+      "max_offset_cm": 0.16
+    }
+  }
+}

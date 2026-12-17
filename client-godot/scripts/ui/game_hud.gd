@@ -13,9 +13,9 @@ const BIOME_LABELS := {"lab": "Lab", "village": "Vila", "golden_forest": "Bosque
 signal camera_selected(mode: String)
 signal time_selected(mode: String)
 signal style_selected(style_id: String)
-signal body_variant_selected(variant: String)
 signal biome_selected(id: String)
 signal lighting_selected(style_id: String)
+signal planar_outfit_selected(id: String)
 signal class_selected(class_id: String)
 signal switch_world_requested()
 signal customize_requested()
@@ -44,9 +44,9 @@ var chat_input: LineEdit
 var cam_buttons: Dictionary = {}
 var time_buttons: Dictionary = {}
 var style_buttons: Dictionary = {}
-var body_buttons: Dictionary = {}
 var biome_buttons: Dictionary = {}
 var lighting_buttons: Dictionary = {}
+var outfit_buttons: Dictionary = {} # PlayerBody.PLANAR_OUTFITS id -> Button
 var class_buttons: Dictionary = {}
 
 var frame_times: PackedFloat32Array = PackedFloat32Array()
@@ -184,24 +184,12 @@ func _build_ui() -> void:
 		cam_buttons[pair[0]] = btn
 
 	if is_mundo0:
-		var body_row := HBoxContainer.new()
-		body_row.alignment = BoxContainer.ALIGNMENT_END
-		body_row.add_theme_constant_override("separation", 4)
-		right_box.add_child(body_row)
-		var body_lbl := Label.new()
-		body_lbl.text = "Corpo (B):"
-		body_lbl.add_theme_font_size_override("font_size", 12)
-		body_row.add_child(body_lbl)
-		for variant: String in BodyWardrobe.BODY_VARIANTS:
-			var btn := _make_btn(BodyWardrobe.BODY_VARIANTS[variant])
-			btn.pressed.connect(func(): body_variant_selected.emit(variant))
-			body_row.add_child(btn)
-			body_buttons[variant] = btn
 		_add_choice_row(right_box, "Bioma (T):", BIOME_LABELS, biome_buttons, biome_selected)
 		var lighting_labels := {}
 		for style_id: String in LightingStyles.STYLES:
 			lighting_labels[style_id] = LightingStyles.STYLES[style_id]["name"]
 		_add_choice_row(right_box, "Luz (L):", lighting_labels, lighting_buttons, lighting_selected)
+		_add_choice_row(right_box, "Traje (O):", PlayerBody.outfit_names(), outfit_buttons, planar_outfit_selected)
 
 	# Mundo 0 plays only the modular base body; the older hero styles stay switchable in the Lobby.
 	if not is_mundo0:
@@ -487,9 +475,9 @@ func set_active_biome(id: String) -> void:
 	for k in biome_buttons:
 		(biome_buttons[k] as Button).modulate = Color(0.65, 1.0, 0.72) if k == id else Color(0.85, 0.85, 0.85)
 
-func set_active_body_variant(variant: String) -> void:
-	for k in body_buttons:
-		(body_buttons[k] as Button).modulate = Color(0.95, 0.74, 0.42) if k == variant else Color(0.85, 0.85, 0.85)
+func set_active_planar_outfit(id: String) -> void:
+	for k in outfit_buttons:
+		(outfit_buttons[k] as Button).modulate = Color(0.75, 0.9, 1.0) if k == id else Color(0.85, 0.85, 0.85)
 
 func set_active_class(class_id: String) -> void:
 	for k in class_buttons:

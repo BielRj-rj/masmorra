@@ -1,21 +1,22 @@
 extends Node
 
-## Check of the Mundo 0 wardrobe on the playable base body: the hero starts in the starter clothes; E next to the
-## wardrobe opens the panel with the pieces fitted to that base (BodyWardrobe), one per slot, and the choice is
-## saved. Pieces bind on the body's skeleton and leave the base visible under them. Mundo 0 offers no other hero
+## Check of the Mundo 0 wardrobe. The hero (planar body) picks whole outfits (PlayerBody.PLANAR_OUTFITS). The heroine,
+## still on the older base, picks pieces: E next to the wardrobe opens the panel with the pieces fitted to her base
+## (BodyWardrobe), one per slot, and the choice is saved. Pieces bind on the body's skeleton and leave the base visible under them. Mundo 0 offers no other hero
 ## style (no style buttons, V does nothing); closing the wardrobe brings back the style that was being played.
 ## Run: WARDROBE_SHOTS=<dir> godot --path client-godot res://tests/verify_wardrobe.tscn
+
+const HEROINE_CLOTHES := {"Torso": "camponesa_torso", "Legs": "camponesa_legs", "Feet": "camponesa_feet"}
 
 var failures: int = 0
 
 func _ready() -> void:
 	GameState.offline_mode = true
+	await _check_outfit_choice()
 	GameState.art_style = "hades_modular"
-	GameState.body_variant = ""
-	GameState.avatar_config["body"] = "male"
-	GameState.worn_wearables = BodyWardrobe.STARTER_OUTFIT.duplicate()
-	var starter := BodyWardrobe.starter_outfit("m")
-	_expect(starter.size() == 3, "the starter pieces exist for the male base (%s)" % starter)
+	GameState.avatar_config["body"] = "female"
+	GameState.worn_wearables = HEROINE_CLOTHES.duplicate()
+	var starter := HEROINE_CLOTHES.duplicate()
 	var world: Node = load("res://scenes/mundo0.tscn").instantiate()
 	add_child(world)
 	await get_tree().create_timer(1.0).timeout
@@ -44,7 +45,7 @@ func _ready() -> void:
 
 	var panel: CanvasLayer = world.wardrobe_panel
 	var torso_choices: Dictionary = panel.choice_buttons["Torso"]
-	_expect(torso_choices["campones_torso"].button_pressed, "the panel marks the worn torso")
+	_expect(torso_choices["camponesa_torso"].button_pressed, "the panel marks the worn torso")
 	torso_choices[""].button_pressed = true
 	await _frames(10)
 	_expect(body.wearing("Torso") == "" and not GameState.worn_wearables.has("Torso"), "Nenhum takes the torso off and saves it")
@@ -58,9 +59,9 @@ func _ready() -> void:
 	_expect(panel.choice_buttons["Legs"][""].button_pressed, "the panel shows the bare slots")
 	await _shoot("bare")
 
-	panel.emit_signal("outfit_chosen", BodyWardrobe.starter_outfit("m"))
+	panel.emit_signal("outfit_chosen", starter)
 	await _frames(10)
-	_expect(body.outfit() == starter and GameState.worn_wearables == starter, "Roupa inicial puts the starter clothes back")
+	_expect(body.outfit() == starter and GameState.worn_wearables == starter, "a whole outfit goes on at once")
 	var yaw_before := float(hero.get("base_hero_yaw"))
 	world.spinning_hero = true
 	await _frames(30)
@@ -69,8 +70,8 @@ func _ready() -> void:
 	await _shoot("turning")
 
 	# Hair: one of the pieces fitted to the base, recolored by the hair color; the scalp hides only if the piece says so.
-	var hairs: Array = BodyWardrobe.pieces_for("m").get("Hair", [])
-	_expect(hairs.size() >= 1, "the male base has hair pieces (%d)" % hairs.size())
+	var hairs: Array = BodyWardrobe.pieces_for("f").get("Hair", [])
+	_expect(hairs.size() >= 1, "the female base has hair pieces (%d)" % hairs.size())
 	if not hairs.is_empty():
 		var hair_slug := str(hairs[0]["slug"])
 		panel.choice_buttons["Hair"][hair_slug].button_pressed = true
@@ -84,8 +85,8 @@ func _ready() -> void:
 		_expect(tint is ShaderMaterial and (hair_mesh.get_surface_override_material(0) as ShaderMaterial).get_shader_parameter("hair_color").is_equal_approx(Color(0.9, 0.2, 0.2)), "the hair color can be changed")
 		await _shoot("hair")
 		# Helmet: fitted to the skull by its hollow; it hides the worn hair, which comes back when it is taken off.
-		var helmets: Array = BodyWardrobe.pieces_for("m").get("Head", [])
-		_expect(helmets.size() >= 1, "the male base has helmets (%d)" % helmets.size())
+		var helmets: Array = BodyWardrobe.pieces_for("f").get("Head", [])
+		_expect(helmets.size() >= 1, "the female base has helmets (%d)" % helmets.size())
 		if not helmets.is_empty():
 			panel.choice_buttons["Head"][str(helmets[0]["slug"])].button_pressed = true
 			await _frames(10)
@@ -108,6 +109,27 @@ func _ready() -> void:
 
 	print("WARDROBE: ", "OK" if failures == 0 else "%d FAILURES" % failures)
 	get_tree().quit(1 if failures > 0 else 0)
+
+## The planar hero: the panel lists outfits instead of slots, marks the one worn, and choosing one dresses and saves it.
+func _check_outfit_choice() -> void:
+	GameState.art_style = "base_3d"
+	GameState.avatar_config["body"] = "male"
+	GameState.planar_outfit = "peasant"
+	GameState.worn_wearables = BodyWardrobe.STARTER_OUTFIT.duplicate()
+	_expect(BodyWardrobe.starter_outfit("m").size() == BodyWardrobe.STARTER_OUTFIT.size(), "the starter pieces exist for the hero")
+	var world: Node = load("res://scenes/mundo0.tscn").instantiate()
+	add_child(world)
+	await get_tree().create_timer(1.0).timeout
+	world.open_wardrobe()
+	var outfits: Dictionary = world.wardrobe_panel.outfit_buttons
+	_expect(outfits.keys() == PlayerBody.PLANAR_OUTFITS.keys() and (world.wardrobe_panel.choice_buttons as Dictionary).is_empty(), "the hero's wardrobe lists the outfits")
+	_expect((outfits["peasant"] as Button).button_pressed, "the outfit worn is marked")
+	(outfits["wayfarer"] as Button).button_pressed = true
+	await _frames(5)
+	_expect(GameState.planar_outfit == "wayfarer" and world.get("hero").get("player_body").wearing("Hands") == "ranger_bracers", "choosing an outfit dresses the hero and saves it")
+	await _shoot("outfits")
+	world.queue_free()
+	await _frames(3)
 
 func _slot(body: PlayerBody, slot: String) -> MeshInstance3D:
 	return body.creature.rig.skeleton.get_node("Slot_" + slot)

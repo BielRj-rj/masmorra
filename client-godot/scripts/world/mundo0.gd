@@ -19,7 +19,6 @@ const CLOSE_UP_TURN_SPEED := 1.8 # rad/s while Z or X is held, zoomed in on the 
 const PLAYABLE_STYLE := "base_3d" # the wardrobe dresses the modular base body
 const ARMORY_POSITION := Vector3(-10.5, 0.0, -7.0) # rack facing the camera (+Z), stands along X
 const BESTIARY_POSITION := Vector3(4.6, 0.0, 6.0) # first pedestal; rows grow toward +x and the camera (+z)
-const BODY_GALLERY_POSITION := Vector3(-15.0, 0.0, -13.5) # every body candidate in one row along the back wall
 const WARDROBE_SPIN_SPEED := 1.1 # rad/s while "Girar o herói" is on
 const WORLD_HALF_EXTENT := 95.0 # hero bounds: the lab plus the style biomes around it
 
@@ -39,7 +38,6 @@ var zoom_before_wardrobe: float = 1.0
 var style_before_wardrobe: String = ""
 var spinning_hero: bool = false
 var bestiary: StudioBestiary
-var body_gallery: BodyGallery
 var armory: WeaponRack
 var weapon_in_reach: String = "" # the armory weapon the hero stands in front of
 var style_biomes: StyleBiomes
@@ -67,9 +65,6 @@ func _ready() -> void:
 	bestiary = StudioBestiary.new()
 	bestiary.position = BESTIARY_POSITION
 	add_child(bestiary)
-	body_gallery = BodyGallery.new()
-	body_gallery.position = BODY_GALLERY_POSITION
-	add_child(body_gallery)
 	_spawn_dummies()
 	_spawn_enemy("slime", Vector3(6.5, 0.0, -2.5))
 	_spawn_enemy("skeleton", Vector3(9.0, 0.0, 2.0))
@@ -258,8 +253,12 @@ func open_wardrobe() -> void:
 	_apply_camera_mode(GameState.camera_mode)
 	wardrobe_panel = WardrobePanelScript.new()
 	wardrobe_panel.set("gender", BodyWardrobe.gender_of(str(GameState.avatar_config.get("body", "male"))))
+	if _base_body().variant == PlayerBody.PLANAR_VARIANT:
+		wardrobe_panel.set("outfit_names", PlayerBody.outfit_names())
+		wardrobe_panel.connect("planar_outfit_chosen", _dress_planar_body)
 	add_child(wardrobe_panel)
 	wardrobe_panel.call("show_worn", _base_body().outfit())
+	wardrobe_panel.call("show_outfit", GameState.planar_outfit)
 	wardrobe_panel.call("show_weapon_skins", GameState.weapon_skins)
 	wardrobe_panel.connect("weapon_skin_chosen", _choose_weapon_skin)
 	wardrobe_panel.connect("wearable_chosen", _wear_wearable)
@@ -388,8 +387,8 @@ func _setup_hud() -> void:
 	hud.call("set_active_lighting", GameState.lighting_style)
 	hud.connect("biome_selected", _visit_biome)
 	hud.call("set_active_biome", style_biomes.current_biome)
-	hud.connect("body_variant_selected", _show_body_variant)
-	hud.call("set_active_body_variant", GameState.body_variant)
+	hud.connect("planar_outfit_selected", _dress_planar_body)
+	hud.call("set_active_planar_outfit", GameState.planar_outfit)
 	hero.connect("stance_changed", func(on: bool): hud.call("set_combat_stance", on, GameState.art_style == "base_3d"))
 	hero.connect("attack_needs_combat_stance", func(): hud.call("flash_stance_hint"))
 	hud.call("set_combat_stance", hero.call("is_in_combat_stance"), GameState.art_style == "base_3d")
@@ -402,9 +401,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_C:
 			var next := "persp34" if GameState.camera_mode == "persp26" else ("ortho" if GameState.camera_mode == "persp34" else "persp26")
 			_apply_camera_mode(next)
-		elif event.keycode == KEY_B:
-			var variants := BodyWardrobe.BODY_VARIANTS.keys()
-			_show_body_variant(variants[(variants.find(GameState.body_variant) + 1) % variants.size()])
+		elif event.keycode == KEY_O:
+			var outfits := PlayerBody.PLANAR_OUTFITS.keys()
+			_dress_planar_body(outfits[(outfits.find(GameState.planar_outfit) + 1) % outfits.size()])
 		elif event.keycode == KEY_T:
 			var ids := StyleBiomes.BIOMES.keys()
 			_visit_biome(ids[(ids.find(style_biomes.current_biome) + 1) % ids.size()])
@@ -452,11 +451,12 @@ func _apply_camera_mode(mode: String) -> void:
 	if hud:
 		hud.call("set_active_camera", mode)
 
-## Switches the hero between the playable bodies, to compare them side by side in the same outfit.
-func _show_body_variant(variant: String) -> void:
-	hero.call("set_body_variant", variant)
-	hud.call("set_active_body_variant", variant)
-	hud.call("set_combat_stance", hero.call("is_in_combat_stance"), GameState.art_style == "base_3d")
+## Dresses the planar body in another outfit (PlayerBody.PLANAR_OUTFITS).
+func _dress_planar_body(id: String) -> void:
+	hero.call("set_planar_outfit", id)
+	hud.call("set_active_planar_outfit", id)
+	if is_wardrobe_open():
+		wardrobe_panel.call("show_outfit", id)
 
 ## Takes the hero straight to a biome, to compare art directions without the walk.
 func _visit_biome(id: String) -> void:
@@ -488,7 +488,6 @@ func _process(delta: float) -> void:
 	if spinning_hero:
 		hero.set("base_hero_yaw", float(hero.get("base_hero_yaw")) + WARDROBE_SPIN_SPEED * delta)
 	bestiary.react_to(hero.global_position, delta)
-	body_gallery.react_to(hero.global_position, delta)
 	if style_biomes.update(hero.global_position, delta):
 		biome_banner_timer = 3.0
 		hud.call("set_active_biome", style_biomes.current_biome)

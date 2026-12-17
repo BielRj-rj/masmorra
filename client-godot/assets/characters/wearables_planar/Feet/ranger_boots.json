@@ -1,0 +1,35 @@
+{
+  "name": "Botas de Fivela",
+  "slug": "ranger_boots",
+  "slot": "Feet",
+  "gender": "m",
+  "isHair": false,
+  "hidesBaseSlots": [
+    "Feet"
+  ],
+  "hidesWornSlots": [],
+  "source": {
+    "file": ".sources/packs/0f118175eb48387e.glb",
+    "meshes": "Male_Ranger_Feet_Boots",
+    "sourceBody": "quaternius_male"
+  },
+  "report": {
+    "slot": "Feet",
+    "triangles_before": 7056,
+    "triangles_after": 7056,
+    "fallback_weighted_vertices": 0,
+    "conformed_vertices": 0,
+    "textures_resized": 7,
+    "unweighted_vertices": 0,
+    "bones": 65,
+    "fit_mode": "rig",
+    "retarget": {
+      "shared_bones": 65,
+      "stretched_bones": 60
+    },
+    "body_difference": {
+      "mean_offset_cm": 0.15,
+      "max_offset_cm": 0.26
+    }
+  }
+}

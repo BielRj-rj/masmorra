@@ -16,7 +16,7 @@ const BASE := {
 	"exposure": 1.0, "glow": 0.6, "glow_threshold": 1.15, "fill_rotation": Vector3(-35.0, 145.0, 0.0), "shadow_blur": 1.6,
 	"haze": 0.0, "character_color": Color.WHITE, "character_energy": 0.0, "character_rotation": Vector3(-28.0, 165.0, 0.0),
 	"hero_light_color": Color(1.0, 0.72, 0.45), "hero_light_energy": 0.0, "vignette": 0.0,
-	"sky_ambient": false, "real_sky": false, "corner_shade": 0.0, "bounce": false, "miniature": false, "tonemap": Environment.TONE_MAPPER_AGX,
+	"sky_ambient": false, "real_sky": false, "corner_shade": 0.0, "bounce": false, "miniature": false, "planar": false, "grade": {}, "tonemap": Environment.TONE_MAPPER_AGX,
 }
 
 const STYLES := {
@@ -73,6 +73,28 @@ const STYLES := {
 		"fill_color": Color(0.6, 0.66, 1.0), "fill_energy": 0.2, "saturation": 1.18, "contrast": 1.1,
 		"glow": 1.2, "glow_threshold": 0.85, "vignette": 0.5, "hero_light_energy": 0.8, "character_energy": 0.4,
 	},
+	# "Estilizado Planar (PBR leve)": chiselled matte shapes, a hard sun cutting clean shadows on a calm pale floor.
+	"planar": {
+		"name": "Planar", "about": "formas em planos, PBR leve, dia claro com sombra recortada",
+		"planar": true, "corner_shade": 1.3, "background": Color(0.74, 0.8, 0.83), "tonemap": Environment.TONE_MAPPER_FILMIC,
+		"ambient": Color(0.6, 0.71, 0.86), "ambient_energy": 0.6, "sun_color": Color(1.0, 0.94, 0.83), "sun_energy": 1.4,
+		"sun_rotation": Vector3(-47.0, -42.0, 0.0), "fill_energy": 0.0,
+		"fog": Color(0.74, 0.8, 0.83), "fog_begin": 33.0, "fog_end": 78.0, "fog_density": 0.85,
+		"saturation": 0.95, "contrast": 1.1, "exposure": 1.0, "shadow_blur": 0.5, "glow": 0.5, "glow_threshold": 1.3,
+		"character_color": Color(1.0, 0.95, 0.88), "character_energy": 0.25,
+		"grade": {"dark_tone": Color(0.07, 0.12, 0.19), "middle_tone": Color(0.5, 0.51, 0.48), "light_tone": Color(1.0, 0.96, 0.88), "strength": 0.3},
+	},
+	# The same shapes with one colour ruling the place, as stylized games give each level its own.
+	"planar_dusk": {
+		"name": "Planar âmbar", "about": "os mesmos planos com uma cor só dominando o lugar",
+		"planar": true, "corner_shade": 1.6, "background": Color(0.95, 0.6, 0.26), "tonemap": Environment.TONE_MAPPER_FILMIC,
+		"ambient": Color(0.5, 0.4, 0.42), "ambient_energy": 0.5, "sun_color": Color(1.0, 0.72, 0.4), "sun_energy": 2.3,
+		"sun_rotation": Vector3(-26.0, -60.0, 0.0), "fill_energy": 0.0,
+		"fog": Color(0.95, 0.6, 0.26), "fog_begin": 32.0, "fog_end": 80.0, "fog_density": 0.8,
+		"saturation": 1.0, "contrast": 1.14, "exposure": 1.0, "shadow_blur": 0.25, "glow": 0.5, "glow_threshold": 1.3, "vignette": 0.35,
+		"character_color": Color(1.0, 0.8, 0.55), "character_energy": 0.25,
+		"grade": {"dark_tone": Color(0.08, 0.045, 0.04), "middle_tone": Color(0.68, 0.38, 0.13), "light_tone": Color(1.0, 0.86, 0.55), "strength": 0.62},
+	},
 }
 
 var environment: Environment
@@ -83,10 +105,12 @@ var style := DEFAULT_STYLE
 var _character_light: DirectionalLight3D
 var _hero_light: OmniLight3D
 var _vignette: ShaderMaterial
+var _grade: ColorRect
+var _matte := PlanarMatte.new()
 var _applied := "" # biome and style whose render effects are on
 var _lens := CameraAttributesPractical.new()
 
-func setup(world_environment: Environment, sun_light: DirectionalLight3D, fill_light: DirectionalLight3D, real_sky: Sky) -> void:
+func setup(world_environment: Environment, sun_light: DirectionalLight3D, fill_light: DirectionalLight3D, real_sky: Sky, world: Node) -> void:
 	environment = world_environment
 	sun = sun_light
 	fill = fill_light
@@ -105,19 +129,27 @@ func setup(world_environment: Environment, sun_light: DirectionalLight3D, fill_l
 	_hero_light.shadow_enabled = true
 	_hero_light.visible = false
 	add_child(_hero_light)
-	_build_vignette()
+	_matte.world = world
+	add_child(_matte)
+	_build_screen_effects()
 
-func _build_vignette() -> void:
+func _build_screen_effects() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 0 # over the world, under the HUD
+	add_child(layer)
+	_grade = _add_screen_cover(layer, preload("res://shaders/scene_grade.gdshader"))
+	_grade.visible = false
+	_vignette = _add_screen_cover(layer, preload("res://shaders/vignette.gdshader")).material
+
+static func _add_screen_cover(layer: CanvasLayer, shader: Shader) -> ColorRect:
 	var cover := ColorRect.new()
 	cover.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_vignette = ShaderMaterial.new()
-	_vignette.shader = preload("res://shaders/vignette.gdshader")
-	cover.material = _vignette
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	cover.material = material
 	layer.add_child(cover)
-	add_child(layer)
+	return cover
 
 ## The full set of values for a biome in a style.
 static func look(biome_preset: Dictionary, style_id: String) -> Dictionary:
@@ -183,6 +215,10 @@ func _switch_effects(values: Dictionary) -> void:
 	environment.sky = sky if values["real_sky"] or values["sky_ambient"] else null
 	environment.background_mode = Environment.BG_SKY if values["real_sky"] else Environment.BG_COLOR
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY if values["sky_ambient"] else Environment.AMBIENT_SOURCE_COLOR
+	_matte.switch(values["planar"])
+	_grade.visible = not values["grade"].is_empty()
+	for tone: String in values["grade"]:
+		_grade.material.set_shader_parameter(tone, values["grade"][tone])
 	environment.tonemap_mode = values["tonemap"]
 	environment.ssao_enabled = values["corner_shade"] > 0.0
 	environment.ssao_radius = 1.2
