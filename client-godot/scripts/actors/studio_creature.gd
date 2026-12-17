@@ -32,7 +32,7 @@ var _holding_last_frame: bool = false
 static func available_slugs() -> Array[String]:
 	var slugs: Array[String] = []
 	for folder in DirAccess.get_directories_at(MODELS_FOLDER):
-		if FileAccess.file_exists(MODELS_FOLDER.path_join(folder).path_join("model.glb")):
+		if model_exists(folder):
 			slugs.append(folder)
 	slugs.sort()
 	return slugs
@@ -112,7 +112,8 @@ func clip_position() -> float:
 	return player.current_animation_position if player != null and player.is_playing() else _last_position
 
 static func model_exists(model_slug: String) -> bool:
-	return FileAccess.file_exists(MODELS_FOLDER.path_join(model_slug).path_join("model.glb"))
+	var file := _model_file(model_slug)
+	return FileAccess.file_exists(file) or ResourceLoader.exists(file)
 
 ## Height of the model in the world, at the given node scale (meta.json "height" is in meters).
 func world_height(node_scale: float) -> float:
@@ -171,6 +172,8 @@ func _process(_delta: float) -> void:
 	if position < _range_end and not wrapped:
 		return
 	if _range_loops:
+		if not player.is_playing(): # the clip itself ended just before the range did
+			player.play(player.assigned_animation)
 		player.seek(_range_start, true)
 	elif FINAL_ACTIONS.has(action_playing):
 		player.seek(_range_end, true)
@@ -227,7 +230,11 @@ static func _copy_rest_pose(source: Skeleton3D, target: Skeleton3D) -> void:
 			target.set_bone_rest(index, source.get_bone_rest(bone))
 	target.reset_bone_poses()
 
+## Reads the file the Studio just saved, even before Godot imports it. An exported game has only the imported version.
 static func _load_glb(file: String) -> Node:
+	if not FileAccess.file_exists(file):
+		var imported := ResourceLoader.load(file) as PackedScene
+		return imported.instantiate() if imported != null else null
 	var document := GLTFDocument.new()
 	var gltf_state := GLTFState.new()
 	var error := document.append_from_file(ProjectSettings.globalize_path(file), gltf_state)

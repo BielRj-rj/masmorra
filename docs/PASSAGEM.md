@@ -508,3 +508,5 @@
 - Pacotes baixados em `/mnt/Storage/masmorra-tools/cc0-packs/` (`kaykit-adventurers`, `vroid-cc0-samples`, `systemg6-modular-rpg-characters`, `dezrasdragons-voxel-kit`). O voxel não entrou: o rig dele é cru demais.
 - Material de comparação: `/mnt/Storage/masmorra-tools/comparacao-bases/v2/`.
 - O dono vai decidir o estilo e depois **zerar o projeto** e recomeçar a partir dele.
+- **Jogo pronto para Windows** (`client-godot/export_presets.cfg`): `godot --headless --path client-godot --export-release Windows <pasta>/Masmorra.exe`. Leva dentro os 10 monstros que não podem ir como arquivo no repositório público; a entrega é por release em rascunho no GitHub. No jogo exportado o `StudioCreature` carrega a versão importada do `model.glb`.
+- Pilares do laboratório retirados (atravessavam a galeria e o Puglin); ficaram só as luzes. Esqueletos chibi não congelam mais no idle.

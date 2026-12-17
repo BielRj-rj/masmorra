@@ -53,7 +53,7 @@ func _ready() -> void:
 	GameState.current_location = "limbo"
 	_setup_environment()
 	_build_arcane_floor()
-	_build_pillars()
+	_add_lab_lights()
 	style_biomes = StyleBiomes.new()
 	add_child(style_biomes)
 	style_biomes.build(world_environment, sun_light, fill_light)
@@ -139,50 +139,19 @@ func _build_arcane_floor() -> void:
 	floor_body.add_child(col)
 	add_child(floor_body)
 
-func _build_pillars() -> void:
-	var stone := StandardMaterial3D.new()
-	stone.albedo_color = Color(0.24, 0.22, 0.34)
-	stone.roughness = 0.85
-
-	var crystal := StandardMaterial3D.new()
-	crystal.albedo_color = Color(0.62, 0.44, 1.0)
-	crystal.emission_enabled = true
-	crystal.emission = Color(0.62, 0.44, 1.0)
-	crystal.emission_energy_multiplier = 2.5
-
-	for p in [
-		Vector3(-15.5, 0, -13.5), Vector3(15.5, 0, -13.5),
-		Vector3(-15.5, 0, 13.5), Vector3(15.5, 0, 13.5),
-		Vector3(0.0, 0, -14.0),
+## Violet lights over the corners and the back wall (no pillars: the showcases stand there).
+func _add_lab_lights() -> void:
+	for spot in [
+		Vector3(-15.5, 4.8, -13.5), Vector3(15.5, 4.8, -13.5),
+		Vector3(-15.5, 4.8, 13.5), Vector3(15.5, 4.8, 13.5),
+		Vector3(0.0, 4.8, -14.0),
 	]:
-		var b := StaticBody3D.new()
-		b.position = p
-		add_child(b)
-		var mi := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.6
-		cm.bottom_radius = 0.78
-		cm.height = 4.2
-		mi.mesh = cm
-		mi.material_override = stone
-		mi.position.y = 2.1
-		b.add_child(mi)
-
-		var orb := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.38
-		sm.height = 0.76
-		orb.mesh = sm
-		orb.material_override = crystal
-		orb.position.y = 4.65
-		b.add_child(orb)
-
 		var light := OmniLight3D.new()
-		light.position.y = 4.8
+		light.position = spot
 		light.light_color = Color(0.62, 0.46, 1.0)
 		light.light_energy = 2.8
 		light.omni_range = 14.0
-		b.add_child(light)
+		add_child(light)
 
 func _build_return_portal(pos: Vector3) -> void:
 	var root := Node3D.new()
