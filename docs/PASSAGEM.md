@@ -496,7 +496,7 @@
   roupas, os `source.glb` dos modelos `quaternius_*` de consulta e o teste `teste_wrap_quaternius`. Motivos no `.gitignore`.
 - O ramo `v3-quaternius` não foi misturado aqui.
 
-## 17/12 madrugada — Candidatos a corpo base para decidir o estilo de arte (Claude, branch v3-godot, sem commit)
+## 17/12 madrugada — Candidatos a corpo base para decidir o estilo de arte (Claude, branch v3-godot)
 - **Galeria de corpos** no fundo do laboratório do Mundo 0 (`BodyGallery`, reaproveita o `StudioBestiary`): todos os candidatos lado a lado; chegar perto faz o corpo golpear.
 - **Tecla B** agora passa por 10 corpos (`BodyWardrobe.BODY_VARIANTS`): Realista, Quaternius, MakeHuman, 5 KayKit (chibi), VRoid (anime, sombreamento de desenho) e G6 (PS1, textura pixelada). Os de fora vêm vestidos e não usam o guarda-roupa.
 - **Model Studio:**
