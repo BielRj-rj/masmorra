@@ -1,0 +1,10 @@
+{
+	"name": "Arco do Paladino",
+	"slug": "arco_do_paladino",
+	"kind": "bow",
+	"report": {
+		"length": 1.35,
+		"triangles": 3698,
+		"scale": 1.0311
+	}
+}

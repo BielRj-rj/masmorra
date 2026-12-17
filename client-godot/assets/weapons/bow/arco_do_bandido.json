@@ -1,0 +1,10 @@
+{
+	"name": "Arco do Bandido",
+	"slug": "arco_do_bandido",
+	"kind": "bow",
+	"report": {
+		"length": 1.2,
+		"triangles": 4091,
+		"scale": 0.8598
+	}
+}

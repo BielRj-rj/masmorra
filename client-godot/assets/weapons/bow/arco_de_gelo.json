@@ -1,0 +1,10 @@
+{
+	"name": "Arco de Gelo",
+	"slug": "arco_de_gelo",
+	"kind": "bow",
+	"report": {
+		"length": 1.3,
+		"triangles": 3381,
+		"scale": 0.9717
+	}
+}

@@ -1,0 +1,10 @@
+{
+	"name": "Arco Anão de Ferro",
+	"slug": "arco_anao_de_ferro",
+	"kind": "bow",
+	"report": {
+		"length": 1.2,
+		"triangles": 3937,
+		"scale": 0.9423
+	}
+}

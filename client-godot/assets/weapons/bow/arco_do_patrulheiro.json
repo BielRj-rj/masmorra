@@ -1,0 +1,10 @@
+{
+	"name": "Arco do Patrulheiro",
+	"slug": "arco_do_patrulheiro",
+	"kind": "bow",
+	"report": {
+		"length": 1.45,
+		"triangles": 3742,
+		"scale": 1.0743
+	}
+}

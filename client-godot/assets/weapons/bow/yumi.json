@@ -1,0 +1,10 @@
+{
+	"name": "Yumi",
+	"slug": "yumi",
+	"kind": "bow",
+	"report": {
+		"length": 1.6,
+		"triangles": 5030,
+		"scale": 1.208
+	}
+}

@@ -1,0 +1,10 @@
+{
+	"name": "Arco Tribal",
+	"slug": "arco_tribal",
+	"kind": "bow",
+	"report": {
+		"length": 1.25,
+		"triangles": 4583,
+		"scale": 0.9857
+	}
+}

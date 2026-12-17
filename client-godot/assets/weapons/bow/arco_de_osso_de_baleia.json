@@ -1,0 +1,10 @@
+{
+	"name": "Arco de Osso de Baleia",
+	"slug": "arco_de_osso_de_baleia",
+	"kind": "bow",
+	"report": {
+		"length": 1.3,
+		"triangles": 3310,
+		"scale": 0.9932
+	}
+}

@@ -1,0 +1,10 @@
+{
+	"name": "Arco Real Dourado",
+	"slug": "arco_real_dourado",
+	"kind": "bow",
+	"report": {
+		"length": 1.35,
+		"triangles": 4372,
+		"scale": 1.0241
+	}
+}

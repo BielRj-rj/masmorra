@@ -1,0 +1,10 @@
+{
+	"name": "Arco Mecânico de Latão",
+	"slug": "arco_mecanico_de_latao",
+	"kind": "bow",
+	"report": {
+		"length": 1.25,
+		"triangles": 4496,
+		"scale": 0.9972
+	}
+}

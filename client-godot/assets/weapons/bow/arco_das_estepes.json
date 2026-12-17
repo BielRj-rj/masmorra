@@ -1,0 +1,10 @@
+{
+	"name": "Arco das Estepes",
+	"slug": "arco_das_estepes",
+	"kind": "bow",
+	"report": {
+		"length": 1.15,
+		"triangles": 4514,
+		"scale": 0.8935
+	}
+}

@@ -1,0 +1,10 @@
+{
+	"name": "Arco de Raízes",
+	"slug": "arco_de_raizes",
+	"kind": "bow",
+	"report": {
+		"length": 1.35,
+		"triangles": 4275,
+		"scale": 1.0046
+	}
+}

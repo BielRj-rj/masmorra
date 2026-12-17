@@ -1,0 +1,10 @@
+{
+	"name": "Arco de Brasa",
+	"slug": "arco_de_brasa",
+	"kind": "bow",
+	"report": {
+		"length": 1.3,
+		"triangles": 4651,
+		"scale": 1.0188
+	}
+}

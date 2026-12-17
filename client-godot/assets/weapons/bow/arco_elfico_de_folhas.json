@@ -1,0 +1,10 @@
+{
+	"name": "Arco Élfico de Folhas",
+	"slug": "arco_elfico_de_folhas",
+	"kind": "bow",
+	"report": {
+		"length": 1.4,
+		"triangles": 3237,
+		"scale": 1.016
+	}
+}

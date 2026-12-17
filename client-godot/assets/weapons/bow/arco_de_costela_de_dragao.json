@@ -1,0 +1,10 @@
+{
+	"name": "Arco de Costela de Dragão",
+	"slug": "arco_de_costela_de_dragao",
+	"kind": "bow",
+	"report": {
+		"length": 1.45,
+		"triangles": 4184,
+		"scale": 1.216
+	}
+}

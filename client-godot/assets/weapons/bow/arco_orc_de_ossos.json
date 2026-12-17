@@ -1,0 +1,10 @@
+{
+	"name": "Arco Orc de Ossos",
+	"slug": "arco_orc_de_ossos",
+	"kind": "bow",
+	"report": {
+		"length": 1.15,
+		"triangles": 2845,
+		"scale": 0.8658
+	}
+}

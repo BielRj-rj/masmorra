@@ -1,0 +1,10 @@
+{
+	"name": "Arco de Galhada",
+	"slug": "arco_de_galhada",
+	"kind": "bow",
+	"report": {
+		"length": 1.35,
+		"triangles": 3181,
+		"scale": 1.0621
+	}
+}
