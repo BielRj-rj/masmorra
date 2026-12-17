@@ -581,9 +581,10 @@ async function handlePublishModel(req, res, slug) {
 
 /**
  * Alternative playable bases, kept beside the main one so the game can switch between them ("quaternius": the
- * original Universal Base Character). Each has its own copy of every wearable, fitted to it under the same slug.
+ * original Universal Base Character; "makehuman": MPFB 2, blender/makehuman_base.py; "kaykit_*": the KayKit
+ * Adventurers, chibi, dressed). Each has its own copy of every wearable, fitted to it under the same slug.
  */
-const BASE_VARIANTS = new Set(['quaternius']);
+const BASE_VARIANTS = new Set(['quaternius', 'makehuman', 'kaykit_cavaleiro', 'kaykit_mago', 'kaykit_barbaro', 'kaykit_ladino', 'kaykit_patrulheiro', 'vroid', 'g6', 'voxel']);
 
 /** Where a playable base lives: its body, its Bestiary-style model folder and the wearables fitted to it. */
 function playableBase(gender, variant = '') {
@@ -912,11 +913,16 @@ function handleRefitWearables(res, query) {
   sendJson(res, 202, { jobId: job.id });
 }
 
-/** Promotes any imported model (e.g. from Tripo P2.0 / Meshy / Quaternius) to the playable Male or Female base, cut into the six modular slots. */
+/**
+ * Promotes any imported model (e.g. from Tripo P2.0 / Meshy / Quaternius) to the playable Male or Female base, cut into
+ * the six modular slots. With "dressed": true (a character that comes already dressed, like the KayKit adventurers)
+ * it is kept whole and no wearable is refitted onto it: our clothes are not made for its proportions.
+ */
 async function handlePromotePlayerBase(req, res) {
   const body = await readJson(req);
   const slug = slugify(body.slug || '');
   const gender = body.gender === 'f' ? 'f' : 'm';
+  const dressed = body.dressed === true;
   if (body.variant && !BASE_VARIANTS.has(body.variant)) return sendJson(res, 400, { error: 'Variante de base desconhecida.' });
   const base = playableBase(gender, body.variant);
   const sourceDir = safeJoin(MODELS_DIR, slug);
@@ -925,30 +931,35 @@ async function handlePromotePlayerBase(req, res) {
   }
   // Playable bases follow the modular standard: Slot_Head, Slot_Hair, Slot_Torso, Slot_Hands, Slot_Legs, Slot_Feet.
   const sourceModel = path.join(sourceDir, 'model.glb');
-  await runBlenderScript(SLOTS_SCRIPT, ['--input', sourceModel, '--output', sourceModel, '--report', path.join(sourceDir, 'slots.json')]);
+  if (!dressed) {
+    await runBlenderScript(SLOTS_SCRIPT, ['--input', sourceModel, '--output', sourceModel, '--report', path.join(sourceDir, 'slots.json')]);
+  }
   fs.mkdirSync(PLAYER_CHARS_DIR, { recursive: true });
   fs.copyFileSync(path.join(sourceDir, 'model.glb'), base.file);
 
   const canonicalSlug = base.slug;
   const canonicalDir = safeJoin(MODELS_DIR, canonicalSlug);
-  if (canonicalDir && canonicalDir !== sourceDir) {
-    fs.mkdirSync(canonicalDir, { recursive: true });
-    for (const file of ['model.glb', 'source.glb', 'report.json', 'slots.json', 'reference.png', 'card.png']) {
-      const src = path.join(sourceDir, file);
-      if (fs.existsSync(src)) fs.copyFileSync(src, path.join(canonicalDir, file));
+  if (canonicalDir) {
+    if (canonicalDir !== sourceDir) {
+      fs.mkdirSync(canonicalDir, { recursive: true });
+      for (const file of ['model.glb', 'source.glb', 'report.json', 'slots.json', 'reference.png', 'card.png']) {
+        const src = path.join(sourceDir, file);
+        if (fs.existsSync(src)) fs.copyFileSync(src, path.join(canonicalDir, file));
+      }
     }
     if (fs.existsSync(path.join(canonicalDir, 'source.glb'))) skipGodotImport(path.join(canonicalDir, 'source.glb'));
     const srcMeta = readJsonFile(path.join(sourceDir, 'meta.json'), {});
     const mergedMeta = {
       ...srcMeta,
       name: `${gender === 'f' ? 'Heroi Feminino' : 'Heroi Masculino'}${body.variant ? ` (${body.variant})` : ''}`,
+      category: gender === 'f' ? 'player_f' : 'player_m',
       actions: withGroundSpeeds({ ...DEFAULT_PLAYER_ACTIONS, ...(srcMeta.actions || {}), ...PLAYER_STANCE_ACTIONS }, Number(srcMeta.height) || 1.75),
     };
     writeJsonFile(path.join(canonicalDir, 'meta.json'), mergedMeta);
   }
   // The worn pieces were fitted to the previous base: refit them onto this one.
-  const refitJob = startJob(async (update) => ({ wearables: await refitWearables(gender, update, body.variant) }));
-  sendJson(res, 200, { ok: true, gender, file: `res://assets/characters/player/${path.basename(base.file)}`, slug: canonicalSlug, refitJobId: refitJob.id });
+  const refitJob = dressed ? null : startJob(async (update) => ({ wearables: await refitWearables(gender, update, body.variant) }));
+  sendJson(res, 200, { ok: true, gender, file: `res://assets/characters/player/${path.basename(base.file)}`, slug: canonicalSlug, refitJobId: refitJob?.id ?? null });
 }
 
 async function handleColabPing(req, res) {

@@ -31,7 +31,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from limb_fit import fit_limbs, pose_to_rest, rest_lengths_for_tpose  # noqa: E402
-from original_rig import bind_with_original_weights, find_character_creator_rig, read_joints  # noqa: E402
+from original_rig import bind_with_original_weights, read_original_rig  # noqa: E402
 from template_bind import bind_to_template  # noqa: E402
 
 
@@ -128,6 +128,17 @@ def select_only(objects: list, active=None) -> None:
     bpy.context.view_layer.objects.active = active or (objects[0] if objects else None)
 
 
+def apply_shape_mix(mesh) -> None:
+    """Bakes the current shape-key mix into the mesh and drops the keys. Without the operator: its poll fails on some
+    imports (VRM faces with dozens of expression keys)."""
+    mix = mesh.shape_key_add(name="mix", from_mix=True)
+    coordinates = [0.0] * (len(mesh.data.vertices) * 3)
+    mix.data.foreach_get("co", coordinates)
+    mesh.shape_key_clear()
+    mesh.data.vertices.foreach_set("co", coordinates)
+    mesh.data.update()
+
+
 def strip_rig(objects: list, keep_weights: bool = False) -> list:
     """Keeps only the meshes, in their bind pose, with no armature, animation or (unless asked to keep them) weights."""
     meshes = [obj for obj in objects if obj.type == "MESH"]
@@ -139,8 +150,7 @@ def strip_rig(objects: list, keep_weights: bool = False) -> list:
     bpy.context.view_layer.update()
     for mesh in meshes:
         if mesh.data.shape_keys:
-            select_only([mesh])
-            bpy.ops.object.shape_key_remove(all=True, apply_mix=True)
+            apply_shape_mix(mesh)
         for modifier in list(mesh.modifiers):
             if modifier.type == "ARMATURE":
                 select_only([mesh])
@@ -752,8 +762,8 @@ def main() -> None:
     target_height = float(options["height"])
     max_tris = int(options["max-triangles"])
 
-    original_rig = find_character_creator_rig(imported) if rig_wanted and not rig_template else None
-    joints = read_joints(original_rig) if original_rig else {}
+    original_rig = read_original_rig(imported) if rig_wanted and not rig_template else None
+    joints = original_rig["joints"] if original_rig else {}
     if rig_wanted:
         meshes = strip_rig(imported, keep_weights=original_rig is not None)
     roots = [obj for obj in bpy.data.objects if obj.parent is None]
@@ -761,6 +771,7 @@ def main() -> None:
     report["height"] = round(target_height, 3)
     if joints:  # the old armature is gone: the joints follow the meshes' own move
         joints = {name: meshes[0].matrix_world @ joint for name, joint in joints.items()}
+        original_rig["joints"] = joints
 
     if rig_wanted:
         select_only(meshes)
@@ -774,7 +785,7 @@ def main() -> None:
             report.update(bind_report)
         elif joints:
             armature, mannequin_height = import_standard_skeleton(options["skeleton"])
-            report.update(bind_with_original_weights(meshes, joints, armature, target_height, mannequin_height))
+            report.update(bind_with_original_weights(meshes, original_rig, armature, target_height, mannequin_height))
         else:
             report.update(autorig(meshes, options["skeleton"], target_height, options.get("bind-pose", "auto")))
         report["skeleton"] = "standard"

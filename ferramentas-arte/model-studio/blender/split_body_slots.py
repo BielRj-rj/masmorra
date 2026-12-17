@@ -219,6 +219,7 @@ def split(options: dict) -> dict:
                 export_yup=True,
                 export_animations=False,
                 export_morph=True,
+                export_rest_position_armature=False,  # keeps a sculpted-pose bind standing in the T-pose
             )
         else:
             shape_keys = sorted({
@@ -369,6 +370,9 @@ def split(options: dict) -> dict:
         export_yup=True,
         export_animations=False,
         export_morph=True,
+        # a body bound in its sculpted pose stores the T-pose as the bones' own transforms (original_rig.py);
+        # exporting the rest position would bake the sculpted pose (arms down) in its place
+        export_rest_position_armature=False,
     )
     print("MODEL STUDIO SLOTS:", json.dumps(report))
     if options["report"]:
