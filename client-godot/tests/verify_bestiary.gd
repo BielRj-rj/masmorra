@@ -14,22 +14,26 @@ func _ready() -> void:
 	add_child(world)
 	await get_tree().create_timer(1.0).timeout
 	var bestiary: StudioBestiary = world.get("bestiary")
-	var slugs := StudioCreature.available_slugs()
-	_expect(bestiary.creatures.size() == mini(slugs.size(), StudioBestiary.MAX_SHOWN), "one creature per Studio model (%d of %d)" % [bestiary.creatures.size(), slugs.size()])
+	if not bestiary.is_complete:
+		await bestiary.all_shown
+	var slugs := StudioBestiary.showcase_order(StudioCreature.available_slugs())
+	_expect(bestiary.creatures.size() == mini(slugs.size(), StudioBestiary.MAX_SHOWN), "one creature per Studio monster or NPC (%d of %d)" % [bestiary.creatures.size(), slugs.size()])
 	if bestiary.creatures.is_empty():
 		_finish()
 		return
 
 	var hero: CharacterBody3D = world.get("hero")
-	# Monsters take the first pedestals; the ones with their own rig (e.g. KayKit skeletons + their clip pack) idle
+	# Only monsters and NPCs are shown, tallest first (the back row); the ones with their own rig (e.g. KayKit skeletons + their clip pack) idle
 	# and show their attack like the auto-rigged ones.
 	var shown: Array[String] = []
 	for shown_creature in bestiary.creatures:
 		shown.append(shown_creature.slug)
-	_expect(shown == StudioBestiary.showcase_order(slugs).slice(0, shown.size()), "monsters come first in the bestiary (%s)" % [shown])
+	_expect(shown == slugs.slice(0, shown.size()), "monsters and NPCs stand tallest first (%s)" % [shown])
 	var own_rigs := bestiary.creatures.filter(func(shown_creature: StudioCreature) -> bool: return shown_creature.rig == null)
 	for monster_creature: StudioCreature in own_rigs:
-		_expect(monster_creature.action_playing == "idle" and monster_creature.player.is_playing(), "%s (own rig) plays its idle" % monster_creature.slug)
+		if not monster_creature.player.is_playing():
+			await _frames(2) # a clip that does not loop by itself stops for one frame before it starts over
+		_expect(monster_creature.action_playing == "idle" and monster_creature.player.is_playing(), "%s (own rig) plays its idle (%s)" % [monster_creature.slug, monster_creature.action_playing])
 	for monster_creature: StudioCreature in own_rigs:
 		if monster_creature.has_action("attack"):
 			hero.global_position = monster_creature.global_position + Vector3(0.8, 0.0, 1.6)
@@ -55,7 +59,7 @@ func _ready() -> void:
 	var neck := float(creature.report.get("neck_height", 0.82)) if creature.report.get("big_head_fit", false) else 0.82
 	_expect(head_height > expected * neck and head_height < expected * (neck + 0.14), "%s: head bone above its neck (head %.2f of %.2f, neck at %.2f)" % [creature.slug, head_height, expected, neck])
 	_expect(creature.action_playing == "idle" and creature.player.is_playing(), "%s plays its idle action" % creature.slug)
-	world.cam_zoom = 0.3
+	world.view.set_zoom(0.3)
 	await _frames(10)
 	await _shoot("idle")
 	await _check_manifests(bestiary)
@@ -84,17 +88,15 @@ func _ready() -> void:
 		monster.global_position = Vector3(2.0, 0.0, -3.0) # open floor, framed by the camera above the hero
 		monster.home_pos = monster.global_position
 		hero.global_position = Vector3(2.0, 0.0, 3.0)
-		world.cam_zoom = 0.45
+		world.view.set_zoom(0.45)
 		monster.creature.play("idle") # ends a swing already under way (it may have chased the hero earlier)
 		await _frames(10)
 		_expect(monster.creature.action_playing == "walk", "the %s walks toward the hero (%s)" % [kind, monster.creature.action_playing])
 		await _shoot("%s_walk" % kind)
 		hero.global_position = monster.global_position + Vector3(0.6, 0.0, 1.3)
-		for i in 150: # the swing repeats every Enemy.ATTACK_SHOW_SECONDS
+		var deadline := Time.get_ticks_msec() + 5000 # the swing repeats every Enemy.ATTACK_SHOW_SECONDS
+		while monster.creature.action_playing != "attack" and Time.get_ticks_msec() < deadline:
 			await get_tree().process_frame
-			if monster.creature.action_playing == "attack":
-				break
-		await _frames(15)
 		_expect(monster.creature.action_playing == "attack", "the %s attacks next to the hero (%s)" % [kind, monster.creature.action_playing])
 		await _shoot("%s_attack" % kind)
 		monster.take_damage(10, Vector3(1, 0, 0))

@@ -8,10 +8,14 @@ extends CanvasLayer
 ## - Chat real integrado ao WebSocket (Enter foca / Esc desfoca sem roubar WASD)
 
 const AuraHex := preload("res://scripts/data/aura_hexagon.gd")
+const BIOME_LABELS := {"lab": "Lab", "village": "Vila", "golden_forest": "Bosque", "dark_forest": "Sombria", "forge_camp": "Forja", "realistic": "Realista"}
 
 signal camera_selected(mode: String)
 signal time_selected(mode: String)
 signal style_selected(style_id: String)
+signal body_variant_selected(variant: String)
+signal biome_selected(id: String)
+signal lighting_selected(style_id: String)
 signal class_selected(class_id: String)
 signal switch_world_requested()
 signal customize_requested()
@@ -40,6 +44,9 @@ var chat_input: LineEdit
 var cam_buttons: Dictionary = {}
 var time_buttons: Dictionary = {}
 var style_buttons: Dictionary = {}
+var body_buttons: Dictionary = {}
+var biome_buttons: Dictionary = {}
+var lighting_buttons: Dictionary = {}
 var class_buttons: Dictionary = {}
 
 var frame_times: PackedFloat32Array = PackedFloat32Array()
@@ -175,6 +182,26 @@ func _build_ui() -> void:
 		btn.pressed.connect(func(): camera_selected.emit(pair[0]))
 		cam_row.add_child(btn)
 		cam_buttons[pair[0]] = btn
+
+	if is_mundo0:
+		var body_row := HBoxContainer.new()
+		body_row.alignment = BoxContainer.ALIGNMENT_END
+		body_row.add_theme_constant_override("separation", 4)
+		right_box.add_child(body_row)
+		var body_lbl := Label.new()
+		body_lbl.text = "Corpo (B):"
+		body_lbl.add_theme_font_size_override("font_size", 12)
+		body_row.add_child(body_lbl)
+		for variant: String in BodyWardrobe.BODY_VARIANTS:
+			var btn := _make_btn(BodyWardrobe.BODY_VARIANTS[variant])
+			btn.pressed.connect(func(): body_variant_selected.emit(variant))
+			body_row.add_child(btn)
+			body_buttons[variant] = btn
+		_add_choice_row(right_box, "Bioma (T):", BIOME_LABELS, biome_buttons, biome_selected)
+		var lighting_labels := {}
+		for style_id: String in LightingStyles.STYLES:
+			lighting_labels[style_id] = LightingStyles.STYLES[style_id]["name"]
+		_add_choice_row(right_box, "Luz (L):", lighting_labels, lighting_buttons, lighting_selected)
 
 	# Mundo 0 plays only the modular base body; the older hero styles stay switchable in the Lobby.
 	if not is_mundo0:
@@ -328,7 +355,7 @@ func _build_ui() -> void:
 
 	var hint := Label.new()
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.text = "WASD/Dir: mover · R: modo ataque · Esq: atacar · Espaço: dash · E: portal · F2: FPS · C: câm · Roda: zoom" if is_mundo0 else "WASD/Dir: mover · R: sacar/guardar arma · Espaço: dash · E: falar/portal · I: mochila · Enter: chat · F2: FPS · C: câm · N: luz"
+	hint.text = "WASD/Dir: mover · R: modo ataque · Esq: atacar · Espaço: dash · E: portal · F2: FPS · C: câm · T: bioma · L: luz · Roda: zoom até o rosto (perto: Z/X giram, botão do meio arrasta)" if is_mundo0 else "WASD/Dir: mover · R: sacar/guardar arma · Espaço: dash · E: falar/portal · I: mochila · Enter: chat · F2: FPS · C: câm · N: luz"
 	hint.add_theme_font_size_override("font_size", 11)
 	hint.add_theme_color_override("font_color", Color(0.92, 0.95, 1.0, 0.9))
 	hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
@@ -435,6 +462,34 @@ func set_active_time(mode: String) -> void:
 func set_active_style(style_id: String) -> void:
 	for k in style_buttons:
 		(style_buttons[k] as Button).modulate = Color(0.95, 0.65, 1.0) if k == style_id else Color(0.85, 0.85, 0.85)
+
+## A labelled line of buttons; pressing one emits its id.
+func _add_choice_row(box: VBoxContainer, title: String, labels: Dictionary, buttons: Dictionary, chosen: Signal) -> void:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.add_theme_constant_override("separation", 4)
+	box.add_child(row)
+	var label := Label.new()
+	label.text = title
+	label.add_theme_font_size_override("font_size", 12)
+	row.add_child(label)
+	for id: String in labels:
+		var btn := _make_btn(labels[id])
+		btn.pressed.connect(func(): chosen.emit(id))
+		row.add_child(btn)
+		buttons[id] = btn
+
+func set_active_lighting(style_id: String) -> void:
+	for k in lighting_buttons:
+		(lighting_buttons[k] as Button).modulate = Color(1.0, 0.86, 0.45) if k == style_id else Color(0.85, 0.85, 0.85)
+
+func set_active_biome(id: String) -> void:
+	for k in biome_buttons:
+		(biome_buttons[k] as Button).modulate = Color(0.65, 1.0, 0.72) if k == id else Color(0.85, 0.85, 0.85)
+
+func set_active_body_variant(variant: String) -> void:
+	for k in body_buttons:
+		(body_buttons[k] as Button).modulate = Color(0.95, 0.74, 0.42) if k == variant else Color(0.85, 0.85, 0.85)
 
 func set_active_class(class_id: String) -> void:
 	for k in class_buttons:

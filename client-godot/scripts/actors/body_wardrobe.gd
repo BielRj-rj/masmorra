@@ -8,6 +8,10 @@ extends RefCounted
 ## GameState.worn_wearables as slot -> slug.
 
 const FOLDER := "res://assets/characters/wearables"
+## The playable bodies to choose from: variant id -> label. "" is the main base; a variant is another body of the
+## same gender (Model Studio: POST /api/player-base with "variant"), with the same pieces fitted to it under the
+## same slugs in FOLDER_<variant>, so an outfit carries over when the body is switched.
+const BODY_VARIANTS := {"": "Realista", "quaternius": "Quaternius"}
 ## Slots in wardrobe order, with their labels.
 const SLOT_LABELS := {
 	"Head": "Cabeça",
@@ -18,14 +22,14 @@ const SLOT_LABELS := {
 	"Feet": "Pés",
 	"Accessory": "Acessório",
 }
-## What a new hero wears: the Guardian kimono (male base).
+## What a new hero wears: the peasant clothes (male base).
 const STARTER_OUTFIT := {
-	"Torso": "kimono_do_guardiao_torso",
-	"Legs": "kimono_do_guardiao_legs",
-	"Feet": "kimono_do_guardiao_feet",
+	"Torso": "campones_torso",
+	"Legs": "campones_legs",
+	"Feet": "campones_feet",
 }
 
-static var _cache: Dictionary = {} # gender -> {slot -> Array[Dictionary]}
+static var _cache: Dictionary = {} # gender + variant -> {slot -> Array[Dictionary]}
 
 ## "m" or "f" for a GameState.avatar_config "body" id.
 static func gender_of(body_id: String) -> String:
@@ -33,12 +37,14 @@ static func gender_of(body_id: String) -> String:
 
 ## slot -> pieces for that base (each {name, slug, slot, gender, hidesBaseSlots, hidesWornSlots, file}), sorted by
 ## name; slots without pieces are left out.
-static func pieces_for(gender: String) -> Dictionary:
-	if _cache.has(gender):
-		return _cache[gender]
+static func pieces_for(gender: String, variant: String = "") -> Dictionary:
+	var suffix := "_" + variant if variant != "" else ""
+	var cache_key := gender + suffix
+	if _cache.has(cache_key):
+		return _cache[cache_key]
 	var by_slot := {}
 	for slot: String in SLOT_LABELS:
-		var folder := FOLDER.path_join(slot)
+		var folder := (FOLDER + suffix).path_join(slot)
 		if not DirAccess.dir_exists_absolute(folder):
 			continue
 		var pieces: Array[Dictionary] = []
@@ -54,16 +60,17 @@ static func pieces_for(gender: String) -> Dictionary:
 			var piece: Dictionary = entry.duplicate()
 			piece["slot"] = slot
 			piece["file"] = glb
+			piece["isHair"] = slot == "Hair" or bool(entry.get("isHair", false)) # takes the hair color (hair, beards)
 			pieces.append(piece)
 		if not pieces.is_empty():
 			pieces.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["name"]) < str(b["name"]))
 			by_slot[slot] = pieces
-	_cache[gender] = by_slot
+	_cache[cache_key] = by_slot
 	return by_slot
 
 ## The piece with that slug in that slot for that base, or {} if there is none.
-static func find(gender: String, slot: String, slug: String) -> Dictionary:
-	for piece: Dictionary in pieces_for(gender).get(slot, []):
+static func find(gender: String, slot: String, slug: String, variant: String = "") -> Dictionary:
+	for piece: Dictionary in pieces_for(gender, variant).get(slot, []):
 		if piece["slug"] == slug:
 			return piece
 	return {}
@@ -77,15 +84,15 @@ static func starter_outfit(gender: String) -> Dictionary:
 	return outfit
 
 ## Wearable sets made together (an outfit cut by the Model Studio: "<set>_torso", "<set>_legs"...), as
-## display name -> outfit (slot -> slug). Hair is left out: it is chosen on its own.
+## display name -> outfit (slot -> slug). Hair and beards are left out: they are chosen on their own.
 static func outfit_sets(gender: String) -> Dictionary:
 	var sets := {}
 	var names := {}
 	for slot: String in pieces_for(gender):
-		if slot == "Hair":
-			continue
 		var suffix := "_" + slot.to_lower()
 		for piece: Dictionary in pieces_for(gender)[slot]:
+			if piece["isHair"]:
+				continue
 			var slug := str(piece["slug"])
 			var set_id := slug.trim_suffix(suffix) if slug.ends_with(suffix) else slug
 			if not sets.has(set_id):

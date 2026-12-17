@@ -1,18 +1,24 @@
 class_name StudioBestiary
 extends Node3D
 
-## Bestiary in Mundo 0: one pedestal per model saved in the Model Studio, each playing the actions picked there.
-## Walking up to a creature makes it show its attack (or special), so the whole Studio -> game path is visible.
-## Monsters (Style Bible categories common / elite / boss) take the first pedestals; other models fill the rest.
+## Bestiary in Mundo 0: one pedestal per monster and NPC saved in the Model Studio, each playing the actions picked
+## there. Walking up to a creature makes it show its attack (or special), so the whole Studio -> game path is visible.
+## Only models with a monster or NPC category (Style Bible) are shown: the base bodies and test models have none.
+## They are read on a worker thread and appear one by one, so entering Mundo 0 does not wait for them.
 
-const SPACING := 2.6
-const MAX_SHOWN := 6
-const REACT_DISTANCE := 2.4
+signal all_shown
+
+const SPACING := 2.4
+const ROW_SPACING := 3.5
+const PER_ROW := 5
+const MAX_SHOWN := 15
+const REACT_DISTANCE := 2.0
 const REACT_COOLDOWN := 2.5
 const SHOWCASE_ACTIONS := ["attack", "special", "hit"]
-const MONSTER_CATEGORIES := ["common", "elite", "boss", "monster"]
+const SHOWN_CATEGORIES := ["common", "elite", "boss", "monster", "npc"]
 
 var creatures: Array[StudioCreature] = []
+var is_complete: bool = false
 var _cooldowns: Dictionary = {} # creature -> seconds until it reacts again
 
 func _ready() -> void:
@@ -21,27 +27,30 @@ func _ready() -> void:
 	title_sign.position.x = -SPACING * 0.5 - 0.6
 	for index in slugs.size():
 		var creature := StudioCreature.new()
-		creature.position = Vector3(index * SPACING, 0.25, 0.0)
+		creature.position = Vector3((index % PER_ROW) * SPACING, 0.25, (index / PER_ROW) * ROW_SPACING)
 		creature.scale = Vector3.ONE * ForgedAnimator.PIXEL_SCALE # same world scale as the 3D hero
 		add_child(creature)
-		if not creature.setup(slugs[index]):
+		var ready_to_show: bool = await creature.setup_in_background(slugs[index])
+		if not ready_to_show:
 			creature.queue_free()
 			continue
-		_add_pedestal(creature.position, creature.display_name())
+		_add_pedestal(creature)
 		creatures.append(creature)
 		_cooldowns[creature] = 0.0
+	is_complete = true
+	all_shown.emit()
 
-## Monsters first, then the other models, each group in name order.
+## The monsters and NPCs, tallest first: the first row stands farthest from the camera, so nobody is hidden.
 static func showcase_order(slugs: Array[String]) -> Array[String]:
-	var monsters: Array[String] = []
-	var others: Array[String] = []
+	var heights := {}
 	for slug in slugs:
 		var meta := StudioCreature._read_json(StudioCreature.MODELS_FOLDER.path_join(slug).path_join("meta.json"))
-		if MONSTER_CATEGORIES.has(str(meta.get("category", ""))):
-			monsters.append(slug)
-		else:
-			others.append(slug)
-	return monsters + others
+		if SHOWN_CATEGORIES.has(str(meta.get("category", ""))):
+			heights[slug] = float(meta.get("height", 1.0))
+	var shown: Array[String] = []
+	shown.assign(heights.keys())
+	shown.sort_custom(func(a: String, b: String) -> bool: return heights[a] > heights[b] if heights[a] != heights[b] else a < b)
+	return shown
 
 ## Creatures near the hero turn to it and play a showcase action now and then.
 func react_to(hero_position: Vector3, delta: float) -> void:
@@ -60,7 +69,8 @@ func react_to(hero_position: Vector3, delta: float) -> void:
 				_cooldowns[creature] = REACT_COOLDOWN
 				break
 
-func _add_pedestal(at: Vector3, title: String) -> void:
+func _add_pedestal(creature: StudioCreature) -> void:
+	var at := creature.position
 	var stone := StandardMaterial3D.new()
 	stone.albedo_color = Color(0.22, 0.2, 0.3)
 	stone.roughness = 0.85
@@ -74,17 +84,17 @@ func _add_pedestal(at: Vector3, title: String) -> void:
 	pedestal.position = Vector3(at.x, 0.125, at.z)
 	add_child(pedestal)
 	var label := Label3D.new()
-	label.text = title
+	label.text = creature.display_name()
 	label.font_size = 30
 	label.outline_size = 8
 	label.modulate = Color(0.75, 0.9, 1.0)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position = Vector3(at.x, 3.3, at.z)
+	label.position = Vector3(at.x, at.y + creature.world_height(creature.scale.y) + 0.3, at.z)
 	add_child(label)
 
 func _build_sign(has_models: bool) -> Label3D:
 	var title_sign := Label3D.new()
-	title_sign.text = "Bestiário\n(Model Studio)" if has_models else "Bestiário vazio\nCrie modelos no Model Studio"
+	title_sign.text = "Bestiário\n(Model Studio)" if has_models else "Bestiário vazio\nCrie monstros e NPCs no Model Studio"
 	title_sign.font_size = 34
 	title_sign.outline_size = 10
 	title_sign.modulate = Color(0.6, 0.85, 1.0)

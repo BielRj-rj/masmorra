@@ -557,7 +557,7 @@ func _refresh_preview() -> void:
 	_rebuild_wearable_options(BodyWardrobe.gender_of(str(GameState.avatar_config.get("body", "male"))))
 	_ensure_preview_model()
 	if preview_body != null:
-		preview_body.set_weapon(str(GameState.avatar_config.get("weapon", WeaponKits.DEFAULT_WEAPON)))
+		preview_body.set_weapon(str(GameState.avatar_config.get("weapon", WeaponKits.DEFAULT_WEAPON)), GameState.weapon_skins)
 		preview_body.set_hair_color(AuraHex.find_by_id(AuraHex.HAIR_COLORS, str(GameState.avatar_config.get("hair_color", "brown")))["color"])
 		preview_body.dress(GameState.worn_wearables)
 	_refresh_nen_material()

@@ -1,4 +1,5 @@
 shader_type spatial;
+render_mode cull_disabled; // hair packs mirror half the model with its faces turned inside out
 
 // Recolors a hair wearable: keeps the light and shade of its locks (texture luminance, normalized by the texture's
 // average so black and blond hair tint alike) and takes the hue from hair_color. Saturated details that are not

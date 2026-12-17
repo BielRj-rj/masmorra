@@ -2,7 +2,7 @@ class_name WeaponModel
 extends Node3D
 
 ## Procedural 3D weapons (sword, dagger, staff, bow) built from simple shapes, so every weapon of the game has a
-## model with no asset to buy or download. The origin is the point held in the hand; +Y runs along the weapon (blade
+## model with no asset to buy or download; a WeaponSkins model can take its place. The origin is the point held in the hand; +Y runs along the weapon (blade
 ## or shaft toward its tip, bow limbs upward), +Z is its flat side.
 
 const GRIP_IN_PALM := Vector3(0.035, 0.095, 0.0) # hand local: X toward the palm side (mirrored per hand), Y to the fingers
@@ -18,10 +18,14 @@ const LOOK := {
 var kind: String
 var length: float # from the grip to the tip, meters
 
-static func create(weapon_kind: String) -> WeaponModel:
+static func create(weapon_kind: String, skin: String = "") -> WeaponModel:
 	var weapon := WeaponModel.new()
 	weapon.kind = weapon_kind
 	weapon.name = "Weapon_" + weapon_kind
+	var skin_model := WeaponSkins.instantiate(weapon_kind, skin)
+	if skin_model != null:
+		weapon.add_child(skin_model)
+		return weapon
 	match weapon_kind:
 		"sword": weapon._build_blade(0.98, 0.036, 0.23, 0.19)
 		"dagger": weapon._build_blade(0.30, 0.024, 0.11, 0.11)
@@ -75,7 +79,7 @@ func _build_staff() -> void:
 	light.position = Vector3(0, 1.28, 0)
 	add_child(light)
 
-## Limbs bend away from the archer (+Z) with the string straight between the tips, on the archer's side.
+## Limbs bend away from the archer (+Z) with the string straight between the tips, behind the grip (the origin).
 func _build_bow() -> void:
 	length = 0.62
 	var segments := 10
@@ -84,8 +88,8 @@ func _build_bow() -> void:
 	for i in segments:
 		var t0 := -1.0 + 2.0 * i / segments
 		var t1 := -1.0 + 2.0 * (i + 1) / segments
-		var a := Vector3(0, t0 * length, curve * (1.0 - t0 * t0))
-		var b := Vector3(0, t1 * length, curve * (1.0 - t1 * t1))
+		var a := Vector3(0, t0 * length, -curve * t0 * t0)
+		var b := Vector3(0, t1 * length, -curve * t1 * t1)
 		var limb := MeshInstance3D.new()
 		limb.mesh = _box(Vector3(0.03, a.distance_to(b) + 0.01, 0.022 + 0.012 * (1.0 - absf(t0))))
 		limb.material_override = _material("wood")
@@ -96,7 +100,7 @@ func _build_bow() -> void:
 			tips.append(a)
 		if i == segments - 1:
 			tips.append(b)
-	_add(_cylinder(0.024, 0.14), "leather", Vector3(0, 0, curve))
+	_add(_cylinder(0.024, 0.14), "leather", Vector3.ZERO)
 	var string := MeshInstance3D.new()
 	string.mesh = _cylinder(0.004, tips[0].distance_to(tips[1]))
 	string.material_override = _material("string")

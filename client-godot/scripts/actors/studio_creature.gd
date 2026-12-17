@@ -4,7 +4,7 @@ extends Node3D
 ## A monster or NPC made in the Model Studio (assets/model_studio/models/<slug>/), loaded at runtime so a model
 ## saved there shows up the next time the scene opens, with no editor import step.
 ## - skeleton "standard" (auto-rigged on the UAL skeleton): its meshes are bound to a UAL rig that takes the model's
-##   own bone rests, so every library clip plays on it (rotations only, see RotationOnlyRetarget), and the actions
+##   own bone rests, so every library clip plays on it (see RotationOnlyRetarget), and the actions
 ##   picked in the Studio (meta.json) drive it.
 ## - skeleton "own": the model keeps its own skeleton and clips.
 ## - skeleton "none": a static model.
@@ -44,11 +44,29 @@ static func _read_json(file: String) -> Dictionary:
 	return parsed if parsed is Dictionary else {}
 
 func setup(model_slug: String) -> bool:
+	return _build_from(model_slug, _load_glb(_model_file(model_slug)))
+
+## Same as setup, with the slow part (reading the file and its textures) on a worker thread.
+func setup_in_background(model_slug: String) -> bool:
+	var loaded: Array[Node] = [null]
+	var task := WorkerThreadPool.add_task(func() -> void: loaded[0] = _load_glb(_model_file(model_slug)))
+	while not WorkerThreadPool.is_task_completed(task):
+		await Engine.get_main_loop().process_frame
+	WorkerThreadPool.wait_for_task_completion(task)
+	if not is_inside_tree(): # the scene closed meanwhile
+		if loaded[0] != null:
+			loaded[0].free()
+		return false
+	return _build_from(model_slug, loaded[0])
+
+static func _model_file(model_slug: String) -> String:
+	return MODELS_FOLDER.path_join(model_slug).path_join("model.glb")
+
+func _build_from(model_slug: String, scene: Node) -> bool:
 	slug = model_slug
 	var folder := MODELS_FOLDER.path_join(slug)
 	meta = _read_json(folder.path_join("meta.json"))
 	report = _read_json(folder.path_join("report.json"))
-	var scene := _load_glb(folder.path_join("model.glb"))
 	if scene == null:
 		return false
 	if report.get("skeleton", "none") == "standard":
@@ -192,14 +210,14 @@ func _bind_to_standard_rig(scene: Node) -> void:
 	rig = CharacterRig.new()
 	add_child(rig)
 	rig.build({"parts": []}, true)
-	var library_hip_rest := rig.skeleton.get_bone_rest(rig.skeleton.find_bone(RotationOnlyRetarget.HIP_BONE)).origin
+	var library_rests := RotationOnlyRetarget.read_rests(rig.skeleton)
 	_copy_rest_pose(model_skeleton, rig.skeleton) # the auto-rig may refit bones to the body (big heads)
 	rig.attach_meshes_from(scene, "model_studio:" + slug)
 	scene.free()
 	rig.scale = Vector3.ONE * skeleton_scale
 	var retarget := RotationOnlyRetarget.new()
 	rig.skeleton.add_child(retarget)
-	retarget.setup(library_hip_rest)
+	retarget.setup(library_rests)
 	player = rig.player
 
 static func _copy_rest_pose(source: Skeleton3D, target: Skeleton3D) -> void:
@@ -209,11 +227,11 @@ static func _copy_rest_pose(source: Skeleton3D, target: Skeleton3D) -> void:
 			target.set_bone_rest(index, source.get_bone_rest(bone))
 	target.reset_bone_poses()
 
-func _load_glb(file: String) -> Node:
+static func _load_glb(file: String) -> Node:
 	var document := GLTFDocument.new()
 	var gltf_state := GLTFState.new()
 	var error := document.append_from_file(ProjectSettings.globalize_path(file), gltf_state)
 	if error != OK:
-		push_warning("%s: could not read %s (%s)" % [slug, file, error_string(error)])
+		push_warning("could not read %s (%s)" % [file, error_string(error)])
 		return null
 	return document.generate_scene(gltf_state)

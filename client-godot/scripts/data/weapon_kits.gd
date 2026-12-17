@@ -4,7 +4,8 @@ extends RefCounted
 ## How the playable body carries and fights with each weapon of the game (ids from AuraHex.WEAPONS):
 ## - pieces: the 3D models (WeaponModel kinds), the hand each one is drawn into ("r"/"l") and where it rests in the
 ##   relaxed stance: a bone plus, in character space at rest (the body faces +Z, its right hand is on -X), the
-##   offset of the grip from that bone and the direction the weapon points;
+##   offset of the grip from that bone, the direction the weapon points
+##   and the side of the body its flat side (+Z) faces, out of the back unless told otherwise;
 ## - idle: the guard pose of the combat stance; combo: the strikes in order (meta.json actions with "impactAt").
 
 const DEFAULT_WEAPON := "wpn_sword"
@@ -39,8 +40,8 @@ const KITS := {
 		"idle": "bow_idle",
 		"combo": ["bow_shoot"],
 		"pieces": [
-			# Across the back, upper limb over the left shoulder.
-			{"kind": "bow", "hand": "l", "stow_bone": "spine_03", "stow_offset": Vector3(0.0, 0.0, -0.2), "stow_direction": Vector3(0.55, 1.0, 0.0)},
+			# Across the back, upper limb over the left shoulder: grip against the back, so the string clears the shoulders.
+			{"kind": "bow", "hand": "l", "stow_bone": "spine_03", "stow_offset": Vector3(0.0, 0.0, -0.2), "stow_direction": Vector3(0.55, 1.0, 0.0), "stow_facing": Vector3.BACK},
 		],
 	},
 }

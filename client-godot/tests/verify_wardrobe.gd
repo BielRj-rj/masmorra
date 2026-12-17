@@ -1,6 +1,6 @@
 extends Node
 
-## Check of the Mundo 0 wardrobe on the playable base body: the hero starts in the Guardian kimono; E next to the
+## Check of the Mundo 0 wardrobe on the playable base body: the hero starts in the starter clothes; E next to the
 ## wardrobe opens the panel with the pieces fitted to that base (BodyWardrobe), one per slot, and the choice is
 ## saved. Pieces bind on the body's skeleton and leave the base visible under them. Mundo 0 offers no other hero
 ## style (no style buttons, V does nothing); closing the wardrobe brings back the style that was being played.
@@ -11,10 +11,11 @@ var failures: int = 0
 func _ready() -> void:
 	GameState.offline_mode = true
 	GameState.art_style = "hades_modular"
+	GameState.body_variant = ""
 	GameState.avatar_config["body"] = "male"
 	GameState.worn_wearables = BodyWardrobe.STARTER_OUTFIT.duplicate()
 	var starter := BodyWardrobe.starter_outfit("m")
-	_expect(starter.size() == 3, "the kimono pieces exist for the male base (%s)" % starter)
+	_expect(starter.size() == 3, "the starter pieces exist for the male base (%s)" % starter)
 	var world: Node = load("res://scenes/mundo0.tscn").instantiate()
 	add_child(world)
 	await get_tree().create_timer(1.0).timeout
@@ -31,19 +32,19 @@ func _ready() -> void:
 	_expect(world.is_wardrobe_open(), "E opens the wardrobe")
 	_expect(GameState.art_style == "base_3d", "the wardrobe shows the modular base body")
 	var body: PlayerBody = hero.get("player_body")
-	_expect(body != null and body.outfit() == starter, "the hero starts in the kimono (%s)" % (body.outfit() if body else {}))
-	_expect_bound(body, 3, "the three kimono pieces are bound")
-	_expect(_slot(body, "Head").visible and _slot(body, "Hands").visible, "the base head and hands show out of the kimono")
-	_expect(not _slot(body, "Legs").visible and not _slot(body, "Feet").visible, "the kimono's legs and feet replace the base's")
+	_expect(body != null and body.outfit() == starter, "the hero starts in the starter clothes (%s)" % (body.outfit() if body else {}))
+	_expect_bound(body, 3, "the three starter pieces are bound")
+	_expect(_slot(body, "Head").visible and _slot(body, "Hands").visible, "the base head and hands show out of the clothes")
+	_expect(not _slot(body, "Feet").visible, "the boots replace the base's feet")
 	var torso := _slot(body, "Torso")
 	var torso_hidden: bool = not torso.visible or torso.mesh.get_faces().size() < body.get("_uncovered_skin")[torso].get_faces().size()
-	_expect(torso_hidden, "the skin under the kimono is removed, so it never pokes through the cloth")
+	_expect(torso_hidden, "the skin under the clothes is removed, so it never pokes through the cloth")
 	await _frames(30)
-	await _shoot("kimono")
+	await _shoot("starter")
 
 	var panel: CanvasLayer = world.wardrobe_panel
 	var torso_choices: Dictionary = panel.choice_buttons["Torso"]
-	_expect(torso_choices["kimono_do_guardiao_torso"].button_pressed, "the panel marks the worn torso")
+	_expect(torso_choices["campones_torso"].button_pressed, "the panel marks the worn torso")
 	torso_choices[""].button_pressed = true
 	await _frames(10)
 	_expect(body.wearing("Torso") == "" and not GameState.worn_wearables.has("Torso"), "Nenhum takes the torso off and saves it")
@@ -59,7 +60,7 @@ func _ready() -> void:
 
 	panel.emit_signal("outfit_chosen", BodyWardrobe.starter_outfit("m"))
 	await _frames(10)
-	_expect(body.outfit() == starter and GameState.worn_wearables == starter, "Roupa inicial puts the kimono back")
+	_expect(body.outfit() == starter and GameState.worn_wearables == starter, "Roupa inicial puts the starter clothes back")
 	var yaw_before := float(hero.get("base_hero_yaw"))
 	world.spinning_hero = true
 	await _frames(30)
@@ -67,7 +68,7 @@ func _ready() -> void:
 	world.spinning_hero = false
 	await _shoot("turning")
 
-	# Hair: one of the pieces fitted to the base, recolored by the hair color, hiding the bald skin cap.
+	# Hair: one of the pieces fitted to the base, recolored by the hair color; the scalp hides only if the piece says so.
 	var hairs: Array = BodyWardrobe.pieces_for("m").get("Hair", [])
 	_expect(hairs.size() >= 1, "the male base has hair pieces (%d)" % hairs.size())
 	if not hairs.is_empty():
@@ -75,7 +76,7 @@ func _ready() -> void:
 		panel.choice_buttons["Hair"][hair_slug].button_pressed = true
 		await _frames(10)
 		_expect(body.wearing("Hair") == hair_slug and GameState.worn_wearables.get("Hair") == hair_slug, "the hair goes on and is saved")
-		_expect(not body.creature.rig.skeleton.get_node("Slot_Hair").visible, "the hair hides the bald skin cap")
+		_expect(body.creature.rig.skeleton.get_node("Slot_Hair").visible != ("Hair" in hairs[0]["hidesBaseSlots"]), "the scalp shows under the hair unless the piece hides it")
 		var hair_mesh: MeshInstance3D = body.worn["Hair"]["meshes"][0]
 		var tint: Material = hair_mesh.get_surface_override_material(0)
 		_expect(tint is ShaderMaterial, "the hair is drawn with the hair tint")

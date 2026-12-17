@@ -2,9 +2,11 @@ extends Node
 
 ## Estado global de sessão, preferências locais e conversão de coordenadas Web <-> Godot.
 
+const RETIRED_OUTFIT := "kimono_do_guardiao" # no longer in the game: saves that wear it get the starter clothes
 const SETTINGS_PATH := "user://settings.cfg"
+const TEST_SETTINGS_PATH := "user://settings_test.cfg" # the checks in res://tests/ must not change the player's choices
 ## Bumped when a default changes for everyone: 2 = the semi-realistic modular body ("base_3d") is the playable hero;
-## 3 = it starts dressed in the Guardian kimono (BodyWardrobe.STARTER_OUTFIT).
+## 3 = it starts dressed in the starter clothes (BodyWardrobe.STARTER_OUTFIT).
 const SETTINGS_VERSION := 3
 const PIXEL_SCALE := 0.05 # 1 px do mapa 2D = 0.05m no mundo 3D
 const TOWN_CENTER_2D := Vector2(480.0, 660.0) # Fonte central da Praça de Valdoria
@@ -34,9 +36,12 @@ var _quitting: bool = false
 var camera_mode: String = "persp26" # persp26 | persp34 | ortho
 var time_mode: String = "day"       # day | sunset | night
 var art_style: String = "base_3d" # base_3d | valdoria_forged | valdoria_3d | valdoria_pieces | hero_valdoria | hades_modular | lpc | style1_hd2d | style2_drakantos | style3_chibi | style4_fantasy
+var lighting_style: String = "biome" # how Mundo 0 is lit (LightingStyles.STYLES)
+var body_variant: String = "" # which playable body is shown (BodyWardrobe.BODY_VARIANTS)
 var fps_visible: bool = true
 var worn_pieces: Array = HeroWardrobe.default_worn() # clothing and armor on the 3D hero built from pieces
 var piece_tints: Dictionary = {} # piece -> "#rrggbb", from a Model Studio outfit
+var weapon_skins: Dictionary = {} # weapon kind -> WeaponSkins slug
 var worn_wearables: Dictionary = BodyWardrobe.STARTER_OUTFIT.duplicate() # playable base body: slot -> wearable slug
 var current_location: String = "town" # town | limbo
 
@@ -161,7 +166,7 @@ func _write_offline_save() -> void:
 
 func load_settings() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(SETTINGS_PATH) != OK:
+	if cfg.load(_settings_path()) != OK:
 		return
 	server_url = str(cfg.get_value("net", "server_url", server_url))
 	username = str(cfg.get_value("net", "last_user", username))
@@ -169,19 +174,34 @@ func load_settings() -> void:
 	camera_mode = str(cfg.get_value("view", "camera_mode", camera_mode))
 	time_mode = str(cfg.get_value("view", "time_mode", time_mode))
 	art_style = str(cfg.get_value("view", "art_style", art_style))
+	body_variant = str(cfg.get_value("view", "body_variant", body_variant))
+	lighting_style = str(cfg.get_value("view", "lighting_style", lighting_style))
+	if not LightingStyles.STYLES.has(lighting_style):
+		lighting_style = LightingStyles.DEFAULT_STYLE
 	fps_visible = bool(cfg.get_value("view", "fps_visible", fps_visible))
 	worn_pieces = cfg.get_value("hero", "worn_pieces", worn_pieces)
 	piece_tints = cfg.get_value("hero", "piece_tints", piece_tints)
+	weapon_skins = cfg.get_value("hero", "weapon_skins", weapon_skins)
 	worn_wearables = cfg.get_value("hero", "worn_wearables", worn_wearables)
 	for k in avatar_config.keys():
 		avatar_config[k] = cfg.get_value("avatar", k, avatar_config[k])
 	if int(cfg.get_value("meta", "version", 1)) < 3:
-		worn_wearables = BodyWardrobe.STARTER_OUTFIT.duplicate() # every hero starts in the Guardian kimono
+		worn_wearables = BodyWardrobe.STARTER_OUTFIT.duplicate() # every hero starts dressed
+	for slot: String in worn_wearables:
+		if str(worn_wearables[slot]).begins_with(RETIRED_OUTFIT):
+			worn_wearables = BodyWardrobe.STARTER_OUTFIT.duplicate()
+			break
 	if int(cfg.get_value("meta", "version", 1)) < SETTINGS_VERSION:
 		# Saves from before the modular bodies: switch once to the new playable hero; the style can be changed after.
 		art_style = "base_3d"
 		avatar_config["model_pack"] = "realistic"
 		save_settings()
+
+func _settings_path() -> String:
+	for argument in OS.get_cmdline_args():
+		if argument.begins_with("res://tests/"):
+			return TEST_SETTINGS_PATH
+	return SETTINGS_PATH
 
 func save_settings() -> void:
 	var cfg := ConfigFile.new()
@@ -193,13 +213,16 @@ func save_settings() -> void:
 	cfg.set_value("view", "camera_mode", camera_mode)
 	cfg.set_value("view", "time_mode", time_mode)
 	cfg.set_value("view", "art_style", art_style)
+	cfg.set_value("view", "body_variant", body_variant)
+	cfg.set_value("view", "lighting_style", lighting_style)
 	cfg.set_value("view", "fps_visible", fps_visible)
 	cfg.set_value("hero", "worn_pieces", worn_pieces)
 	cfg.set_value("hero", "piece_tints", piece_tints)
+	cfg.set_value("hero", "weapon_skins", weapon_skins)
 	cfg.set_value("hero", "worn_wearables", worn_wearables)
 	for k in avatar_config.keys():
 		cfg.set_value("avatar", k, avatar_config[k])
-	cfg.save(SETTINGS_PATH)
+	cfg.save(_settings_path())
 
 func set_authenticated(user: String, auth_token: String, account_role: String, raw_save: Variant) -> void:
 	offline_mode = false

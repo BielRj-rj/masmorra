@@ -71,6 +71,7 @@ var forged_animator: ForgedAnimator
 var live_models: Dictionary = {} # style id -> LiveHeroModel, built the first time the style is picked
 var player_body: PlayerBody = null # the "base_3d" hero: the new modular body with its weapon stances
 var player_body_slug: String = ""
+var _bodies_away: Dictionary = {} # slug -> {body, aura} of the bodies shown before
 var base_hero_yaw: float = 0.0
 var nen_vfx: NenAuraVfx = null # aura of the "base_3d" body
 var pending_strike: Dictionary = {} # {"delay", "dir", "cfg"}: damage lands when the blade does
@@ -681,14 +682,29 @@ func _spawn_dash_ghost() -> void:
 	tw.tween_property(g, "modulate:a", 0.0, 0.22)
 	tw.tween_callback(g.queue_free)
 
+## Bodies loaded earlier wait hidden, so switching back and forth to compare them is immediate.
+func _put_body_away() -> void:
+	player_body.set_combat_stance(false)
+	player_body.visible = false
+	player_body.process_mode = Node.PROCESS_MODE_DISABLED
+	_bodies_away[player_body_slug] = {"body": player_body, "aura": nen_vfx}
+	player_body = null
+	nen_vfx = null
+
+func _bring_body_back(slug: String) -> void:
+	player_body = _bodies_away[slug]["body"]
+	nen_vfx = _bodies_away[slug]["aura"]
+	_bodies_away.erase(slug)
+	player_body_slug = slug
+	player_body.process_mode = Node.PROCESS_MODE_INHERIT
+
 func _ensure_base_hero_3d() -> void:
-	var body_id := str(GameState.avatar_config.get("body", "male"))
-	var slug := "heroi_feminino" if body_id == "female" else "heroi_masculino"
-	if player_body == null or player_body_slug != slug:
-		if player_body != null:
-			player_body.queue_free()
-			player_body = null
-			nen_vfx = null # went with the old body
+	var slug := PlayerBody.model_slug(BodyWardrobe.gender_of(str(GameState.avatar_config.get("body", "male"))), GameState.body_variant)
+	if player_body != null and player_body_slug != slug:
+		_put_body_away()
+	if player_body == null and _bodies_away.has(slug):
+		_bring_body_back(slug)
+	if player_body == null:
 		var body := PlayerBody.new()
 		add_child(body)
 		if not body.setup(slug):
@@ -702,7 +718,7 @@ func _ensure_base_hero_3d() -> void:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		stance_changed.emit(false)
 	player_body.visible = true
-	player_body.set_weapon(str(GameState.avatar_config.get("weapon", WeaponKits.DEFAULT_WEAPON)))
+	player_body.set_weapon(str(GameState.avatar_config.get("weapon", WeaponKits.DEFAULT_WEAPON)), GameState.weapon_skins)
 	player_body.set_hair_color(AuraHex.find_by_id(AuraHex.HAIR_COLORS, str(GameState.avatar_config.get("hair_color", "brown")))["color"])
 	player_body.dress(GameState.worn_wearables)
 
@@ -714,7 +730,7 @@ func equip_weapon(weapon_id: String) -> void:
 	pending_strike = {}
 	atk_cd = 0.0
 	if player_body != null:
-		player_body.set_weapon(weapon_id)
+		player_body.set_weapon(weapon_id, GameState.weapon_skins)
 	weapon_changed.emit(weapon_id)
 
 ## R: draws the weapon (combat stance, attacks on) or puts it on the back (relaxed). Only the "base_3d" body has stances.
@@ -727,6 +743,14 @@ func react_to_hit(heavy: bool) -> void:
 func play_gesture(action: String) -> void:
 	if current_art_style == "base_3d" and player_body != null:
 		player_body.gesture(action)
+
+## Shows the hero on another playable body (BodyWardrobe.BODY_VARIANTS), in the same outfit and stance.
+func set_body_variant(variant: String) -> void:
+	GameState.body_variant = variant
+	var was_in_combat := is_in_combat_stance()
+	set_art_style(current_art_style)
+	if was_in_combat and not is_in_combat_stance():
+		toggle_combat_stance()
 
 func toggle_combat_stance() -> void:
 	if current_art_style == "base_3d" and player_body != null:

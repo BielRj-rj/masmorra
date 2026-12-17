@@ -55,12 +55,35 @@ func attach_meshes_from(source: Node, origin: String) -> Array[MeshInstance3D]:
 		var instance := MeshInstance3D.new()
 		instance.name = mesh_node.name
 		instance.mesh = mesh_node.mesh
-		instance.skin = mesh_node.skin
+		instance.skin = _skin_bound_by_name(mesh_node)
+		instance.set_layer_mask_value(LightingStyles.CHARACTER_LAYER, true)
 		instance.set_meta("piece_file", origin)
 		skeleton.add_child(instance)
 		instance.skeleton = instance.get_path_to(skeleton)
+		_soften_shading(instance.mesh)
 		attached.append(instance)
 	return attached
+
+## Light fades around a body instead of stopping at a hard line: with a warm sun on one side and a cold sky on the
+## other, that line split faces and torsos into two colors.
+static func _soften_shading(mesh: Mesh) -> void:
+	for surface in mesh.get_surface_count():
+		var material := mesh.surface_get_material(surface) as BaseMaterial3D
+		if material != null:
+			material.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+
+## Skins point at bones by index in their own file's skeleton; a model with fewer bones (a four-fingered goblin)
+## numbers them differently from this rig, so each bind is tied to the bone's name instead.
+static func _skin_bound_by_name(mesh_node: MeshInstance3D) -> Skin:
+	var source_skeleton := mesh_node.get_node_or_null(mesh_node.skeleton) as Skeleton3D
+	if mesh_node.skin == null or source_skeleton == null:
+		return mesh_node.skin
+	var skin: Skin = mesh_node.skin.duplicate()
+	for bind in skin.get_bind_count():
+		var bone := skin.get_bind_bone(bind)
+		if skin.get_bind_name(bind) == &"" and bone >= 0 and bone < source_skeleton.get_bone_count():
+			skin.set_bind_name(bind, source_skeleton.get_bone_name(bone))
+	return skin
 
 func has_clip(clip: String) -> bool:
 	return player.has_animation(clip)

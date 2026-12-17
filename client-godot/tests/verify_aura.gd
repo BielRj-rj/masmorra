@@ -96,7 +96,7 @@ func _shoot(shot_name: String, world: Node, hero: Node3D) -> void:
 	var dir := OS.get_environment("AURA_SHOTS")
 	if dir == "" or DisplayServer.get_name() == "headless":
 		return
-	world.set("cam_zoom", 0.4)
+	world.view.set_zoom(0.4)
 	world.call("_clear_spawned_mobs")
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		(enemy as Node3D).visible = false # a clean background for the picture

@@ -45,8 +45,10 @@ class WeaponPiece:
 
 var creature: StudioCreature
 var weapon_id: String = ""
+var weapon_skins: Dictionary = {}
 var kit: Dictionary = {}
 var pieces: Array[WeaponPiece] = []
+const SKIN_GLOW := Color(0.2, 0.09, 0.065)
 var sockets: Dictionary = {} # bone name -> BoneAttachment3D
 var in_combat := false
 var combo_step := 0
@@ -57,22 +59,40 @@ var _light_hits := 0 # light flinches so far, to alternate chest and head
 var gait: String = "" # the locomotion action now chosen ("" = standing)
 var gait_rate: float = 1.0 # playback multiplier that matches the gait to the real speed
 var gender: String = "m" # which base the wearables must be fitted to
+var variant: String = "" # which body of that gender (BodyWardrobe.BODY_VARIANTS)
 var worn: Dictionary = {} # slot -> {"piece": BodyWardrobe entry, "meshes": Array[MeshInstance3D]}
 var hair_color: Color = Color(0.55, 0.34, 0.22) # applied to any Hair wearable (hair_tint.gdshader)
 var _uncovered_skin: Dictionary = {} # body Slot mesh -> its mesh before CoveredSkin removed the covered skin
 
 const HAIR_TINT_SHADER := preload("res://shaders/hair_tint.gdshader")
 
+## The model of the playable body of that gender and variant; the main base when that variant was not made.
+static func model_slug(body_gender: String, body_variant: String = "") -> String:
+	var main_slug := "heroi_feminino" if body_gender == "f" else "heroi_masculino"
+	var variant_slug := main_slug + "_" + body_variant
+	return variant_slug if body_variant != "" and StudioCreature.model_exists(variant_slug) else main_slug
+
 func setup(slug: String) -> bool:
-	gender = "f" if slug == "heroi_feminino" else "m"
+	gender = "f" if slug.begins_with("heroi_feminino") else "m"
+	variant = slug.trim_prefix(model_slug(gender)).trim_prefix("_")
 	creature = StudioCreature.new()
 	add_child(creature)
 	if not creature.setup(slug):
 		creature.queue_free()
 		creature = null
 		return false
+	_warm_skin_shadows()
 	set_weapon(WeaponKits.DEFAULT_WEAPON)
 	return true
+
+## Light travels through skin: the side away from the sun keeps a warm tone instead of turning grey or purple.
+func _warm_skin_shadows() -> void:
+	for mesh: MeshInstance3D in creature.rig.skeleton.find_children("*", "MeshInstance3D", false, false):
+		for surface in mesh.mesh.get_surface_count():
+			var material := mesh.mesh.surface_get_material(surface) as BaseMaterial3D
+			if material != null:
+				material.backlight_enabled = true
+				material.backlight = SKIN_GLOW
 
 ## Puts on exactly this outfit (slot -> slug); slots left out are bare. Unknown pieces are skipped.
 func dress(outfit: Dictionary) -> void:
@@ -92,13 +112,13 @@ func wear(slot: String, slug: String) -> void:
 		for mesh: MeshInstance3D in worn[slot]["meshes"]:
 			mesh.queue_free()
 		worn.erase(slot)
-	var piece := BodyWardrobe.find(gender, slot, slug) if slug != "" else {}
+	var piece := BodyWardrobe.find(gender, slot, slug, variant) if slug != "" else {}
 	if not piece.is_empty():
 		var meshes := creature.rig.attach_piece(piece["file"])
 		for mesh in meshes:
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		worn[slot] = {"piece": piece, "meshes": meshes}
-		if slot == "Hair":
+		if piece["isHair"]:
 			_tint_hair()
 	_update_hidden_slots()
 	outfit_changed.emit()
@@ -114,15 +134,17 @@ func outfit() -> Dictionary:
 		result[slot] = wearing(slot)
 	return result
 
-## Recolors the worn hair (and any hair put on later) keeping the shading of its locks.
+## Recolors the worn hair and beard (and any put on later) keeping the shading of its locks.
 func set_hair_color(color: Color) -> void:
 	hair_color = color
 	_tint_hair()
 
 func _tint_hair() -> void:
-	if not worn.has("Hair"):
-		return
-	for mesh: MeshInstance3D in worn["Hair"]["meshes"]:
+	var meshes: Array = []
+	for slot: String in worn:
+		if worn[slot]["piece"]["isHair"]:
+			meshes.append_array(worn[slot]["meshes"])
+	for mesh: MeshInstance3D in meshes:
 		for surface in mesh.mesh.get_surface_count():
 			var source := mesh.mesh.surface_get_material(surface)
 			var texture: Texture2D = source.albedo_texture if source is BaseMaterial3D else null
@@ -178,18 +200,19 @@ func _update_hidden_slots() -> void:
 func _hide_covered_skin(skin_meshes: Array[MeshInstance3D], hidden_worn: Dictionary) -> void:
 	var covers: Array[MeshInstance3D] = []
 	for slot: String in worn:
-		if slot == "Hair" or hidden_worn.has(slot):
+		if worn[slot]["piece"]["isHair"] or hidden_worn.has(slot):
 			continue
 		for mesh: MeshInstance3D in worn[slot]["meshes"]:
 			covers.append(mesh)
 	CoveredSkin.apply(creature.rig.skeleton, skin_meshes, covers, _uncovered_skin)
 
-## Takes another weapon (an AuraHex.WEAPONS id): its models replace the old ones, in the hand when the body is in the
+## Takes another weapon (an AuraHex.WEAPONS id; skins: weapon kind -> WeaponSkins slug): its models replace the old ones, in the hand when the body is in the
 ## combat stance, at rest otherwise; the guard pose and the combo follow the new kit.
-func set_weapon(new_weapon_id: String) -> void:
-	if creature == null or new_weapon_id == weapon_id:
+func set_weapon(new_weapon_id: String, skins: Dictionary = {}) -> void:
+	if creature == null or (new_weapon_id == weapon_id and skins == weapon_skins):
 		return
 	weapon_id = new_weapon_id
+	weapon_skins = skins.duplicate()
 	kit = WeaponKits.kit(weapon_id)
 	combo_step = 0
 	for piece in pieces:
@@ -198,11 +221,11 @@ func set_weapon(new_weapon_id: String) -> void:
 	var skeleton := creature.rig.skeleton
 	for spec: Dictionary in kit["pieces"]:
 		var piece := WeaponPiece.new()
-		piece.model = WeaponModel.create(str(spec["kind"]))
+		piece.model = WeaponModel.create(str(spec["kind"]), str(weapon_skins.get(spec["kind"], "")))
 		piece.hand = _socket(skeleton, "hand_" + str(spec["hand"]))
 		piece.stow = _socket(skeleton, str(spec["stow_bone"]))
 		piece.grip = WeaponModel.grip_for(creature.rig, str(spec["hand"]))
-		piece.holster = _holster_in_bone(skeleton, skeleton.find_bone(str(spec["stow_bone"])), spec["stow_offset"], spec["stow_direction"])
+		piece.holster = _holster_in_bone(skeleton, skeleton.find_bone(str(spec["stow_bone"])), spec["stow_offset"], spec["stow_direction"], spec.get("stow_facing", Vector3.FORWARD))
 		piece.model.visible = _weapon_visible
 		piece.stow.add_child(piece.model)
 		for node in piece.model.find_children("*", "GeometryInstance3D", true, false):
@@ -395,10 +418,10 @@ func _socket(skeleton: Skeleton3D, bone: String) -> BoneAttachment3D:
 	return sockets[bone]
 
 ## A rest pose given in character space at rest (offset of the grip from the bone, direction the weapon points, its
-## flat side against the body), expressed in the bone's own space.
-static func _holster_in_bone(skeleton: Skeleton3D, bone: int, offset: Vector3, direction: Vector3) -> Transform3D:
+## flat side facing out of the back, -Z, or the given way), expressed in the bone's own space.
+static func _holster_in_bone(skeleton: Skeleton3D, bone: int, offset: Vector3, direction: Vector3, facing: Vector3 = Vector3.FORWARD) -> Transform3D:
 	var bone_rest := skeleton.get_bone_global_rest(bone)
 	var along := direction.normalized()
-	var flat := (Vector3.FORWARD - along * along.dot(Vector3.FORWARD)).normalized() # out of the back (-Z), square to the weapon
+	var flat := (facing - along * along.dot(facing)).normalized() # square to the weapon
 	var across := along.cross(flat).normalized()
 	return bone_rest.affine_inverse() * Transform3D(Basis(across, along, flat), bone_rest.origin + offset)
