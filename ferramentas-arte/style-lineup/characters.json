@@ -1,0 +1,19 @@
+{
+  "modular_warrior": {
+    "name": "Guarda de ferro (Modular Warrior)",
+    "credit": "Low Poly Modular Warrior — CH0SAN, CC BY 4.0",
+    "source": "modular-warrior/ModularWarior1.glb",
+    "skeleton": "warrior",
+    "pieces": ["Default_Male_Head_Light", "Default_Male_Arms_Light", "Default_Male_Feet_Light", "Headgear.I.001", "Eyebrows.002", "Chestplate.I.004", "Gauntlets.I.004", "Belt.I.004", "Legguards.I.004", "Boots.I.004", "Shoulder.I.004", "Male_Pants.002"],
+    "crown": ["Default_Male_Head_Light"],
+    "paint": {
+      "Eyebrows.002": {"*": "brows_face"},
+      "Default_Male_Arms_Light": {"*": "leather_gloves"},
+      "Default_Male_Feet_Light": {"*": "leather_gloves"},
+      "Default_Male_Head_Light": {"#dfa78b": "skin_body", "#bf8378": "skin_lips", "#0b0b0b": "eyes_iris", "#ffffff": "eyes_sclera"},
+      "Shoulder.I.001": {"#b1b1b1": "metal_iron", "#bfa78f": "metal_rim", "#9f5d3c": "leather_dark", "#805540": "leather_dark", "#2b2b2b": "cloth_padding", "#000000": "cloth_padding"},
+      "*": {"#b1b1b1": "metal_iron", "#bfa78f": "metal_bronze", "#9f5d3c": "leather_straps", "#805540": "leather_dark", "#2b2b2b": "cloth_padding", "#000000": "cloth_padding"}
+    },
+    "colors": {"brows_face": "#3A2A20", "skin_body": "#A8755C", "skin_lips": "#8F5A4E", "eyes_iris": "#17130F", "eyes_sclera": "#B5AFA6", "metal_iron": "#4B5056", "metal_bronze": "#5A482F", "metal_rim": "#33373C", "leather_straps": "#4A2E1D", "leather_dark": "#33221A", "leather_gloves": "#2B211B", "cloth_padding": "#25292F"}
+  }
+}

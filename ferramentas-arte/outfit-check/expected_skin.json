@@ -1,0 +1,7 @@
+{
+  "always": ["head", "hands"],
+  "outfits": {
+    "peasant": ["chest", "arms"],
+    "wayfarer": ["chest"]
+  }
+}

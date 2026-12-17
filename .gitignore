@@ -51,3 +51,11 @@ client-godot/assets/model_studio/models/quaternius_*/source.glb
 client-godot/assets/model_studio/models/quaternius_*/source.glb.import
 # Teste reprovado (malha do Quaternius embrulhada na nossa base)
 client-godot/assets/model_studio/models/teste_wrap_quaternius/
+
+# Pacotes de personagens baixados para teste: confira a licença antes de subir qualquer arquivo deles
+ferramentas-arte/assets-teste/*
+!ferramentas-arte/assets-teste/README.md
+
+# Fotos e ambiente Python da verificação de trajes (ferramentas-arte/outfit-check)
+ferramentas-arte/outfit-check/output/
+ferramentas-arte/outfit-check/venv/
