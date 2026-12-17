@@ -166,6 +166,16 @@ Style: bright semi-realistic modern-adventure isometric ARPG game asset (inspire
 
 ---
 
+### Trajes do herói planar (regras gerais)
+
+> Passo a passo e lições completas em [GUIA_TRAJES_PLANARES.md](GUIA_TRAJES_PLANARES.md).
+
+- **Peça de pack solta é encaixada com todos os triângulos** (`planar_loose_parts.sh`, `--max-triangles 1000000`): o encaixe do Model Studio corta a peça ao orçamento do slot antes da escultura planar.
+- **Toda roupa é conferida de costas, na nuca e em movimento** (corrida e braços erguidos), não só de frente: é ali que a pele aparece.
+- **A conferência de pele é feita em cor chapada** (`ferramentas-arte/outfit-check/check_skin.py`): cada zona da pele numa cor pura sobre fundo preto, sem luz, para não haver falso alarme de cor misturada com o cenário.
+- **Peça rígida (placa que não dobra) vai presa na clavícula**, nunca no braço: no braço ela gira para as costas quando o braço sobe.
+- **Capuz e elmo escondem o cabelo e o couro cabeludo que cobrem**; com capuz, o corte é o raspado, e o cabelo escolhido volta ao tirar o traje.
+
 ## 8. Checklist Rápido de QA (Antes de Entrar na Godot)
 
 - [ ] **Pose Neutra e Efeitos:** Imagem 2D em A-Pose/pose neutra, sem braços colados e sem aura/brilho?

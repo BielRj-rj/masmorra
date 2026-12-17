@@ -510,3 +510,76 @@
 - O dono vai decidir o estilo e depois **zerar o projeto** e recomeçar a partir dele.
 - **Jogo pronto para Windows** (`client-godot/export_presets.cfg`): `godot --headless --path client-godot --export-release Windows <pasta>/Masmorra.exe`. Leva dentro os 10 monstros que não podem ir como arquivo no repositório público; a entrega é por release em rascunho no GitHub. No jogo exportado o `StudioCreature` carrega a versão importada do `model.glb`.
 - Pilares do laboratório retirados (atravessavam a galeria e o Puglin); ficaram só as luzes. Esqueletos chibi não congelam mais no idle.
+
+## 17/12 — Estilo "Estilizado Planar (PBR leve)": corpo, materiais e trajes (Claude, branch v3-godot, ainda NÃO commitado)
+- **Direção:** o estilo se chama "Estilizado Planar (PBR leve)". O Sifu é só referência de técnica (planos, luz recortada); o jogo não tem tema de artes marciais. O templo é só um cenário de teste.
+- **Ver no jogo (Mundo 0):** o herói já é o corpo planar; **O** (ou a linha "Traje planar" do HUD) troca o traje, salvo em `GameState.planar_outfit`; **T** até o templo e **L** até "Planar" para a luz completa. (A tecla B de troca de corpo foi retirada depois; ver a entrada seguinte.)
+- **Corpo e roupas:** `ferramentas-arte/model-studio/planar_variant.sh` (precisa `BLENDER=<caminho>`) refaz `heroi_masculino_planar` e `wearables_planar` com `blender/planar_sculpt.py`:
+  - malha e rig originais (sem Decimate) e quinas firmes só acima de 58°;
+  - sombra de contato pintada só nas dobras, inclusive onde encosta em outra peça (`--beside`);
+  - mangas de baixo recolhidas sob a de cima (`--tuck`) e faixa marcada no UV2 (`--sash`).
+  - O cabelo neutro (`cabelo_repartido`, aprovado) é a base do criador de personagem.
+  - O glTF precisa de `default_color_name`, senão a sombra pintada nos vértices não chega ao Godot.
+- **Materiais:** `shaders/planar_matte.gdshader` + `scripts/world/planar_matte.gd`.
+  - `PlanarMatte.SURFACES`: tecido, couro, pele com tom quente na borda da sombra, cabelo com brilho em faixa, metal pelo mapa da textura, cenário.
+  - Dentro de uma mesma peça, couro e metal se separam do tecido pela textura ORM (canal verde: couro é menos rugoso; canal azul: metal), com as cores `leather` e `metal` do traje.
+  - Trajes e cores ficam em `PlayerBody.PLANAR_OUTFITS`. O sol clareia as cores na tela, por isso os valores no código são mais escuros que o resultado.
+- **Correções gerais:**
+  - a aura fica apagada em repouso no corpo planar (era o risco azul no peito);
+  - a espada guardada desceu um pouco (a guarda dourada aparecia pela gola);
+  - `CoveredSkin` não deixa mais a pele furar o peito da camisa nem a borda serrilhada na gola.
+- **Comparativos:** `/mnt/Storage/masmorra-tools/comparacao-bases/`. O mais recente é `campones-x-ranger.jpg`; as poses do Ranger (parado, corrida, braços erguidos) estão em `ranger-poses.jpg`.
+- **FPS (GTX 1060, templo, luz Planar):** 103 na isométrica e 90–91 no close, iguais com os dois trajes.
+- **Roupa urbana (Ultimate Modular Men, CC0): abandonada.**
+  - Usa outro esqueleto (braços mais curtos, perna e tênis espelhados) e precisava de adaptação demais.
+  - O pack está em `/mnt/Storage/masmorra-tools/cc0-packs/quaternius-ultimate-modular-men/`. A tentativa de script (encaixe por mapa de ossos + Data Transfer) ficou fora do repo, em `/mnt/Storage/masmorra-tools/urban-outfit-attempt/`.
+- **Pendências anotadas:**
+  - **Camponês, se voltar a ter close-up:**
+    - ajuste fino da faixa (saturação) e do off-white;
+    - o degrau na lateral do cabelo neutro.
+  - **Sombra de contato da pele:** é pintada no corpo com as roupas do Camponês. Com outro traje ela continua nas bordas do Camponês (quase sempre coberta), então vale torná-la independente do traje quando houver mais trajes.
+  - **Templo:** trocar as falésias trianguladas de `ferramentas-arte/martial-temple/build_temple.py` por volumes limpos e tirar o `sash.glb`, que saiu de uso (README da pasta).
+  - **Limpeza do código:** substituir o termo "Nen" nos comentários e logs (`NenAuraVfx`, `nen_vfx`, `assets/vfx/nen/`).
+- **Pesquisa:** `docs/pesquisa/mecanicas-essenciais-mmorpg.md` (mecânicas de MMORPG, ordem de construção e perguntas para os donos).
+
+## 17/12 — Padrão planar em personagens de outros packs, com esqueleto próprio (Claude, branch v3-godot)
+- **Decisão posterior:** Urban Man e City Folks (Alstra) foram **descartados** e não estão no repositório nem no jogo; o registro abaixo fica só como histórico.
+- **Ver:** `godot --path client-godot res://tools/style_lab/style_lineup.tscn` (1 parado, 2 corrida, 3 braços erguidos, V troca a câmera). Antes, baixe os packs e rode `BLENDER=<blender> ferramentas-arte/style-lineup/build.sh` (ver `ferramentas-arte/assets-teste/README.md`).
+- **Como funciona:**
+  - `style-lineup/native_character.py` mantém malha e esqueleto do pack, põe a cabeça a 1,80 m com os pés em 0 e troca a paleta de cores por materiais `Planar_<superfície>_<parte>`. As cores ficam em `characters.json`.
+  - A armadura rosa na Godot vinha dessa paleta de 128×128: o mipmap misturava cores vizinhas.
+  - `PlanarMatte` lê a superfície no nome do material. `tools/style_lab/native_body.gd` toca os clipes do herói no esqueleto do pack.
+- **Auditoria:** os dois esqueletos têm os 17 ossos obrigatórios do `SkeletonProfileHumanoid`; importados com `BoneMap`, tocaram a corrida da UAL1.
+
+| Modelo | Triângulos | Peças trocáveis | Ossos |
+|---|---|---|---|
+| Urban Man | 3.716 | cabeça, torso, mãos, pernas, pés; boné e óculos | 59 |
+| City Folks (Deportista) | 5.713 | as mesmas, no mesmo esqueleto | 59 |
+| Modular Warrior (ferro 004) | 8.822 | elmo, peito, ombros, manoplas, cinto, pernas, botas, cabelo, barba, armas (5 conjuntos × 5 materiais) | 80, com encaixes de arma |
+
+- **Licenças:** Alstra Infinite (Urban Man, City Folks) permite jogo comercial com crédito, mas **proíbe subir os arquivos para repositório**; o nosso é público, por isso `assets-teste/` está no `.gitignore`. Modular Warrior é CC BY 4.0: pode ir, com crédito.
+- **Limites vistos:** os rostos da PolyMate não têm olhos (nem boca, no Urban Man); as placas dos dedos do Warrior se cruzam com o punho fechado.
+- **Luvas do Ranger:** a mão é a do nosso corpo, pintada de couro (`"gloves"` em `PlayerBody.PLANAR_OUTFITS`); a mão sem dedos da peça é cortada por `--bare-hands`.
+- **Jaqueta urbana feita da casca do corpo: pausada.** A primeira versão ficou colada nos músculos e com a abertura serrilhada. O script foi arquivado fora do repo, em `/mnt/Storage/masmorra-tools/urban-outfit-attempt/scripts/shell_outfit_builder.py`; as peças saíram do guarda-roupa, para `/mnt/Storage/masmorra-tools/urban-outfit-attempt/body-shell/`.
+- **Comparativos:** `packs-com-rig-proprio.jpg`, `packs-poses.jpg` e `ranger-luvas.jpg` em `/mnt/Storage/masmorra-tools/comparacao-bases/`.
+
+## 17/12 noite — Cinco trajes do herói planar e verificação automática de trajes (Claude, branch v3-godot)
+**Para o sócio, em resumo:** o herói jogável agora é um corpo só, o Quaternius no estilo planar, com 5 roupas. Para testar:
+abra o jogo, entre no Mundo 0 e aperte **O** para trocar a roupa (Camponês → Patrulheiro → Viajante → Batedor → Sentinela).
+A tecla **B** (trocar de corpo) não existe mais. As fotos lado a lado estão na seção "Comparativo" abaixo.
+
+- **Decisões:**
+  - o corpo jogável é só o Quaternius planar (`heroi_masculino_planar`); o Realista e os outros candidatos saíram da tecla B, e a galeria de corpos (`BodyGallery`) e o teste `verify_body_variant` foram apagados;
+  - o **Modular Warrior** (CH0SAN, CC BY 4.0) serve só para inimigos/guardas e para peças rígidas; nunca é corpo jogável. Crédito em `client-godot/assets/characters/rigid_pieces/CREDITS.md`;
+  - Alstra (Urban Man, City Folks) descartada; a jaqueta urbana feita por script ficou arquivada fora do repo (`/mnt/Storage/masmorra-tools/urban-outfit-attempt/`).
+- **Trajes** (`PlayerBody.PLANAR_OUTFITS`): Camponês, Patrulheiro, Viajante (túnica + braçadeiras), Batedor (capuz) e Sentinela (ombreiras de aço presas na clavícula). Também na Criação de Personagem e no guarda-roupa.
+- **Correções do jogo nesta rodada:**
+  - o capuz esconde o cabelo e o couro cabeludo que cobre (antes os dois furavam o topo do capuz na corrida): `PlayerBody._hide_under_hood`;
+  - a pele que sai da gola e do punho fica 14 mm por baixo do pano (era 7 mm): `CoveredSkin.TUCK_DEPTH`.
+- **Ferramentas novas** em `ferramentas-arte/outfit-check/` (README lá): `validate_outfits.py` roda tudo de uma vez — peças, testes do Godot, pele em cor chapada (320 fotos), folhas de comparação e FPS — e imprime um resumo. Guia de como criar um traje e lições: `docs/GUIA_TRAJES_PLANARES.md`.
+- **Resultado da verificação de pele** (sobram pontinhos pequenos, todos reais): Camponês 1 (12 px, braço sob a manga com o braço erguido), Patrulheiro e Sentinela 4 (8–17 px, pescoço logo abaixo da gola do colete, de frente), Viajante 1 (52 px, peito através da túnica com o braço erguido), Batedor 1 (51 px, garganta sob a gola com os braços erguidos). Com a cobertura desligada o Camponês dá 584 manchas: a verificação reprova de verdade.
+- **FPS (GTX 1060, templo, luz Planar, cada traje sozinho, sem vsync):** cena vazia 126 na câmera do jogo e 118 de perto; Camponês 121/112, Patrulheiro 118/109, Viajante 114/112, Batedor 118/110, Sentinela 112/112.
+- **Comparativo:** `/mnt/Storage/masmorra-tools/comparacao-bases/trajes-planares-5/` (visão geral, corpo inteiro, rosto e tronco, pernas e botas, isométrica, corrida, braços erguidos, nuca).
+- **Falta:** corpo feminino planar; cor do cabelo planar fixa; os pontinhos de pele acima; `wearables_planar/` pesa ~124 MB (cada peça leva a própria cópia das texturas, como em `wearables_quaternius/`; o git guarda as cópias idênticas uma vez só).
+- Nenhuma build Windows foi gerada nesta rodada.
+
