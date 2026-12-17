@@ -3,17 +3,31 @@
 	"slug": "cabelo_coque",
 	"slot": "Hair",
 	"gender": "m",
-	"hidesBaseSlots": [
-		"Hair"
-	],
+	"isHair": true,
+	"hidesBaseSlots": [],
+	"hidesWornSlots": [],
+	"source": {
+		"file": ".sources/packs/a2e1295924cdbd80.glb",
+		"meshes": "Hair_Buns",
+		"sourceBody": "quaternius_male"
+	},
 	"report": {
 		"slot": "Hair",
 		"triangles_before": 3284,
 		"triangles_after": 3284,
 		"fallback_weighted_vertices": 0,
-		"conformed_vertices": 2761,
+		"conformed_vertices": 168,
 		"textures_resized": 5,
 		"unweighted_vertices": 0,
-		"bones": 65
+		"bones": 65,
+		"fit_mode": "rig",
+		"retarget": {
+			"shared_bones": 65,
+			"stretched_bones": 51
+		},
+		"body_difference": {
+			"mean_offset_cm": 0.47,
+			"max_offset_cm": 1.31
+		}
 	}
 }

@@ -1,0 +1,33 @@
+{
+	"name": "Cabelo Longo",
+	"slug": "cabelo_longo",
+	"slot": "Hair",
+	"gender": "m",
+	"isHair": true,
+	"hidesBaseSlots": [],
+	"hidesWornSlots": [],
+	"source": {
+		"file": ".sources/packs/22f6f88d83b292e0.glb",
+		"meshes": "Hair_Long",
+		"sourceBody": "quaternius_male"
+	},
+	"report": {
+		"slot": "Hair",
+		"triangles_before": 2906,
+		"triangles_after": 2906,
+		"fallback_weighted_vertices": 0,
+		"conformed_vertices": 280,
+		"textures_resized": 6,
+		"unweighted_vertices": 0,
+		"bones": 65,
+		"fit_mode": "rig",
+		"retarget": {
+			"shared_bones": 65,
+			"stretched_bones": 60
+		},
+		"body_difference": {
+			"mean_offset_cm": 0.25,
+			"max_offset_cm": 0.42
+		}
+	}
+}

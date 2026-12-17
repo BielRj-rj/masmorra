@@ -1,0 +1,33 @@
+{
+	"name": "Cabelo Repartido",
+	"slug": "cabelo_repartido",
+	"slot": "Hair",
+	"gender": "m",
+	"isHair": true,
+	"hidesBaseSlots": [],
+	"hidesWornSlots": [],
+	"source": {
+		"file": ".sources/packs/bdea538ec47883d1.glb",
+		"meshes": "Hair_SimpleParted",
+		"sourceBody": "quaternius_male"
+	},
+	"report": {
+		"slot": "Hair",
+		"triangles_before": 1301,
+		"triangles_after": 1301,
+		"fallback_weighted_vertices": 0,
+		"conformed_vertices": 733,
+		"textures_resized": 6,
+		"unweighted_vertices": 0,
+		"bones": 65,
+		"fit_mode": "rig",
+		"retarget": {
+			"shared_bones": 65,
+			"stretched_bones": 7
+		},
+		"body_difference": {
+			"mean_offset_cm": 0.28,
+			"max_offset_cm": 0.42
+		}
+	}
+}

@@ -214,5 +214,6 @@
 	"style": "realistic",
 	"name": "Heroi Masculino",
 	"height": 1.78,
-	"category": "player_m"
+	"category": "player_m",
+	"rigTemplate": "quaternius_male"
 }

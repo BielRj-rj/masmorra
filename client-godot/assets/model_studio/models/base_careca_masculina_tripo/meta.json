@@ -1,5 +1,14 @@
 {
-	"actions": {},
+	"actions": {
+		"idle": {
+			"clip": "Idle_Loop",
+			"source": "UAL1",
+			"from": 0,
+			"to": 2.5,
+			"speed": 1,
+			"loop": true
+		}
+	},
 	"style": "realistic",
 	"name": "Base Careca Masculina Tripo",
 	"height": 1.78,

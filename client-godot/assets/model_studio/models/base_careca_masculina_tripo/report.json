@@ -20,6 +20,10 @@
     "upperarm_l",
     "upperarm_r"
   ],
+  "palm_rolls": {
+    "l": -51.4,
+    "r": 50.2
+  },
   "skeleton": "standard",
   "triangles_after": 18000,
   "animations": []

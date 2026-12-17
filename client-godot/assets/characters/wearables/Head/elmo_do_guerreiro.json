@@ -3,6 +3,7 @@
 	"slug": "elmo_do_guerreiro",
 	"slot": "Head",
 	"gender": "m",
+	"isHair": false,
 	"hidesBaseSlots": [],
 	"hidesWornSlots": [
 		"Hair"
@@ -12,9 +13,10 @@
 		"triangles_before": 2712,
 		"triangles_after": 2712,
 		"fallback_weighted_vertices": 0,
-		"conformed_vertices": 1236,
-		"textures_resized": 4,
+		"conformed_vertices": 0,
+		"textures_resized": 3,
 		"unweighted_vertices": 0,
-		"bones": 65
+		"bones": 65,
+		"fit_mode": "slot"
 	}
 }

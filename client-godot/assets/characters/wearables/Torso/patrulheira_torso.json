@@ -1,0 +1,36 @@
+{
+	"name": "Patrulheira Torso",
+	"slug": "patrulheira_torso",
+	"slot": "Torso",
+	"gender": "f",
+	"isHair": false,
+	"hidesBaseSlots": [
+		"Torso",
+		"Hands"
+	],
+	"hidesWornSlots": [],
+	"source": {
+		"file": ".sources/packs/d1937de37aa56372.glb",
+		"meshes": "Female_Ranger_Body,Female_Ranger_Arms,Female_Ranger_Body_Belts,Female_Ranger_Acc_Pauldrons,Female_Ranger_Arms_Bracer",
+		"sourceBody": "quaternius_female"
+	},
+	"report": {
+		"slot": "Torso",
+		"triangles_before": 11128,
+		"triangles_after": 6999,
+		"fallback_weighted_vertices": 0,
+		"conformed_vertices": 0,
+		"textures_resized": 3,
+		"unweighted_vertices": 0,
+		"bones": 65,
+		"fit_mode": "rig",
+		"retarget": {
+			"shared_bones": 65,
+			"stretched_bones": 61
+		},
+		"body_difference": {
+			"mean_offset_cm": 2.34,
+			"max_offset_cm": 6.4
+		}
+	}
+}

@@ -1,0 +1,35 @@
+{
+	"name": "Camponês Feet",
+	"slug": "campones_feet",
+	"slot": "Feet",
+	"gender": "m",
+	"isHair": false,
+	"hidesBaseSlots": [
+		"Feet"
+	],
+	"hidesWornSlots": [],
+	"source": {
+		"file": ".sources/packs/6a21c336a37a3ebe.glb",
+		"meshes": "Male_Peasant_Feet",
+		"sourceBody": "quaternius_male"
+	},
+	"report": {
+		"slot": "Feet",
+		"triangles_before": 2588,
+		"triangles_after": 2588,
+		"fallback_weighted_vertices": 0,
+		"conformed_vertices": 0,
+		"textures_resized": 6,
+		"unweighted_vertices": 0,
+		"bones": 65,
+		"fit_mode": "rig",
+		"retarget": {
+			"shared_bones": 65,
+			"stretched_bones": 60
+		},
+		"body_difference": {
+			"mean_offset_cm": 0.42,
+			"max_offset_cm": 1.28
+		}
+	}
+}

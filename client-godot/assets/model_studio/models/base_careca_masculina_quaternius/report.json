@@ -1,0 +1,40 @@
+{
+  "triangles_before": 18342,
+  "max_texture_size": 2048,
+  "textures_resized": 3,
+  "scale": 1.7808695652173914,
+  "height": 1.78,
+  "normal_map_baked": false,
+  "detail_protected": true,
+  "bones": 65,
+  "unweighted_vertices": 0,
+  "bind_pose": "apose",
+  "arm_drop_deg": 45.0,
+  "rig_source": "template",
+  "template_scale": 0.978,
+  "arm_joint_shifts_cm": {
+    "l": [
+      2.0,
+      2.0
+    ],
+    "r": [
+      2.0,
+      2.0
+    ]
+  },
+  "finger_scales": {
+    "thumb_l": 1.0,
+    "index_l": 0.94,
+    "middle_l": 0.99,
+    "ring_l": 1.02,
+    "pinky_l": 0.96,
+    "thumb_r": 0.94,
+    "index_r": 0.98,
+    "middle_r": 0.99,
+    "ring_r": 0.99,
+    "pinky_r": 0.91
+  },
+  "skeleton": "standard",
+  "triangles_after": 17999,
+  "animations": []
+}

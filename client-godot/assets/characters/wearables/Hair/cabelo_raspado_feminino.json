@@ -1,0 +1,35 @@
+{
+	"name": "Cabelo Raspado Feminino",
+	"slug": "cabelo_raspado_feminino",
+	"slot": "Hair",
+	"gender": "f",
+	"isHair": true,
+	"hidesBaseSlots": [
+		"Hair"
+	],
+	"hidesWornSlots": [],
+	"source": {
+		"file": ".sources/packs/2ffb71bfb78210c9.glb",
+		"meshes": "Hair_BuzzedFemale",
+		"sourceBody": "quaternius_female"
+	},
+	"report": {
+		"slot": "Hair",
+		"triangles_before": 830,
+		"triangles_after": 830,
+		"fallback_weighted_vertices": 0,
+		"conformed_vertices": 1255,
+		"textures_resized": 3,
+		"unweighted_vertices": 0,
+		"bones": 65,
+		"fit_mode": "rig",
+		"retarget": {
+			"shared_bones": 65,
+			"stretched_bones": 64
+		},
+		"body_difference": {
+			"mean_offset_cm": 0.65,
+			"max_offset_cm": 1.54
+		}
+	}
+}

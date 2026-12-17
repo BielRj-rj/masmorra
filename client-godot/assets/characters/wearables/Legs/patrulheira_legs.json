@@ -1,0 +1,33 @@
+{
+	"name": "Patrulheira Legs",
+	"slug": "patrulheira_legs",
+	"slot": "Legs",
+	"gender": "f",
+	"isHair": false,
+	"hidesBaseSlots": [],
+	"hidesWornSlots": [],
+	"source": {
+		"file": ".sources/packs/d1937de37aa56372.glb",
+		"meshes": "Female_Ranger_Legs,Female_Ranger_Feet_Kneepads",
+		"sourceBody": "quaternius_female"
+	},
+	"report": {
+		"slot": "Legs",
+		"triangles_before": 2516,
+		"triangles_after": 2516,
+		"fallback_weighted_vertices": 0,
+		"conformed_vertices": 0,
+		"textures_resized": 3,
+		"unweighted_vertices": 0,
+		"bones": 65,
+		"fit_mode": "rig",
+		"retarget": {
+			"shared_bones": 65,
+			"stretched_bones": 61
+		},
+		"body_difference": {
+			"mean_offset_cm": 1.61,
+			"max_offset_cm": 3.26
+		}
+	}
+}
