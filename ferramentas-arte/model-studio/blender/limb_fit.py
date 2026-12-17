@@ -16,6 +16,8 @@ The fit, per limb chain (upper arm -> forearm -> hand, thigh -> calf -> foot):
 A chain whose landmarks are not found with confidence (monsters, chibi bodies, missing limbs) is left as it was.
 """
 
+import math
+
 from mathutils import Matrix, Vector
 
 ARM_CHAINS = {"l": ("upperarm_l", "lowerarm_l", "hand_l"), "r": ("upperarm_r", "lowerarm_r", "hand_r")}
@@ -28,9 +30,16 @@ LIMB_RADIUS = {"arm": 0.075, "leg": 0.11}  # metres from the limb axis that stil
 MIN_SLAB_POINTS = 8
 LENGTH_RATIO_RANGE = (0.6, 1.6)  # a measured segment outside this ratio of the mannequin's means a failed fit
 ANKLE_ABOVE_FOOT = 0.03  # metres above the foot bone's head where the ankle cross-section is taken
+# The 2D references show the palms forward, the UAL clips expect the T-pose palms down: the hand is measured (its flat
+# axis) and the forearm and hand bones roll onto it, half each, so the finger bones sit in the fingers while weighting
+# and the bake back to the mannequin's rest turns the palm down (forearm twist spread like a real pronation).
+HAND_REACH = 0.2  # metres from the wrist along the hand that hold the palm and fingers
+HAND_RADIUS = 0.09  # metres from the hand's axis
+MIN_HAND_POINTS = 60
+MAX_PALM_ROLL = 100.0  # degrees; a larger measured roll means the hand was not found cleanly
 
 
-def fit_limbs(armature, meshes: list, height: float) -> dict:
+def fit_limbs(armature, meshes: list, height: float, tpose_matrices: dict | None = None) -> dict:
     """Poses and moves the limb joints onto the mesh's real joints (pose mode -> rest). Returns per chain the
     measured segment lengths in armature space, for rest_lengths_for_tpose(), and a report."""
     points, neighbors = _surface(meshes)
@@ -52,6 +61,7 @@ def fit_limbs(armature, meshes: list, height: float) -> dict:
     _pose_chains(armature, fitted)
     _apply_pose_as_rest(armature)
     _move_joints(armature, fitted)
+    palm_rolls = _roll_hands_onto_mesh(armature, points, scale, tpose_matrices) if tpose_matrices else {}
     lengths = {}
     for chain, joints in fitted.items():
         upper, lower = (joints[1] - joints[0]).length, (joints[2] - joints[1]).length
@@ -61,7 +71,7 @@ def fit_limbs(armature, meshes: list, height: float) -> dict:
             mannequin = mannequin_legs[chain]
             upper, lower = upper * mannequin / (upper + lower), lower * mannequin / (upper + lower)
         lengths[chain] = [upper, lower]
-    return {"lengths": lengths, "fitted_chains": sorted(chain[0] for chain in fitted)}
+    return {"lengths": lengths, "fitted_chains": sorted(chain[0] for chain in fitted), "palm_rolls": palm_rolls}
 
 
 def rest_lengths_for_tpose(saved_rest: dict, lengths: dict, armature) -> dict:
@@ -255,3 +265,61 @@ def _move_joints(armature, fitted: dict) -> None:
                 bone.tail += delta
             bones[chain[index - 1]].tail = joints[index].copy()
     bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def _palm_normal(points: list, head: Vector, axis: Vector, scale: float):
+    """The hand's flat axis (smallest spread of the palm and fingers), or None when the hand is not found."""
+    import numpy as np
+
+    hand = []
+    for point in points:
+        along = (point - head).dot(axis)
+        if 0.0 < along < HAND_REACH * scale and ((point - head) - axis * along).length < HAND_RADIUS * scale:
+            hand.append(point)
+    if len(hand) < MIN_HAND_POINTS:
+        return None
+    cloud = np.array([tuple(p) for p in hand])
+    _, spread, axes = np.linalg.svd(cloud - cloud.mean(0), full_matrices=False)
+    if spread[2] > spread[1] * 0.7:
+        return None  # a fist or a blob, no flat palm to read
+    return Vector(axes[2])
+
+
+def _roll_about_y(direction: Vector) -> float:
+    return math.atan2(direction.x, direction.z)
+
+
+def _roll_hands_onto_mesh(armature, points: list, scale: float, tpose_matrices: dict) -> dict:
+    """Rolls each forearm and hand (rest) around their length so the palm-down frame of the T-pose lies on the
+    measured palm. Returns side -> degrees rolled."""
+    import bpy
+
+    rolls = {}
+    to_armature = armature.matrix_world.inverted().to_3x3()
+    for side, chain in ARM_CHAINS.items():
+        hand_name = chain[2]
+        if not all(name in armature.data.bones for name in chain) or hand_name not in tpose_matrices:
+            continue
+        bone = armature.data.bones[hand_name]
+        head = armature.matrix_world @ bone.head_local
+        axis = (armature.matrix_world.to_3x3() @ (bone.tail_local - bone.head_local)).normalized()
+        normal = _palm_normal(points, head, axis, scale)
+        if normal is None:
+            continue
+        # Palm normal and the T-pose's up, both in the hand bone's own frame (rest X/Z plane = around its length)
+        measured = bone.matrix_local.to_3x3().inverted() @ (to_armature @ normal)
+        wanted = tpose_matrices[hand_name].to_3x3().inverted() @ Vector((0.0, 0.0, 1.0))
+        roll = _roll_about_y(measured) - _roll_about_y(wanted)
+        roll = (roll + math.pi / 2) % math.pi - math.pi / 2  # a normal has no sign: the smaller turn
+        if abs(math.degrees(roll)) > MAX_PALM_ROLL or abs(math.degrees(roll)) < 3.0:
+            continue
+        bpy.ops.object.mode_set(mode="POSE")
+        for name in chain[1:]:
+            pose_bone = armature.pose.bones[name]
+            pose_bone.rotation_mode = "QUATERNION"
+            pose_bone.rotation_quaternion = Matrix.Rotation(roll / 2, 4, "Y").to_quaternion()
+        bpy.context.view_layer.update()
+        bpy.ops.object.mode_set(mode="OBJECT")
+        _apply_pose_as_rest(armature)
+        rolls[side] = round(math.degrees(roll), 1)
+    return rolls

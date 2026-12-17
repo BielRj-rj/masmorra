@@ -2,7 +2,7 @@
 
     blender -b --python process_model.py -- --input in.glb --output out.glb --report out.json
         [--height 1.8] [--yaw 0] [--max-triangles 20000] [--autorig 1 --skeleton UAL1_Standard.glb]
-        [--animation-packs a.glb,b.glb]
+        [--animation-packs a.glb,b.glb] [--rig-template body.glb --template-arm-drop 45 --template-palm-roll -90]
 
 1. Imports any .glb (AI generated, a CC0 kit, a Mixamo export...).
 2. Turns it to face forward (--yaw degrees), scales it to --height meters, centers it and puts its feet on the ground.
@@ -10,6 +10,9 @@
 4. With --autorig, drops whatever rig it had and binds it to the standard skeleton (the UAL skeleton every Masmorra
    character uses) with automatic weights, so the whole UAL animation library plays on it. Works best on a humanoid
    in T or A pose facing forward.
+   With --rig-template, a body generated from turnaround renders of that template (same pose and proportions) is
+   bound to the template's own skeleton and hand-made weights instead (template_bind.py): no joint guessing, fingers
+   bend at the real knuckles.
    Without it, a model that brings its own rig keeps it; --animation-packs adds the clips of animation-only .glb files
    made for that rig (e.g. KayKit's Rig_Medium packs), so the model carries every clip it can play.
 5. Writes the result as .glb (Y up) and a JSON report the Studio shows.
@@ -18,6 +21,7 @@
 import heapq
 import json
 import math
+import random
 import sys
 
 import os
@@ -27,6 +31,8 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from limb_fit import fit_limbs, pose_to_rest, rest_lengths_for_tpose  # noqa: E402
+from original_rig import bind_with_original_weights, find_character_creator_rig, read_joints  # noqa: E402
+from template_bind import bind_to_template  # noqa: E402
 
 
 def parse_args() -> dict:
@@ -122,8 +128,8 @@ def select_only(objects: list, active=None) -> None:
     bpy.context.view_layer.objects.active = active or (objects[0] if objects else None)
 
 
-def strip_rig(objects: list) -> list:
-    """Keeps only the meshes, in their bind pose, with no armature, weights or animation."""
+def strip_rig(objects: list, keep_weights: bool = False) -> list:
+    """Keeps only the meshes, in their bind pose, with no armature, animation or (unless asked to keep them) weights."""
     meshes = [obj for obj in objects if obj.type == "MESH"]
     # Raw skinned vertices are not always the shape you see (e.g. rigs exported at x100): bake the old rig's rest pose in.
     for armature in (obj for obj in objects if obj.type == "ARMATURE"):
@@ -142,7 +148,8 @@ def strip_rig(objects: list) -> list:
         world = mesh.matrix_world.copy()
         mesh.parent = None
         mesh.matrix_world = world
-        mesh.vertex_groups.clear()
+        if not keep_weights:
+            mesh.vertex_groups.clear()
         mesh.animation_data_clear()
     for obj in objects:
         if obj.type != "MESH":
@@ -284,6 +291,47 @@ def normalize(roots: list, meshes: list, height: float, yaw_degrees: float) -> f
     return scale
 
 
+# Monsters on the same skeleton may leave fingers out (the Quaternius Imp has 55 of the 65 bones)
+UAL_SIGNATURE_BONES = {"pelvis", "spine_03", "clavicle_l", "lowerarm_r", "index_01_l", "calf_r", "ball_l", "Head"}
+
+
+def has_ual_rig(objects: list) -> bool:
+    armature = next((obj for obj in objects if obj.type == "ARMATURE"), None)
+    return armature is not None and UAL_SIGNATURE_BONES <= {bone.name for bone in armature.data.bones}
+
+
+SURFACE_SAMPLES = 60000
+
+
+def surface_samples(meshes: list, count: int = SURFACE_SAMPLES) -> list:
+    """World-space points spread over the surface by area. Generator meshes (Tripo P2 with a face limit) put few
+    vertices on flat areas and many on details, so measuring by vertices made a chest slice look thinner than the
+    neck (the rig then took the chest for the neck and shrank the whole skeleton)."""
+    triangles = []
+    for mesh in meshes:
+        world = mesh.matrix_world
+        mesh.data.calc_loop_triangles()
+        for triangle in mesh.data.loop_triangles:
+            a, b, c = (world @ mesh.data.vertices[index].co for index in triangle.vertices)
+            area = (b - a).cross(c - a).length * 0.5
+            if area > 0.0:
+                triangles.append((area, a, b, c))
+    total = sum(area for area, *_ in triangles)
+    if total <= 0.0:
+        return [mesh.matrix_world @ vertex.co for mesh in meshes for vertex in mesh.data.vertices]
+    generator = random.Random(7)  # fixed seed: the same model always gets the same rig
+    points = []
+    for area, a, b, c in triangles:
+        expected = area / total * count
+        samples = int(expected) + (1 if generator.random() < expected - int(expected) else 0)
+        for _ in range(samples):
+            u, v = generator.random(), generator.random()
+            if u + v > 1.0:
+                u, v = 1.0 - u, 1.0 - v
+            points.append(a + (b - a) * u + (c - a) * v)
+    return points
+
+
 NECK_BONE = "neck_01"
 NECK_SEARCH = (0.50, 0.95)  # never dip down into the waist; the neck sits just below the widest head slice
 NECK_SLICES = 44
@@ -292,7 +340,7 @@ BIG_HEAD_MARGIN = 0.04  # neck this much lower than the mannequin's (as a fracti
 
 def find_neck_height(meshes: list, height: float) -> float:
     """Height of the narrowest slice directly under the widest part of the head: where a stylized (chibi) neck really is."""
-    points = [mesh.matrix_world @ vertex.co for mesh in meshes for vertex in mesh.data.vertices]
+    points = surface_samples(meshes)
     low_z, high_z = NECK_SEARCH[0] * height, NECK_SEARCH[1] * height
     step = (high_z - low_z) / NECK_SLICES
     slices = [[] for _ in range(NECK_SLICES)]
@@ -386,13 +434,10 @@ def detect_arm_drop_degrees(meshes: list, armature, height: float) -> float:
     sh_z = (sh_l.z + sh_r.z) * 0.5
     z_min, z_max = sh_z - height * 0.42, sh_z + height * 0.16
     angles = []
-    for mesh in meshes:
-        mw = mesh.matrix_world
-        for vertex in mesh.data.vertices:
-            pt = mw @ vertex.co
-            dx = abs(pt.x) - sh_x
-            if dx > height * 0.05 and z_min <= pt.z <= z_max:
-                angles.append(math.degrees(math.atan2(sh_z - pt.z, dx)))
+    for pt in surface_samples(meshes):  # by area, so a dense hand can't outvote a sparse arm
+        dx = abs(pt.x) - sh_x
+        if dx > height * 0.05 and z_min <= pt.z <= z_max:
+            angles.append(math.degrees(math.atan2(sh_z - pt.z, dx)))
     if len(angles) < 12:
         return 0.0
     angles.sort()
@@ -561,26 +606,31 @@ def remove_arm_weight_leaks(meshes: list, height: float) -> int:
     return fixed
 
 
-def autorig(meshes: list, skeleton_path: str, height: float, bind_pose: str = "auto") -> dict:
-    """Binds the meshes to the standard skeleton, fitted to the model's height, with automatic (heat) weights.
-    Supports both T-pose and A-pose meshes while keeping the exported skeleton in exact UAL T-pose rest pose."""
+def import_standard_skeleton(skeleton_path: str) -> tuple:
+    """The UAL armature in its rest pose, without its mannequin and clips, and the mannequin's height."""
     imported = import_glb(skeleton_path)
     armature = next(obj for obj in imported if obj.type == "ARMATURE")
     # only the skinned mannequin measures the skeleton
-    mannequin = [obj for obj in imported if obj.type == "MESH" and obj.parent == armature]
-    low, high = world_bounds(mannequin)
+    low, high = world_bounds([obj for obj in imported if obj.type == "MESH" and obj.parent == armature])
     for obj in imported:
-        if obj != armature and obj.type != "ARMATURE":
+        if obj.type != "ARMATURE":
             bpy.data.objects.remove(obj, do_unlink=True)
     armature.animation_data_clear()
     for action in list(bpy.data.actions):
         bpy.data.actions.remove(action)
     for bone in armature.pose.bones:
         bone.matrix_basis = Matrix.Identity(4)
+    return armature, max(high.z - low.z, 1e-6)
+
+
+def autorig(meshes: list, skeleton_path: str, height: float, bind_pose: str = "auto") -> dict:
+    """Binds the meshes to the standard skeleton, fitted to the model's height, with automatic (heat) weights.
+    Supports both T-pose and A-pose meshes while keeping the exported skeleton in exact UAL T-pose rest pose."""
+    armature, mannequin_height = import_standard_skeleton(skeleton_path)
     root = armature
     while root.parent:
         root = root.parent
-    root.matrix_world = Matrix.Scale(height / max(high.z - low.z, 1e-6), 4) @ root.matrix_world
+    root.matrix_world = Matrix.Scale(height / mannequin_height, 4) @ root.matrix_world
     bpy.context.view_layer.update()
     neck_height = find_neck_height(meshes, height)
     refitted = fit_to_proportions(armature, neck_height, height)
@@ -615,7 +665,7 @@ def autorig(meshes: list, skeleton_path: str, height: float, bind_pose: str = "a
     if applied_drop_deg > 0.0:
         _rotate_upperarms_pose(armature, applied_drop_deg)
     select_only([armature], active=armature)
-    limbs = fit_limbs(armature, meshes, height)
+    limbs = fit_limbs(armature, meshes, height, saved_matrices)
 
     select_only(meshes + [armature], active=armature)
     bpy.ops.object.parent_set(type="ARMATURE_AUTO")
@@ -662,6 +712,7 @@ def autorig(meshes: list, skeleton_path: str, height: float, bind_pose: str = "a
         "detected_arm_drop_deg": round(detected_deg, 1),
         "arm_weight_leaks_fixed": arm_leaks_fixed,
         "fitted_limbs": limbs["fitted_chains"],
+        "palm_rolls": limbs.get("palm_rolls", {}),
     }
 
 
@@ -689,7 +740,8 @@ def main() -> None:
     report = {"triangles_before": triangle_count(meshes)}
     report["max_texture_size"] = int(options.get("max-texture", "2048"))
     report["textures_resized"] = limit_texture_size(report["max_texture_size"])
-    rig_wanted = options["autorig"] == "1"
+    rig_template = options.get("rig-template", "")
+    rig_wanted = options["autorig"] == "1" or bool(rig_template)
     had_rig = any(obj.type == "ARMATURE" for obj in imported)
     packs = [path for path in options.get("animation-packs", "").split(",") if path]
     if packs and had_rig and not rig_wanted:
@@ -700,18 +752,31 @@ def main() -> None:
     target_height = float(options["height"])
     max_tris = int(options["max-triangles"])
 
+    original_rig = find_character_creator_rig(imported) if rig_wanted and not rig_template else None
+    joints = read_joints(original_rig) if original_rig else {}
     if rig_wanted:
-        meshes = strip_rig(imported)
+        meshes = strip_rig(imported, keep_weights=original_rig is not None)
     roots = [obj for obj in bpy.data.objects if obj.parent is None]
     report["scale"] = normalize(roots, meshes, target_height, float(options["yaw"]))
     report["height"] = round(target_height, 3)
+    if joints:  # the old armature is gone: the joints follow the meshes' own move
+        joints = {name: meshes[0].matrix_world @ joint for name, joint in joints.items()}
 
     if rig_wanted:
         select_only(meshes)
         bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
         report["normal_map_baked"] = decimate(meshes, max_tris, height=target_height, protect_details=protect_details, bake_normals=bake_normals)
         report["detail_protected"] = protect_details
-        report.update(autorig(meshes, options["skeleton"], target_height, options.get("bind-pose", "auto")))
+        if rig_template:
+            _, bind_report = bind_to_template(meshes, rig_template, 0.0, target_height,
+                                              float(options.get("template-arm-drop", "45")),
+                                              float(options.get("template-palm-roll", "-90")))
+            report.update(bind_report)
+        elif joints:
+            armature, mannequin_height = import_standard_skeleton(options["skeleton"])
+            report.update(bind_with_original_weights(meshes, joints, armature, target_height, mannequin_height))
+        else:
+            report.update(autorig(meshes, options["skeleton"], target_height, options.get("bind-pose", "auto")))
         report["skeleton"] = "standard"
     else:
         if not had_rig:
@@ -719,7 +784,8 @@ def main() -> None:
             bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
             report["normal_map_baked"] = decimate(meshes, max_tris, height=target_height, protect_details=protect_details, bake_normals=bake_normals)
             report["detail_protected"] = protect_details
-        report["skeleton"] = "own" if had_rig else "none"
+        # A body that already comes on the UAL skeleton (Quaternius characters) takes every library clip as it is
+        report["skeleton"] = "standard" if has_ual_rig(imported) and not packs else "own" if had_rig else "none"
     report["triangles_after"] = triangle_count(meshes)
     report["animations"] = sorted(action.name for action in bpy.data.actions)
 
@@ -729,6 +795,8 @@ def main() -> None:
         export_yup=True,
         export_animations=bool(report["animations"]),
         export_animation_mode="NLA_TRACKS" if report.get("pack_animations") else "ACTIONS",
+        # bound in its sculpted pose, stored standing in the T-pose the clips expect (see original_rig)
+        export_rest_position_armature=report.get("bind_pose") != "sculpted",
     )
     with open(options["report"], "w", encoding="utf-8") as report_file:
         json.dump(report, report_file, indent=2)

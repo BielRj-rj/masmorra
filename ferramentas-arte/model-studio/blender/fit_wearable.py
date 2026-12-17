@@ -7,10 +7,14 @@ Usage:
         --output wearable.glb \
         --slot Torso \
         [--scale 1.0] [--offset-y 0.0] [--offset-z 0.0] [--yaw 0] [--max-triangles 6000] [--report report.json]
-        [--fit-mode slot|keep]
+        [--fit-mode slot|keep|rig] [--meshes Name_A,Name_B] [--source-body quaternius_male.glb]
 
 Fit modes: "slot" fits the piece to the slot (Hair/Head to the skull); "keep" leaves it where it is (outfits cut
-from a model already at the base's size).
+from a model already at the base's size); "rig" poses the piece's own UAL armature onto the base's joints and keeps
+its authored weights (armor packs skinned to another UAL body, see rig_retarget.py). --meshes keeps only the named
+meshes of a multi-part file (one outfit .glb holding the shirt, sleeves, belts...). With --source-body (the rigged
+body the pack was made on), a rig piece also moves by the difference between that body and the base, so it keeps
+the gap it had over its own skin (see body_difference.py) instead of being pushed out of ours.
 
 How it works:
 1. Imports the rigged base body (which defines the canonical UAL skeleton and slot bounds).
@@ -21,21 +25,28 @@ How it works:
    crown, centered on the skull; a ponytail or a helmet's neck guard simply hangs below. A helmet with a hollow
    fits by its inside (inner width just over the skull, inner top on the crown), so horns and crests keep their size.
 4. Decimates to the Style Bible per-slot triangle budget, caps textures (Torso/Legs 2048, other slots 1024), then conforms it to the body: every vertex that sits
-   inside the base skin (or closer than CONFORM_CLEARANCE) is pushed out along the skin normal, and the push is
-   smoothed over the neighbors so the cloth bends instead of creasing. The base body can then stay visible under
-   the piece (no holes at the neck or wrists) without skin poking through.
+   inside the base skin (or closer than its slot's clearance: boots and gloves sit outside trousers and sleeves) is
+   pushed out along the skin normal, and each push carries over the vertices around it with falloff, so a whole
+   layered part (boot cuff and shaft) moves together instead of the inner layer passing the outer one. The base body
+   can then stay visible under the piece (no holes at the neck or wrists) without skin poking through.
 5. Transfers skinning weights from the base body using Blender's DATA_TRANSFER modifier (POLYINTERP_NEAREST)
    and parents the wearable to the UAL armature, guaranteeing 0 unweighted vertices.
 6. Exports a clean rigged .glb named `Wearable_<Slot>_<Slug>` ready to bind onto the hero in Model Studio & Godot.
 """
 import json
 import math
+import os
 import sys
 
 import bmesh
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from rig_retarget import find_piece_armature, retarget_to_base  # noqa: E402
+from body_difference import follow_body_difference  # noqa: E402
 
 SLOT_BUDGETS = {
     "Head": 3500,
@@ -70,8 +81,21 @@ CAVITY_TOP_GAP = 0.004  # meters between the crown and the inside of the shell
 CAVITY_SAMPLES = 24  # grid steps per axis when searching the hollow
 CAVITY_RAYS = {"left": (-1, 0, 0), "right": (1, 0, 0), "front": (0, -1, 0), "back": (0, 1, 0), "up": (0, 0, 1)}
 CONFORM_CLEARANCE = 0.006  # meters of cloth thickness kept above the skin
+# Outer layers sit further out: boots over trousers, a tunic over a waistband, gloves over sleeves. With one
+# clearance, the trousers tucked into a boot were pushed to the same height as the boot and poked through it.
+SLOT_CLEARANCE = {"Legs": 0.006, "Torso": 0.010, "Feet": 0.014, "Hands": 0.014, "Head": 0.010}
+# Pack hair and beards are thin shells on the head: following the body difference is not enough where our sculpted lips and jaw
+# stand out between its own vertices, so it is then lifted just above the skin (lift_hair).
+HAIR_CLEARANCE = 0.0025
+HAIR_SUBDIVIDE_BELOW = 1500  # triangles; denser hair already follows the skin
+HAIR_MAX_LIFT = 0.02
+HAIR_LIFT_SPREAD = 0.012  # meters over which a lift fades around it, so the strands keep their shape
 CONFORM_MAX_PUSH = 0.12  # deeper vertices are generator debris inside the body; moved no further than this
-CONFORM_SMOOTH_STEPS = 6
+# A push's depth fades over CONFORM_REACH times its own length on every vertex around it, whatever the mesh
+# topology; each vertex moves that depth along its own direction (out from its bone). The slope stays below 1, so a
+# layer pushed out never passes the layer outside it on the same ray (boot cuffs over the shaft, a belt over the
+# tunic): pushing each vertex alone left inner layers poking through outer ones, which looked torn.
+CONFORM_REACH = 2.0
 
 
 def parse_options() -> dict:
@@ -84,6 +108,9 @@ def parse_options() -> dict:
         "yaw": "0",
         "max-triangles": "0",
         "fit-mode": "slot",
+        "meshes": "",
+        "source-body": "",
+        "is-hair": "0",
         "name": "Wearable",
         "report": "",
     }
@@ -113,12 +140,15 @@ def tri_count(obj) -> int:
     return sum(max(1, len(p.vertices) - 2) for p in obj.data.polygons)
 
 
-def join_meshes(meshes: list, name: str):
+def join_meshes(meshes: list, name: str, keep_weights: bool = False):
     bpy.ops.object.select_all(action="DESELECT")
     for obj in meshes:
+        world = obj.matrix_world.copy()
         obj.parent = None
+        obj.matrix_world = world
         obj.modifiers.clear()
-        obj.vertex_groups.clear()
+        if not keep_weights:
+            obj.vertex_groups.clear()
         obj.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
@@ -252,7 +282,43 @@ def fit_to_skull(wearable, slot: str, skull_min: Vector, skull_max: Vector, user
     bpy.context.view_layer.update()
 
 
-def conform_to_body(wearable, donor, armature) -> int:
+def lift_hair(hair, donor) -> int:
+    """Lifts pack hair or a beard out of the head along the skin's own normals; returns how many vertices were under it.
+
+    conform_to_body pushes away from the bones, and the head bone sits so far behind the mouth that the whole beard
+    would be thrown forward. Coarse hair is subdivided first: its triangles are longer than a lip is high."""
+    if tri_count(hair) < HAIR_SUBDIVIDE_BELOW:
+        bm = bmesh.new()
+        bm.from_mesh(hair.data)
+        bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1, use_grid_fill=True)
+        bm.to_mesh(hair.data)
+        bm.free()
+    body = bmesh.new()
+    body.from_object(donor, bpy.context.evaluated_depsgraph_get())
+    body.transform(donor.matrix_world)
+    skin = BVHTree.FromBMesh(body)
+    positions = [hair.matrix_world @ vertex.co for vertex in hair.data.vertices]
+    tree = KDTree(len(positions))
+    lifts = []
+    for index, position in enumerate(positions):
+        tree.insert(position, index)
+        surface, normal, _, _ = skin.find_nearest(position)
+        missing = HAIR_CLEARANCE - (position - surface).dot(normal)
+        lifts.append(normal * min(missing, HAIR_MAX_LIFT) if missing > 0.0 else Vector())
+    tree.balance()
+    to_local = hair.matrix_world.inverted()
+    for index, vertex in enumerate(hair.data.vertices):
+        spread = Vector()
+        for _, other, distance in tree.find_range(positions[index], HAIR_LIFT_SPREAD):
+            faded = lifts[other] * (1.0 - distance / HAIR_LIFT_SPREAD)
+            spread = faded if faded.length > spread.length else spread
+        vertex.co = to_local @ (positions[index] + spread)
+    hair.data.update()
+    body.free()
+    return sum(lift.length > 0.0 for lift in lifts)
+
+
+def conform_to_body(wearable, donor, armature, clearance: float = CONFORM_CLEARANCE) -> int:
     """Pushes the piece out of the base skin; returns how many vertices were inside it.
 
     Inside/outside is read along the ray from the closest bone through the vertex: the outermost skin hit on that
@@ -268,13 +334,16 @@ def conform_to_body(wearable, donor, armature) -> int:
     mesh = wearable.data
     positions = [to_world @ v.co for v in mesh.vertices]
 
-    def required_push(position: Vector) -> Vector:
-        origin = closest_on_skeleton(position, segments)
-        offset = position - origin
+    def outward(position: Vector) -> tuple[Vector, float]:
+        offset = position - closest_on_skeleton(position, segments)
         reach = offset.length
+        return (offset / reach if reach >= 1e-6 else Vector()), reach
+
+    def required_push(position: Vector) -> Vector:
+        direction, reach = outward(position)
         if reach < 1e-6:
             return Vector()
-        direction = offset / reach
+        origin = position - direction * reach
         outermost, travelled, start = None, 0.0, origin
         limit = reach + CONFORM_MAX_PUSH
         while travelled < limit:
@@ -285,29 +354,26 @@ def conform_to_body(wearable, donor, armature) -> int:
             outermost = travelled
             start = hit + direction * 1e-4
             travelled += 1e-4
-        if outermost is None or outermost + CONFORM_CLEARANCE <= reach:
+        if outermost is None or outermost + clearance <= reach:
             return Vector()
-        return direction * min(outermost + CONFORM_CLEARANCE - reach, CONFORM_MAX_PUSH)
+        return direction * min(outermost + clearance - reach, CONFORM_MAX_PUSH)
 
     required = [required_push(p) for p in positions]
     inside = sum(r.length > 0 for r in required)
-    neighbors = [[] for _ in mesh.vertices]
-    for edge in mesh.edges:
-        a, b = edge.vertices
-        neighbors[a].append(b)
-        neighbors[b].append(a)
-    push = list(required)
-    for _ in range(CONFORM_SMOOTH_STEPS):
-        smoothed = []
-        for index, own in enumerate(push):
-            around = neighbors[index]
-            mean = sum((push[n] for n in around), Vector()) / len(around) if around else own
-            blended = own * 0.5 + mean * 0.5
-            smoothed.append(blended if blended.length >= required[index].length else required[index])
-        push = smoothed
+    tree = KDTree(len(positions))
+    for index, position in enumerate(positions):
+        tree.insert(position, index)
+    tree.balance()
+    depth = [r.length for r in required]
+    for source in (i for i, r in enumerate(required) if r.length > 0):
+        own = required[source].length
+        reach = own * CONFORM_REACH
+        for _, index, distance in tree.find_range(positions[source], reach):
+            depth[index] = max(depth[index], own * (1.0 - distance / reach))
+    push = [required[i] if required[i].length >= depth[i] else outward(p)[0] * depth[i] for i, p in enumerate(positions)]
     for vertex, position, offset in zip(mesh.vertices, positions, push):
         moved = position + offset
-        moved += required_push(moved)  # smoothing may pull a neighbor of a deep vertex back in
+        moved += required_push(moved)  # a carried push follows another vertex's direction and may still fall short
         vertex.co = to_local @ moved
     mesh.update()
     body.free()
@@ -402,16 +468,25 @@ def fit_wearable(options: dict) -> dict:
     imported = [o for o in bpy.context.scene.objects if o not in before]
     # Bone display shapes ("Icosphere") are not part of the piece
     piece_meshes = [o for o in imported if o.type == "MESH" and o.data.polygons and not o.name.startswith("Icosphere")]
+    wanted = [name.strip() for name in options.get("meshes", "").split(",") if name.strip()]
+    if wanted:
+        piece_meshes = [o for o in piece_meshes if any(o.name == w or o.name.startswith(w + ".") for w in wanted)]
     if not piece_meshes:
-        raise RuntimeError("Arquivo .glb da peça não contém nenhuma malha 3D.")
+        raise RuntimeError("Arquivo .glb da peça não contém nenhuma malha 3D" + (f" chamada {', '.join(wanted)}." if wanted else "."))
     for obj in piece_meshes:
         if obj.data.shape_keys:
             obj.shape_key_clear()  # pack morphs (boot flex, cloth tweaks) would block applying the fit modifiers
+    retarget = None
+    if fit_mode == "rig":
+        piece_armature = find_piece_armature(imported)
+        if piece_armature is None:
+            raise RuntimeError("fitMode=rig precisa de uma peça com esqueleto UAL próprio.")
+        retarget = retarget_to_base(piece_armature, piece_meshes, armature)
     for obj in imported:
         if obj not in piece_meshes and obj.name in bpy.data.objects:
             bpy.data.objects.remove(obj, do_unlink=True)
 
-    wearable = join_meshes(piece_meshes, f"Wearable_{slot}")
+    wearable = join_meshes(piece_meshes, f"Wearable_{slot}", keep_weights=fit_mode == "rig")
 
     # 3. Rotate, scale, and position onto target slot
     if abs(yaw_deg) > 1e-3:
@@ -423,9 +498,9 @@ def fit_wearable(options: dict) -> dict:
     p_height = max(p_size.z, 1e-4)
     p_center = (p_min + p_max) * 0.5
 
-    if fit_mode != "keep" and slot in SKULL_SLOTS:
+    if fit_mode == "slot" and slot in SKULL_SLOTS:
         fit_to_skull(wearable, slot, skull_min, skull_max, user_scale)
-    elif fit_mode != "keep":
+    elif fit_mode == "slot":
         # Slight 1.035 outer clearance so clothing sits cleanly over skin without z-fighting
         auto_scale = (target_height * 1.035) / p_height
         total_scale = auto_scale * user_scale
@@ -456,21 +531,35 @@ def fit_wearable(options: dict) -> dict:
         bpy.ops.object.modifier_apply(modifier=dec.name)
     tris_after = tri_count(wearable)
     textures_resized = limit_texture_size(SLOT_MAX_TEXTURE.get(slot, DEFAULT_MAX_TEXTURE))
-    conformed = conform_to_body(wearable, donor, armature) if options.get("conform", "1") != "0" else 0
+    # A pack piece moved by the body difference keeps the gap it was made with, layers included (boots over
+    # trousers made together stay in order); pushing it out of the skin as well inflated shirts and lifted collars
+    # to the mouth. Where its own body poked through it, the skin under it is hidden in the game (CoveredSkin).
+    body_difference = None
+    if fit_mode == "rig" and options.get("source-body"):
+        body_difference = follow_body_difference(wearable, options["source-body"], armature, donor)
+    is_pack_hair = options["is-hair"] == "1" and body_difference is not None
+    conform_wanted = options.get("conform", "1") != "0" and body_difference is None
+    if is_pack_hair:
+        conformed = lift_hair(wearable, donor)
+    else:
+        conformed = conform_to_body(wearable, donor, armature, SLOT_CLEARANCE.get(slot, CONFORM_CLEARANCE)) if conform_wanted else 0
 
-    # 5. Transfer bone weights from donor to wearable
-    for vg in donor.vertex_groups:
-        if vg.name not in wearable.vertex_groups:
-            wearable.vertex_groups.new(name=vg.name)
+    # 5. Transfer bone weights from donor to wearable (a retargeted rig keeps the pack's own cloth weights)
+    if fit_mode != "rig":
+        for vg in donor.vertex_groups:
+            if vg.name not in wearable.vertex_groups:
+                wearable.vertex_groups.new(name=vg.name)
+        dt = wearable.modifiers.new(name="TransferWeights", type="DATA_TRANSFER")
+        dt.object = donor
+        dt.use_vert_data = True
+        dt.data_types_verts = {"VGROUP_WEIGHTS"}
+        dt.vert_mapping = "POLYINTERP_NEAREST"
+        bpy.ops.object.modifier_apply(modifier=dt.name)
+    for group in list(wearable.vertex_groups):
+        if group.name not in armature.data.bones:
+            wearable.vertex_groups.remove(group)
 
-    dt = wearable.modifiers.new(name="TransferWeights", type="DATA_TRANSFER")
-    dt.object = donor
-    dt.use_vert_data = True
-    dt.data_types_verts = {"VGROUP_WEIGHTS"}
-    dt.vert_mapping = "POLYINTERP_NEAREST"
-    bpy.ops.object.modifier_apply(modifier=dt.name)
-
-    if slot not in SKULL_SLOTS:
+    if slot not in SKULL_SLOTS and options["is-hair"] != "1":  # a beard turns with the head
         move_head_weights_to_neck(wearable)
 
     # Guarantee 0 unweighted vertices (fallback to dominant slot bone)
@@ -536,7 +625,12 @@ def fit_wearable(options: dict) -> dict:
         "textures_resized": textures_resized,
         "unweighted_vertices": 0,
         "bones": len(armature.data.bones),
+        "fit_mode": fit_mode,
     }
+    if retarget is not None:
+        report["retarget"] = retarget
+    if body_difference is not None:
+        report["body_difference"] = body_difference
     print("MODEL STUDIO WEARABLE:", json.dumps(report))
     if options.get("report"):
         with open(options["report"], "w", encoding="utf-8") as f:

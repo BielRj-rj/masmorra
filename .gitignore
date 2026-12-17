@@ -28,3 +28,26 @@ __pycache__/
 client-godot/.godot/
 client-godot/tools/sprite_forge/output/*
 !client-godot/tools/sprite_forge/output/.gdignore
+
+# Modelos que podem ir no jogo, mas não ser redistribuídos como arquivo (repositório público):
+# CGTrader Royalty Free e Quaternius Asset License. Origem e como refazer: assets/model_studio/models/CREDITS.md
+client-godot/assets/model_studio/models/brutamontes/
+client-godot/assets/model_studio/models/cavaleiro_negro/
+client-godot/assets/model_studio/models/golem_de_pedra/
+client-godot/assets/model_studio/models/homem_leao/
+client-godot/assets/model_studio/models/diabrete/
+client-godot/assets/model_studio/models/puglin/
+client-godot/assets/model_studio/models/orc/
+client-godot/assets/model_studio/models/orc_guerreira/
+client-godot/assets/model_studio/models/elfo/
+client-godot/assets/model_studio/models/elfa/
+
+# Cópias de trabalho da arte que nem o jogo nem o Model Studio precisam para abrir (centenas de MB).
+# Pacotes originais das roupas do Quaternius (CC0): baixe de quaternius.com e importe de novo no Model Studio;
+# sem eles, o reajuste parte da peça que já está no repositório.
+client-godot/assets/characters/wearables/.sources/packs/
+# Original dos modelos que estão no Model Studio só para consulta: o model.glb deles está no repositório.
+client-godot/assets/model_studio/models/quaternius_*/source.glb
+client-godot/assets/model_studio/models/quaternius_*/source.glb.import
+# Teste reprovado (malha do Quaternius embrulhada na nossa base)
+client-godot/assets/model_studio/models/teste_wrap_quaternius/

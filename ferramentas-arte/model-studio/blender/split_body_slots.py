@@ -68,6 +68,10 @@ def find_body() -> tuple:
 def base_color_image(body):
     for material in body.data.materials:
         if material and material.use_nodes:
+            shader = next((node for node in material.node_tree.nodes if node.type == "BSDF_PRINCIPLED"), None)
+            links = shader.inputs["Base Color"].links if shader else []
+            if links and links[0].from_node.type == "TEX_IMAGE" and links[0].from_node.image:
+                return links[0].from_node.image  # not the normal or roughness map, which may come first
             for node in material.node_tree.nodes:
                 if node.type == "TEX_IMAGE" and node.image:
                     return node.image

@@ -46,6 +46,13 @@ HAND_BONE_PREFIXES = ("hand_", "thumb_", "index_", "middle_", "ring_", "pinky_")
 HAND_WEIGHT_SHARE = 0.5
 THROAT_HALF_WIDTH = 0.055  # metres: the generated throat column in front of the neck, narrower than any collar
 THROAT_BELOW_NECK = 0.015  # metres below the neck bone's base where the throat column starts
+# Skin-colored faces this close to a wrist joint are the generated forearm sticking out of the sleeve, however small:
+# left as specks they were repainted or kept, and the real hand looked glued to torn skin flaps at the cuff
+WRIST_SKIN_RADIUS = 0.08
+# Nothing of a garment goes past the wrist along the forearm, near the hand: the generated inner sleeve (and gloves of
+# skin) there followed the hand bones and stretched into spikes around the real hand
+PAST_WRIST_MARGIN = 0.015  # metres beyond the wrist joint
+PAST_WRIST_RADIUS = 0.12  # metres from the forearm's line
 NECK_SKIN_RADIUS = 0.072  # metres from the neck bone axis on a 1.78 m body: skin inside, collar outside  # a face this much weighted to hand/finger bones belongs to the generated hand
 
 
@@ -82,7 +89,7 @@ def generated_skin_color(head_mesh) -> tuple | None:
     return tuple(statistics.median(c[i] for c in colors) for i in range(3)) if colors else None
 
 
-def strip_non_cloth(mesh, skin_color, head_z: float, drop_skin: bool, face_cut=None, drop_hands: bool = False, neck_axis=None, throat=None) -> int:
+def strip_non_cloth(mesh, skin_color, head_z: float, drop_skin: bool, face_cut=None, drop_hands: bool = False, neck_axis=None, throat=None, wrists=()) -> int:
     """Deletes the generated body's skin and hands and anything above the head bone; returns the faces removed.
     face_cut = (neck_z, neck_y): faces above the neck base and in front of it are the generated face."""
     image = base_color_image(mesh)
@@ -108,10 +115,16 @@ def strip_non_cloth(mesh, skin_color, head_z: float, drop_skin: bool, face_cut=N
         if hand_share and sum(hand_share.get(v.index, 0.0) for v in face.verts) / len(face.verts) >= HAND_WEIGHT_SHARE:
             doomed.add(face)
             continue
+        if any(past_wrist(center, wrist, forearm) for wrist, forearm in wrists):
+            doomed.add(face)
+            continue
         if sampler is not None:
             color = face_color(face, sampler, uv_layer)
             if sum((a - b) ** 2 for a, b in zip(color, skin_color)) ** 0.5 < SKIN_COLOR_DISTANCE:
-                skin.add(face)
+                if any((center - wrist).length < WRIST_SKIN_RADIUS for wrist, _ in wrists):
+                    doomed.add(face)
+                else:
+                    skin.add(face)
     patches = bare_skin_patches(skin)
     doomed |= patches
     if uv_layer is not None:
@@ -122,6 +135,11 @@ def strip_non_cloth(mesh, skin_color, head_z: float, drop_skin: bool, face_cut=N
     bm.free()
     mesh.data.update()
     return removed
+
+
+def past_wrist(point, wrist, forearm) -> bool:
+    along = (point - wrist).dot(forearm)
+    return along > PAST_WRIST_MARGIN and (point - wrist - forearm * along).length < PAST_WRIST_RADIUS
 
 
 def distance_to_segment(point, start, end) -> float:
@@ -237,6 +255,12 @@ def main() -> None:
     face_cut = (neck.z, neck.y) if neck is not None else None  # Blender -Y is the front
     neck_axis = (neck, armature.matrix_world @ armature.data.bones["Head"].head_local) if neck is not None else None
     skin_color = generated_skin_color(slot_meshes["Head"]) if "Head" in slot_meshes else None
+    wrists = []
+    for side in ("l", "r"):
+        if armature and f"hand_{side}" in armature.data.bones and f"lowerarm_{side}" in armature.data.bones:
+            wrist = armature.matrix_world @ armature.data.bones[f"hand_{side}"].head_local
+            elbow = armature.matrix_world @ armature.data.bones[f"lowerarm_{side}"].head_local
+            wrists.append((wrist, (wrist - elbow).normalized()))
 
     removed = {}
     for slot, mesh in slot_meshes.items():
@@ -246,6 +270,7 @@ def main() -> None:
                 drop_hands=slot in CLOTH_JOINS_TORSO or slot == "Torso",
                 neck_axis=neck_axis if slot in ("Head", "Torso") else None,
                 throat=neck if slot == "Torso" else None,
+                wrists=wrists if slot in ("Torso", "Hands") else (),
             )
     torso = slot_meshes.get("Torso")
     joined = [slot_meshes[s] for s in CLOTH_JOINS_TORSO if s in slot_meshes and slot_meshes[s].data.polygons]
