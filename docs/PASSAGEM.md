@@ -360,6 +360,36 @@
   `verify_armory` já falhavam antes desta mudança (mesmas falhas com o código da 4b8e1a3); rodar no PC com GPU.
 - Falta: comprar/vender com a Zara e forja com o Borin no Godot, missões dos NPCs, e itens ganhos no Mundo 0.
 
+## 17/12 madrugada — Base realista com as proporções do Quaternius, rig do próprio Quaternius e packs CC0 (Claude, branch v3-godot)
+- **Nova base masculina jogável:** corpo Tripo P2 (US$ 1,30, aprovado) gerado das vistas do Quaternius original, depois Gemini fotorrealista.
+  - Fica em `model_studio/models/base_careca_masculina_quaternius`, promovida a `chr_player_base_m.glb` e `heroi_masculino`.
+  - Tem 1,78 m e 18 mil triângulos.
+  - Backup da base anterior e das roupas: `/mnt/Storage/masmorra-tools/backups/base_m_20261217_0014`.
+- **Rig por template (`blender/template_bind.py`, `rigTemplate=quaternius_male`):** usa esqueleto e pesos do Quaternius em vez do auto-rig.
+  - Corrigiu os dedos esticados e o cotovelo torto.
+  - As regras estão na Bíblia de Estilo, seção 7, item 6.
+- **Medição por área no auto-rig (`process_model.py`):** pescoço e queda do braço agora são medidos por área. Antes a malha esparsa da Tripo encolhia o esqueleto.
+- **Reajuste das roupas (`POST /api/wearables/refit?gender=m`):** roda sozinho ao promover uma base.
+  - Cada peça guarda o primeiro encaixe em `wearables/.sources/fitted/` e reajusta a partir dele.
+  - Camponês e Patrulheiro foram refeitos direto do pack Quaternius, em modo `rig`.
+- **Model Studio:** carrega `model-studio/.env` (`TRIPO_API_KEY`, ignorado pelo git).
+  - Ganhou 6 modelos Quaternius para comparação: corpos masculino e feminino, Camponês(a) e Patrulheiro(a).
+- **Packs baixados (só versões Standard grátis) em `/mnt/Storage/masmorra-tools/cc0-packs/`:**
+  - Quaternius (CC0): Universal Base Characters, UAL2, Modular Character Outfits Fantasy, Fantasy Races, Bestiary Dungeon Monsters.
+  - polyyai (CC0): 25 arcos, com versão low.
+  - CGTrader "Ultimate Medieval Fantasy Character Pack" (Royalty Free): vieram o leão com rig e os modelos sem rig. Faltam `DwarfRIGGED`, `knightRIGGED`, `stoneRIGGED` e o README (o Chrome bloqueou downloads em sequência; baixar à mão).
+- **Roupas do pack Modular Outfits no guarda-roupa, com a gola corrigida:**
+  - Camponês e Patrulheiro (masculino, 7 peças) e Camponesa e Patrulheira (feminino, 7 peças). O pack só tem esses dois trajes por gênero: os "54 arquivos" são as mesmas peças soltas, montadas e em versão antiga.
+  - `sourceBody` em `POST /api/wearables` (`blender/body_difference.py`): a roupa segue a diferença entre os corpos. Regra na Bíblia, seção 7, item 6.
+  - `CoveredSkin` (Godot): esconde a pele que atravessa o pano e não apaga mais o antebraço e o decote quando o torso está quase todo coberto.
+  - O Model Studio roda como serviço: `systemctl --user status masmorra-model-studio`.
+- **Testes Godot OK:** `player_base`, `wardrobe`, `body_actions`, `combat_stance`, `armory`.
+- **Falta:**
+  - Camponesa rasgada na base feminina antiga (corpo muito diferente do Quaternius, até 7 cm); refazer a base feminina pelo mesmo fluxo e promover reajusta as peças sozinho.
+  - Mangas do kimono rasgadas (gerar o kimono de novo vestido na base nova).
+  - Mancha na textura do dorso da mão.
+  - Máscara de íris para trocar a cor dos olhos.
+
 ## 16/12 noite — Elmos, animações UAL paradas e esqueletos KayKit no Bestiário (Claude, branch v3-godot)
 - **Elmos (MakeHuman, slot Head):**
   - Entraram **Elmo do Guerreiro** (CC-0) e **Elmo de Batalha** (CC-BY, crédito culturalibre), com créditos em `client-godot/assets/characters/wearables/CREDITS.md`.
@@ -414,7 +444,7 @@
 - **Pendente:**
   - **armadura Valdoria/Quaternius não encaixa**: o esqueleto da base é o molde UAL só escalado (juntas não ajustadas ao corpo de 1,78 m), então nem retarget por osso nem escala uniforme servem. Caminhos: ajustar as juntas no auto-rig (mexe nas animações) ou deformar corpo→corpo;
   - os 3 cabelos de referência do Gemini (`~/Downloads/masmorra_hair/`) esperam a cota ZeroGPU do Hugging Face renovar (esgotou hoje);
-  - pacotes baixados (sem relatório final) em `/tmp/.../scratchpad/armor_packs/`;
+  - pacotes baixados (sem relatório final) em `/mnt/Storage/masmorra-tools/scratch-packs/armor_packs/` (biomas em `biome_packs/`);
   - runtime do Colab ainda ligado.
 
 ## 16/12 noite (2) — Esqueleto encaixado no corpo, kimono sem rasgos e botão da Criação de Personagem (Claude, branch v3-godot)
@@ -424,3 +454,30 @@
 - **`CoveredSkin`** (`client-godot/scripts/actors/covered_skin.gd`, usado pelo `PlayerBody`): tira a pele da base coberta pela roupa (e esconde a parte inteira se 80%+ coberta), então a pele não atravessa o pano em movimento.
 - Testes: todos os `verify_*` OK (o `verify_wardrobe` agora espera cabeça e mãos visíveis e a pele coberta removida); `npm run typecheck`, `npm test` (136) OK.
 - **Falta:** armadura de Valdoria e Quaternius Modular Outfits por cima da base nova (o esqueleto agora bate com o corpo); base feminina ainda no auto-rig antigo (refazer quando for promovida); o lado de dentro da gola aparece escuro sob o queixo.
+
+## 17/12 — Troca de corpo, zoom no rosto, kimono retirado e modelos baixados no jogo (Claude, branch v3-godot, sem commit)
+- **Tecla B (Mundo 0):** troca na hora entre o corpo **Realista** e o **Quaternius original** (`GameState.body_variant`, `BodyWardrobe.BODY_VARIANTS`). As roupas do segundo corpo ficam em `assets/characters/wearables_quaternius/`; refazer com `POST /api/wearables/refit?gender=m&variant=quaternius`.
+- **Zoom até o rosto:** `scripts/world/close_up_view.gd` (roda; de perto, Z/X giram e o botão do meio arrasta).
+- **Kimono retirado** do guarda-roupa; saves que o usavam voltam para a roupa do Camponês (`GameState.RETIRED_OUTFIT`).
+- **10 modelos novos:** Orc, Orc Guerreira, Elfo, Elfa, Diabrete, Puglin, Brutamontes, Cavaleiro Negro, Golem de Pedra e Homem Leão. **Fora do git** pela licença (ver `assets/model_studio/models/CREDITS.md`).
+  - `CharacterRig` agora liga a pele aos ossos pelo **nome** (Diabrete e Puglin têm quatro dedos; pelo número saíam agachados).
+  - `blender/original_rig.py`: personagem com esqueleto Character Creator mantém os pesos do autor. A malha fica presa na pose esculpida e os ossos são gravados na pose T (`export_rest_position_armature=False`).
+- **Bestiário:** até 15 monstros e NPCs em 3 fileiras, os mais altos atrás, lidos em segundo plano (`StudioCreature.setup_in_background`). Só aparece modelo com categoria de monstro ou NPC.
+- **25 arcos** (`assets/weapons/bow/`, `WeaponSkins`, seção "Arco" do guarda-roupa; a escolha fica em `GameState.weapon_skins`). Mudam só a aparência.
+- **Cabelos refeitos** pelo encaixe do próprio pack (antes flutuavam ao lado do rosto), **barba** nos dois corpos masculinos e 4 cabelos para a base feminina.
+- **Testes:** `verify_locomotion` precisa de janela (espera `frame_pre_draw`, que não existe no headless e trava).
+- **Falta:** base feminina nova (a antiga tem cabelo pintado na pele e a roupa da Camponesa rasga nela); os 4 do CGTrader não têm textura, só cor e relevo; mancha na mão do corpo Realista; disco `/` com menos de 1 GB.
+
+### Pescoço "esticado" no corpo Quaternius (17/12)
+- **Causa:** `RotationOnlyRetarget` copiava o ângulo absoluto dos clipes, feitos para o manequim UAL, que tem o peito a 11° e o pescoço a 6° dos corpos Quaternius. A malha e o rig do arquivo estão certos (bind = descanso).
+- **Correção:** a rotação agora é relativa ao descanso de cada corpo (`read_rests` + `setup(library_rests)`). Vale para as duas bases e para todo modelo no rig UAL. Distância ombro-cabeça parado: 16,9 → 15,8 cm (14,4 em T-pose). O que sobra é do próprio clipe Idle (o manequim também curva as costas e baixa os ombros).
+- `verify_bestiary`: a espera do ataque do esqueleto passou a ser em segundos (150 quadros headless acabavam antes do golpe; falhava também com o retarget antigo).
+
+### Bioma realista, estilos de luz e pele (17/12, sem commit)
+- **Clareira Realista** (`scripts/world/realistic_biome.gd`, nordeste do Mundo 0): só peças escaneadas CC0 do Poly Haven, céu HDRI, capim modelado com vento. Serve para o dono comparar com os 4 biomas estilizados; **a direção de arte ainda não foi decidida**.
+- **Pipeline:** `BLENDER=... ferramentas-arte/realistic-biome/build.sh <pasta das fontes>` baixa, otimiza (folhas viram cartões planos, sólidos são decimados) e copia. Fontes em `/mnt/Storage/masmorra-tools/polyhaven-source`. Um Blender por modelo: as árvores pedem até 5,5 GB de RAM. Depois de importar no Godot, rode `tune_imports.py` e importe de novo.
+- **Tecla T** pula de bioma, **tecla L** troca a luz (`scripts/world/lighting_styles.gd`): Bioma, Natural, Cinema, Anime, ARPG claro, ARPG sombrio, Diorama. Salvo em `GameState.lighting_style`. Corpos ficam também na camada 2, iluminada à parte (`CHARACTER_LAYER`).
+- **Corpo com "metade de cada cor":** era a luz (sol de um lado, luz fria do outro, corte seco), não a textura. `CharacterRig._soften_shading` (Lambert Wrap) + `PlayerBody._warm_skin_shadows`; luz de preenchimento do laboratório menos roxa.
+- **Desempenho (GTX 1060, 1280x720):** realista 55 a 87 FPS conforme a luz; vila 104 a 200 (medida em 960x540). `assets/biomes/realistic` tem 98 MB.
+- **Testes não gravam mais nas preferências do jogador** (`TEST_SETTINGS_PATH`).
+
