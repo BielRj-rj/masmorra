@@ -455,7 +455,7 @@
 - Testes: todos os `verify_*` OK (o `verify_wardrobe` agora espera cabeça e mãos visíveis e a pele coberta removida); `npm run typecheck`, `npm test` (136) OK.
 - **Falta:** armadura de Valdoria e Quaternius Modular Outfits por cima da base nova (o esqueleto agora bate com o corpo); base feminina ainda no auto-rig antigo (refazer quando for promovida); o lado de dentro da gola aparece escuro sob o queixo.
 
-## 17/12 — Troca de corpo, zoom no rosto, kimono retirado e modelos baixados no jogo (Claude, branch v3-godot, sem commit)
+## 17/12 — Troca de corpo, zoom no rosto, kimono retirado e modelos baixados no jogo (Claude, branch v3-godot)
 - **Tecla B (Mundo 0):** troca na hora entre o corpo **Realista** e o **Quaternius original** (`GameState.body_variant`, `BodyWardrobe.BODY_VARIANTS`). As roupas do segundo corpo ficam em `assets/characters/wearables_quaternius/`; refazer com `POST /api/wearables/refit?gender=m&variant=quaternius`.
 - **Zoom até o rosto:** `scripts/world/close_up_view.gd` (roda; de perto, Z/X giram e o botão do meio arrasta).
 - **Kimono retirado** do guarda-roupa; saves que o usavam voltam para a roupa do Camponês (`GameState.RETIRED_OUTFIT`).
@@ -473,7 +473,7 @@
 - **Correção:** a rotação agora é relativa ao descanso de cada corpo (`read_rests` + `setup(library_rests)`). Vale para as duas bases e para todo modelo no rig UAL. Distância ombro-cabeça parado: 16,9 → 15,8 cm (14,4 em T-pose). O que sobra é do próprio clipe Idle (o manequim também curva as costas e baixa os ombros).
 - `verify_bestiary`: a espera do ataque do esqueleto passou a ser em segundos (150 quadros headless acabavam antes do golpe; falhava também com o retarget antigo).
 
-### Bioma realista, estilos de luz e pele (17/12, sem commit)
+### Bioma realista, estilos de luz e pele (17/12)
 - **Clareira Realista** (`scripts/world/realistic_biome.gd`, nordeste do Mundo 0): só peças escaneadas CC0 do Poly Haven, céu HDRI, capim modelado com vento. Serve para o dono comparar com os 4 biomas estilizados; **a direção de arte ainda não foi decidida**.
 - **Pipeline:** `BLENDER=... ferramentas-arte/realistic-biome/build.sh <pasta das fontes>` baixa, otimiza (folhas viram cartões planos, sólidos são decimados) e copia. Fontes em `/mnt/Storage/masmorra-tools/polyhaven-source`. Um Blender por modelo: as árvores pedem até 5,5 GB de RAM. Depois de importar no Godot, rode `tune_imports.py` e importe de novo.
 - **Tecla T** pula de bioma, **tecla L** troca a luz (`scripts/world/lighting_styles.gd`): Bioma, Natural, Cinema, Anime, ARPG claro, ARPG sombrio, Diorama. Salvo em `GameState.lighting_style`. Corpos ficam também na camada 2, iluminada à parte (`CHARACTER_LAYER`).
@@ -481,3 +481,17 @@
 - **Desempenho (GTX 1060, 1280x720):** realista 55 a 87 FPS conforme a luz; vila 104 a 200 (medida em 960x540). `assets/biomes/realistic` tem 98 MB.
 - **Testes não gravam mais nas preferências do jogador** (`TEST_SETTINGS_PATH`).
 
+## 16/12 19h10 — Atualizador automático do cliente Godot no PC do Gabriel (Claude)
+- `client-godot/tools/updater/` (`atualizar-godot.mjs`, `Jogar Masmorra.bat`, `Editar Masmorra.bat`, `LEIA-ME.md`).
+  No PC do Gabriel ficam em `MasmorraServidor\Godot\` junto do `Godot_v4.8-stable_win64.exe`; o jogo fica em
+  `MasmorraServidor\Godot\client-godot`. Ao abrir pelo `.bat`, baixa do GitHub só os arquivos de `client-godot/` que mudaram
+  (ramo de `ramo.txt`, hoje `v3-godot`; token de `token-github.txt`, os mesmos do servidor), roda `--import` se algo mudou
+  e abre o jogo. Sem internet, abre o que já tem. Testado: trouxe as 236 mudanças do Vetto de 16/12 à tarde.
+
+## 17/12 — Enviado para o GitHub: o que o Gabriel precisa saber (Claude, branch v3-godot)
+- **Para ver:** abrir pelo `Jogar Masmorra.bat` (a primeira vez baixa centenas de MB e importa por alguns minutos) e entrar no Mundo 0.
+  **T** = próximo bioma, **L** = próxima luz, **B** = troca o corpo (Realista ou Quaternius), roda do mouse = zoom até o rosto.
+- **Precisamos da opinião dele:** qual bioma e qual luz chegam mais perto do jogo, e qual corpo fica.
+- **Fora do git:** os 10 modelos que a licença não deixa redistribuir (o Bestiário dele mostra menos monstros), os pacotes originais das
+  roupas, os `source.glb` dos modelos `quaternius_*` de consulta e o teste `teste_wrap_quaternius`. Motivos no `.gitignore`.
+- O ramo `v3-quaternius` não foi misturado aqui.
